@@ -650,6 +650,9 @@ fn sprite(good: Good) -> (&'static str, Vec2) {
         Good::Gnome => ("gnome", Vec2::ZERO),
         Good::BirdBath => ("bird_bath", Vec2::ZERO),
         Good::Fountain => ("fountain", Vec2::ZERO),
+        Good::BirdFeeder => ("bird_feeder", Vec2::ZERO),
+        Good::SaltLick => ("salt_lick", Vec2::ZERO),
+        Good::CornTrough => ("corn_trough", Vec2::ZERO),
         Good::StonePath | Good::BrickPath | Good::GravelPath => (crate::garden::WARE, Vec2::ZERO),
     }
 }

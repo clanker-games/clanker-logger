@@ -84,8 +84,9 @@ fn the_hardware_store_sells_the_bow_saw_and_then_the_chainsaw() {
     assert_eq!(events, [Event::Bought { item: Item::BowSaw, price: 300, money: 1200 }]);
     // Now the chainsaw is on sale, below it and above the grinder; buy it with
     // the rest.
-    // Three tools, the push mower (D91), then the garden's six packs (D90).
-    assert_eq!(row_count(&world, Tab::Shop), 10);
+    // Three tools, the push mower (D91), the rod and the binoculars (D101),
+    // then the garden's six packs (D90).
+    assert_eq!(row_count(&world, Tab::Shop), 12);
     press(&mut world, DOWN);
     assert_eq!(lines(&world)[3], format!("{:<2}{:<22}{}", ">", "Chainsaw", "$1200"));
     let events = press(&mut world, A);

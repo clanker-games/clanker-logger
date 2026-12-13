@@ -39,6 +39,7 @@
 
 pub mod animals;
 pub mod barn;
+pub mod book;
 pub mod boom;
 pub mod bucking;
 pub mod cabin;
@@ -50,7 +51,9 @@ pub mod draw;
 pub mod errand;
 pub mod event;
 pub mod felling;
+pub mod fishing;
 pub mod garden;
+pub mod glass;
 pub mod lawn;
 pub mod mower;
 pub mod grinding;
@@ -187,6 +190,10 @@ pub struct Tuning {
     pub wind: wind::WindTuning,
     /// The seasons (D96).
     pub seasons: seasons::SeasonsTuning,
+    /// Fishing (D101).
+    pub fishing: fishing::FishingTuning,
+    /// The book and the binoculars (D101).
+    pub book: book::BookTuning,
 }
 
 impl Default for Tuning {
@@ -333,6 +340,15 @@ pub struct World {
     /// (D86).
     #[serde(default)]
     pub kilns: Kilns,
+    /// The book (D101): the animals watched and the fish caught.
+    #[serde(default)]
+    pub book: book::Book,
+    /// The line cast, while the logger fishes (D101).
+    #[serde(default)]
+    pub fishing: Option<fishing::Cast>,
+    /// The binoculars, while `b` is held (D101).
+    #[serde(default)]
+    pub glass: Option<glass::Glass>,
     /// The rail line: the schedule, the train out on it, and its smoke.
     pub rail: Rail,
     /// The day's count, the step of the day, and sleep.
@@ -431,6 +447,10 @@ impl Game for World {
         AssetFile {
             name: "animals.sprites",
             bytes: include_bytes!("../assets/animals.sprites"),
+        },
+        AssetFile {
+            name: "book.sprites",
+            bytes: include_bytes!("../assets/book.sprites"),
         },
         AssetFile {
             name: "homestead.map",
@@ -585,6 +605,9 @@ impl Game for World {
             mill: None,
             cabin: Cabin::default(),
             kilns: Kilns::default(),
+            book: book::Book::default(),
+            fishing: None,
+            glass: None,
             rail,
             clock: Clock::new(),
             wildlife: Wildlife::new(seed),
@@ -632,14 +655,21 @@ impl Game for World {
         // Through the trip's fade the buttons do nothing.
         let input = if town::step(self, input, events) { &Input::NONE } else { input };
         let in_town = town::here(self);
+        // The binoculars are up while `b` is held with nothing else for it
+        // (D101).
+        let glassing = glass::step(self, input);
         let busy = if self.menu.is_some() {
             menu::step(self, input, events);
+            true
+        } else if self.fishing.is_some() {
+            fishing::step(self, input, events)
+        } else if glassing {
             true
         } else if in_town && truck::driving(self) {
             errand::step(self, events);
             true
         } else if in_town {
-            town::press(self, input, events)
+            town::press(self, input, events) || fishing::press(self, input, events)
         } else if decor::seated(self) {
             decor::step_seated(self, input, events)
         } else if self.cut.is_some() && tractor::driving(self) {
@@ -676,6 +706,7 @@ impl Game for World {
                 || mill::press(self, input, events)
                 || cabin::press(self, input, events)
                 || menu::open(self, input)
+                || fishing::press(self, input, events)
                 || decor::press_flat(self, input)
                 || planting::press(self, input, events)
         };
@@ -715,10 +746,13 @@ impl Game for World {
             projects::step(self, events);
             let fresh = events[first..].to_vec();
             animals::step(self, &fresh, events);
+            // What the logger watches goes in the book (D101).
+            let fresh = events[first..].to_vec();
+            book::step(self, &fresh, events);
         }
         tips::step(self, &events[first..]);
         lessons::step(self);
-        self.camera = camera::follow(self.player.feet(), town::map(self));
+        self.camera = camera::follow(self.player.feet() + glass::offset(self), town::map(self));
         self.prev_input = held;
     }
 
@@ -776,6 +810,9 @@ impl Game for World {
         clock::check(self)?;
         seasons::check(self)?;
         animals::check(self)?;
+        book::check(self)?;
+        fishing::check(self)?;
+        glass::check(self)?;
         camera::check(self.camera, town::map(self))
     }
 

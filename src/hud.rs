@@ -73,8 +73,13 @@ pub fn hints(world: &World) -> Vec<Hint> {
     if crate::clock::asleep(world) || town::traveling(world) {
         return Vec::new();
     }
-    if crate::overview::open(world) {
-        return vec![key("{start}/{b}", "close")];
+    if let Some(open) = world.overview {
+        // The book's pages (D101) are picked from, the map only turned.
+        let mut hints = vec![key("{start}/{b}", "close"), key("<>", "page")];
+        if open.page != crate::overview::Page::Map {
+            hints.push(key("^v", "pick"));
+        }
+        return hints;
     }
     let mut hints = keys(world);
     if world.menu.is_none() && world.rail.held_back {
@@ -164,6 +169,17 @@ fn keys(world: &World) -> Vec<Hint> {
         hints.push(key(buttons::B, if seated { "get out" } else { "close" }));
         return hints;
     }
+    // A line cast (D101): the wait, the bite and the catch.
+    if let Some(cast) = &world.fishing {
+        return match cast.state {
+            crate::fishing::State::Waiting { .. } => vec![note("waiting for a bite"), key(buttons::A, "reel in")],
+            crate::fishing::State::Bite { .. } => vec![key(buttons::A, "strike!")],
+            crate::fishing::State::Card { .. } => vec![key(buttons::A, "let it go")],
+        };
+    }
+    if crate::glass::up(world) {
+        return vec![note("binoculars"), key("arrows", "look round")];
+    }
     if town::here(world) {
         if crate::folk::talking(world) {
             return vec![key(buttons::A, "ok")];
@@ -195,6 +211,9 @@ fn keys(world: &World) -> Vec<Hint> {
             && hints.is_empty()
         {
             hints.push(note(&what));
+        }
+        if hints.is_empty() && crate::fishing::spot(world).is_some() {
+            hints.push(key(buttons::A, "cast"));
         }
         if town::near_exit(world) {
             match town::burden(world) {
@@ -498,11 +517,17 @@ fn keys(world: &World) -> Vec<Hint> {
     if crate::grinding::target(world).is_some() {
         hints.push(key(buttons::A, "grind stump"));
     }
+    // Water ahead with the rod (D101), when nothing else wants `a`.
+    let casting = hints.iter().all(|hint| hint.key.is_none()) && crate::fishing::spot(world).is_some();
+    if casting {
+        hints.push(key(buttons::A, "cast"));
+    }
     // A path ahead (D90), lifted only when nothing else wants `a`.
     if hints.iter().all(|hint| hint.key.is_none()) && crate::decor::faced_flat(world).is_some() {
         hints.push(key("hold {a}", "pick up path"));
     }
-    if let Some(spot) = planting::spot(world) {
+    // A cast takes `a` before a sapling does, and water takes none anyway.
+    if !casting && let Some(spot) = planting::spot(world) {
         hints.push(match spot.refused {
             None => key(buttons::A, &match spot.plant {
                 planting::Plant::Pine => format!("plant {}", world.saplings),

@@ -35,7 +35,9 @@ fn the_farm_and_the_hardware_store_sell_the_garden_packs_again_and_again() {
     let farm: Vec<Item> = for_sale(&world, Store::Farm).into_iter().filter(|item| matches!(item, Item::Garden(_))).collect();
     let hardware: Vec<Item> =
         (for_sale(&world, Store::Hardware).into_iter()).filter(|item| matches!(item, Item::Garden(_))).collect();
-    let flowers = [Good::Tulips, Good::Daisies, Good::Bluebells, Good::Shrub];
+    // The flowers, and what draws the animals (D101).
+    let flowers =
+        [Good::Tulips, Good::Daisies, Good::Bluebells, Good::Shrub, Good::BirdFeeder, Good::SaltLick, Good::CornTrough];
     assert_eq!(farm, flowers.map(Item::Garden));
     let hard = [Good::GravelPath, Good::StonePath, Good::BrickPath, Good::Gnome, Good::BirdBath, Good::Fountain];
     assert_eq!(hardware, hard.map(Item::Garden));
@@ -56,6 +58,9 @@ fn the_farm_and_the_hardware_store_sell_the_garden_packs_again_and_again() {
         ("Garden gnome", 250),
         ("Bird bath", 600),
         ("Fountain", 6000),
+        ("Bird feeder", 120),
+        ("Salt lick", 90),
+        ("Corn trough", 150),
     ];
     assert_eq!(packs, expected.map(|(name, price)| (name.to_string(), price)));
     // Bought, a pack goes to the warehouse, and the same pack again; never owned.

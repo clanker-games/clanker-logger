@@ -73,11 +73,13 @@ pub fn world(world: &World, d: &mut DrawList) {
     d.camera(world.camera);
     if town::here(world) {
         town::draw(world, d);
+        crate::fishing::draw(world, d);
         wind::draw(world, town::map(world), &world.town.pines, d);
         crate::seasons::draw_weather(world, d);
         clock::draw_lights(world, d);
         player::draw_debug(&world.player, d);
         d.camera(vec2(0.0, 0.0));
+        crate::fishing::draw_card(world, d);
         menu::draw(world, d);
         folk::draw_talk(world, d);
         overview::draw(world, d);
@@ -99,6 +101,7 @@ pub fn world(world: &World, d: &mut DrawList) {
     grapple::draw_over(world, d);
     planting::draw_ghost(world, d);
     decor::draw_ghost(world, d);
+    crate::fishing::draw(world, d);
     animals::draw_flying(world, view, d);
     smoke::draw(world, d);
     crate::kiln::draw_smoke(world, d);
@@ -108,6 +111,8 @@ pub fn world(world: &World, d: &mut DrawList) {
     crate::lessons::draw_marker(world, d);
     debug(world, view, d);
     d.camera(vec2(0.0, 0.0));
+    crate::glass::draw(world, d);
+    crate::fishing::draw_card(world, d);
     menu::draw(world, d);
     overview::draw(world, d);
     hud::draw(world, d);

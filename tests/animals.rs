@@ -37,12 +37,8 @@ fn placed(world: &World, kind: Kind) -> u32 {
 /// The tuning at `start` with no animals but those a test adds.
 fn empty(start: &str) -> Tuning {
     let mut tuning = tuning_at(start);
-    for kind in [
-        &mut tuning.animals.deer,
-        &mut tuning.animals.rabbit,
-        &mut tuning.animals.fox,
-        &mut tuning.animals.bird,
-    ] {
+    for kind in Kind::ALL {
+        let kind = tuning.animals.of_mut(kind);
         kind.day = 0;
         kind.night = 0;
     }
@@ -70,8 +66,17 @@ fn startled(events: &[Event], id: u32) -> bool {
 fn the_woods_have_their_animals_from_the_start_on_grass_and_none_near_the_logger() {
     let world = world_at("clearing");
     let tuning = &world.tuning.animals;
+    // A new game is in winter (D96), with no duck, heron or bear, and those
+    // a feeder brings wait for one (D101).
     for kind in Kind::ALL {
-        assert_eq!(the(&world, kind).len(), tuning.of(kind).day as usize, "{kind:?} by day");
+        let want = match kind {
+            Kind::Duck | Kind::Heron | Kind::Bear => 0,
+            Kind::Cardinal | Kind::Turkey | Kind::Raccoon | Kind::Stag => 0,
+            // Winter's own is the snow hare; the other seasons' wait for theirs.
+            Kind::Fawn | Kind::Turtle | Kind::Goose => 0,
+            _ => tuning.of(kind).day as usize,
+        };
+        assert_eq!(the(&world, kind).len(), want, "{kind:?} by day");
     }
     let feet = world.player.feet();
     for animal in &world.wildlife.animals {
@@ -478,6 +483,8 @@ fn a_cornered_animal_stands_rather_than_run_on_the_spot() {
             facing_left: false,
             doing: Doing::Flee { away: vec2(1.0, 0.0), left: 60, cornered: true },
             age: 13,
+            watched: 0,
+            logged: false,
         };
         assert_eq!(frame(&bolting, &tuning, false), 0, "{kind:?} stands");
     }

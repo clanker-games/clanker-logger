@@ -137,6 +137,13 @@ fn every_event() -> Vec<Event> {
         Event::CharcoalTaken { kiln: logger::kiln::Which::Old, count: 2 },
         Event::SleepRefused,
         Event::Launched { piece: 4 },
+        Event::Cast { x: 100.0, y: 80.0 },
+        Event::ReeledIn,
+        Event::Bite { fish: logger::fishing::Fish::Perch },
+        Event::FishCaught { fish: logger::fishing::Fish::Perch, cm: 20, new: true, best: true },
+        Event::FishAway { fish: logger::fishing::Fish::Perch },
+        Event::Released { fish: logger::fishing::Fish::Perch },
+        Event::Discovered { entry: logger::book::Entry::Owl },
         Event::Landed { pieces: 1, landing: 1 },
         Event::TimberShort { item: Item::Barn, have: 2, need: 8 },
         Event::LotBlocked { item: Item::Barn, by: logger::barn::Blocker::Vehicle },
@@ -170,9 +177,10 @@ fn every_sound_an_event_names_is_in_the_assets_and_every_sound_is_played() {
     // heard under the morning's chime, the truck parked in town (D59),
     // heard as the logger gets out, getting up from a seat (D70), a kiln's
     // charcoal made at morning (D86) and a project of the town standing at
-    // morning (D88), under its chime, are silent.
+    // morning (D88), under its chime, and a line reeled in with nothing on
+    // it (D101) are silent.
     let silent: Vec<&Event> = events.iter().filter(|e| World::sound(e).is_none()).collect();
-    assert_eq!(silent.len(), 10, "{silent:?}");
+    assert_eq!(silent.len(), 11, "{silent:?}");
 }
 
 #[test]

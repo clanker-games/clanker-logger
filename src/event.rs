@@ -4,7 +4,7 @@
 use engine::prelude::*;
 use serde::Serialize;
 
-use crate::{Facing, Good, Item, Tool, animals, errand, folk, giants, kiln, planting, projects, quests, town, warehouse, workshop};
+use crate::{Facing, Good, Item, Tool, animals, book, fishing, errand, folk, giants, kiln, planting, projects, quests, town, warehouse, workshop};
 
 /// A fact the game emits during a step.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -41,6 +41,21 @@ pub enum Event {
         into: [u32; 2],
         meters: [f32; 2],
     },
+    /// The line was cast, the bobber landing at `x`, `y` (D101).
+    Cast { x: f32, y: f32 },
+    /// The line was reeled in with nothing on it.
+    ReeledIn,
+    /// `fish` took the bait: the bobber is down.
+    Bite { fish: fishing::Fish },
+    /// `fish`, `cm` long, was landed: `new` to the book, `best` the longest
+    /// of its kind yet.
+    FishCaught { fish: fishing::Fish, cm: u32, new: bool, best: bool },
+    /// The bite was missed, and `fish` got away.
+    FishAway { fish: fishing::Fish },
+    /// `fish` was let go, back into the water.
+    Released { fish: fishing::Fish },
+    /// `entry` went into the book for the first time (D101).
+    Discovered { entry: book::Entry },
     /// The logger lifted piece `trunk`, which weighs `kg`.
     Lifted { trunk: u32, kg: u32 },
     /// Piece `trunk`, which weighs `kg`, is over the limit and stays down.

@@ -9,6 +9,9 @@
 //! once bought; each giant oak still standing, and each acorn growing into
 //! one, paler (D87); and under the town's box, the asks taken.
 //!
+//! Left and right turn to the book's two pages (D101, `book`), the animals
+//! watched and the fish caught, where up and down pick an entry.
+//!
 //! It is opened only on foot or at the wheel, with no menu open, and not while
 //! asleep or on the trip to town. A screen to read, it makes no sound.
 
@@ -35,11 +38,54 @@ const ROAD_GAP: f32 = 34.0;
 /// Steps of each half of the logger's blink.
 const BLINK: u32 = 20;
 
+/// A page of the map screen: the map, and the book's two (D101).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Page {
+    #[default]
+    Map,
+    Animals,
+    Fish,
+}
+
+impl Page {
+    pub const ALL: [Page; 3] = [Page::Map, Page::Animals, Page::Fish];
+
+    /// Its name in the row of pages along the top.
+    pub fn name(self) -> &'static str {
+        match self {
+            Page::Map => "Map",
+            Page::Animals => "Animals",
+            Page::Fish => "Fish",
+        }
+    }
+
+    /// The book's entries it lists; none for the map.
+    pub fn entries(self) -> Vec<crate::book::Entry> {
+        match self {
+            Page::Map => Vec::new(),
+            Page::Animals => crate::book::ANIMALS.to_vec(),
+            Page::Fish => crate::book::fishes(),
+        }
+    }
+
+    /// The page `by` along from it, round the ends.
+    fn turned(self, by: i32) -> Page {
+        let at = Page::ALL.iter().position(|&page| page == self).unwrap_or(0) as i32;
+        Page::ALL[(at + by).rem_euclid(Page::ALL.len() as i32) as usize]
+    }
+}
+
 /// The map screen, while it is open.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Overview {
     /// Steps since it opened, for the logger's blink.
     pub steps: u32,
+    /// The page shown, and on a page of the book the row picked (D101).
+    #[serde(default)]
+    pub page: Page,
+    #[serde(default)]
+    pub row: u32,
 }
 
 /// A mark on the map, by what it marks, each tagged `MARK_ID` plus its own.
@@ -101,6 +147,18 @@ pub fn step(world: &mut World, input: &Input) -> bool {
     let pressed = input.newly_pressed(&world.prev_input);
     if let Some(open) = &mut world.overview {
         open.steps = open.steps.saturating_add(1);
+        // Left and right turn the page, round the ends; up and down pick a
+        // row of the book's, round its ends (D101).
+        let turn = i32::from(pressed.right) - i32::from(pressed.left);
+        if turn != 0 {
+            open.page = open.page.turned(turn);
+            open.row = 0;
+        }
+        let rows = open.page.entries().len() as i32;
+        let pick = i32::from(pressed.down) - i32::from(pressed.up);
+        if rows > 0 && pick != 0 {
+            open.row = (open.row as i32 + pick).rem_euclid(rows) as u32;
+        }
         if pressed.start || pressed.b {
             world.overview = None;
         }
@@ -109,7 +167,7 @@ pub fn step(world: &mut World, input: &Input) -> bool {
     if !pressed.start || !can_open(world) {
         return false;
     }
-    world.overview = Some(Overview { steps: 0 });
+    world.overview = Some(Overview { steps: 0, page: Page::Map, row: 0 });
     world.player.walk = 0;
     true
 }
@@ -289,7 +347,22 @@ pub fn draw(world: &World, d: &mut DrawList) {
     let Some(open) = world.overview else { return };
     d.rect(PANEL, BAND_COLOR).tag(HUD_TAG, OVERVIEW_ID);
     d.rect_outline(PANEL, TEXT_COLOR).tag(HUD_TAG, OVERVIEW_ID);
-    d.text(vec2(12.0, 8.0), "Map", TEXT_COLOR).tag(HUD_TAG, OVERVIEW_ID);
+    // The pages along the top, the one shown in cream (D101).
+    let mut x = 12.0;
+    for page in Page::ALL {
+        let color = if page == open.page { TEXT_COLOR } else { DIM_COLOR };
+        d.text(vec2(x, 8.0), page.name(), color).tag(HUD_TAG, OVERVIEW_ID);
+        x += 8.0 * (page.name().len() + 1) as f32;
+    }
+    // A page of the book: its entries, and how many are found.
+    let entries = open.page.entries();
+    if !entries.is_empty() {
+        let found = format!("{}/{}", crate::book::count(world, &entries), entries.len());
+        let right = PANEL.right() - 8.0 - 8.0 * found.len() as f32;
+        d.text(vec2(right, 8.0), &found, DIM_COLOR).tag(HUD_TAG, OVERVIEW_ID);
+        crate::book::draw_page(world, &entries, open.row as usize, d);
+        return;
+    }
     // The season and the days left in it (D96).
     let day = crate::seasons::left_label(world);
     let right = PANEL.right() - 8.0 - 8.0 * day.len() as f32;
@@ -493,8 +566,15 @@ pub fn key_at(world: &World) -> Vec<(f32, f32, Color, &'static str)> {
 const KEY_Y: f32 = 150.0;
 const KEY_ROW: f32 = 11.0;
 
-/// The screen is open only with no menu and no trip under way.
+/// The screen is open only with no menu and no trip under way, and the row
+/// picked is one of its page's.
 pub fn check(world: &World) -> Result<(), String> {
+    if let Some(open) = world.overview {
+        let rows = open.page.entries().len() as u32;
+        if open.row > 0 && open.row >= rows {
+            return Err(format!("row {} is picked of the {rows} on {:?}", open.row, open.page));
+        }
+    }
     if world.overview.is_some() && (world.menu.is_some() || town::traveling(world)) {
         return Err("the map screen is open with a menu or on the trip to town".to_string());
     }

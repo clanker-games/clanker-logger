@@ -56,10 +56,17 @@ pub enum Tip {
     /// First with logs on the station's car and its coal bin empty (M20):
     /// no train stops without charcoal.
     Coal,
+    /// The rod bought (D101): cast facing water.
+    Rod,
+    /// The binoculars bought: hold `b` to look far.
+    Glass,
+    /// The first entry in the book: where the book is.
+    Book,
 }
 
 impl Tip {
-    pub const ALL: [Tip; 6] = [Tip::Giants, Tip::Jinker, Tip::Winch, Tip::Bay, Tip::Saw, Tip::Coal];
+    pub const ALL: [Tip; 9] =
+        [Tip::Giants, Tip::Jinker, Tip::Winch, Tip::Bay, Tip::Saw, Tip::Coal, Tip::Rod, Tip::Glass, Tip::Book];
 
     /// Its line, keys in yellow as the hint bar names them.
     pub fn line(self) -> Vec<Hint> {
@@ -70,6 +77,9 @@ impl Tip {
             Tip::Bay => vec![key("Shift", "by the shed's cradle lays it in")],
             Tip::Saw => vec![key(buttons::A, "at the shed's door to saw it")],
             Tip::Coal => vec![note("No coal, no train: charcoal in the bin")],
+            Tip::Rod => vec![key(buttons::A, "facing water casts the rod")],
+            Tip::Glass => vec![key("hold {b}", "at home to look far ahead")],
+            Tip::Book => vec![key(buttons::START, "then > for the book")],
         }
     }
 }
@@ -82,6 +92,8 @@ pub enum Note {
     New(Vec<Item>),
     /// A season begins, on its first morning (D96).
     Season(crate::seasons::Season),
+    /// Something new went in the book (D101).
+    Found(crate::book::Entry),
 }
 
 impl Note {
@@ -92,6 +104,7 @@ impl Note {
         match self {
             Note::Tip(tip) => tip.line(),
             Note::Season(season) => vec![note(season.notice())],
+            Note::Found(entry) => vec![note(&format!("New in the book: {}", entry.name()))],
             Note::New(items) => {
                 let Some(&first) = items.first() else { return Vec::new() };
                 let place = shop::seller(world, first).map_or("", crate::Store::sign);
@@ -200,8 +213,14 @@ pub fn step(world: &mut World, events: &[Event]) {
             match item {
                 Item::Chainsaw => offer(world, Tip::Giants),
                 Item::Jinker => offer(world, Tip::Jinker),
+                Item::Rod => offer(world, Tip::Rod),
+                Item::Binoculars => offer(world, Tip::Glass),
                 _ => {}
             }
+        }
+        if let Event::Discovered { entry } = event {
+            world.tips.queue.push(Note::Found(*entry));
+            offer(world, Tip::Book);
         }
     }
     if crate::tractor::driving(world) && crate::jinker::hitched(world) && !crate::jinker::loaded(world) {

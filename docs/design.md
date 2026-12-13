@@ -247,6 +247,17 @@ Every tool keeps a use after the next one arrives. *Proposed* (D13). The axe kee
 - **Hints.** A bar along the bottom of the screen names what the keys do right now, by the keyboard's keys, Z, X and the arrows, or by a pad's, A, B and Start, whichever was pressed last (D94), such as "Z chop", "Z cut  hold Z lift", "Z deliver 3/12  X put down", "Z warehouse", "Z lead cow", "hold Z load sled" or "X let go", and in the menu "Z fill  ^v pick  <> tab  X close", and says why when nothing can be done ("blocked: fell another way", "too heavy to lift", "need 2 more", "short $380"). It shows whenever there is something to do. **Decided** (D25)
 - **The first day's lesson.** A new game asks for one thing at a time in the tips' band, with an arrow over where to go: fell a pine, cut the trunk, lift a piece, carry it to the warehouse door, fill an order. Each step is done when the world shows it, so doing a step early skips the ones before, and the lesson, kept in the save slot, never shows again once the first money comes. `[hud] lessons` turns it off. **Decided** (D95)
 
+## The book
+
+**Decided** (D101): a book of every kind of animal watched and every fish caught, two pages beside the map on the map screen. It is a reason to sit on the bench that was built, not a task with a reward.
+
+- An animal is found by watching it, calm and in view for 2 seconds, from a seat, while fishing, or through the binoculars; at night it must stand in a light. The owl is found by its hoot. Walking past finds nothing.
+- Fishing is catch and release: a rod, `a` to cast facing water, `a` again on the bite, a card with the fish and its length, and it goes back. What bites depends on the water, the season, the hour and the rain. Nothing is kept or sold.
+- A bird feeder, a salt lick and a corn trough from the farm are set down as decorations and never run out. Each brings animals that come for nothing else: cardinals, turkeys by day, raccoons after dusk, the white stag at first light.
+- Squirrels, ducks, herons, bears and moose live in their own parts of the map; ducks, herons and bears are away in winter. The moose, the bear and the stag are wary and bolt from far off, from a seated logger too.
+- Each season has an animal of its own, seen in no other: the snow hare in winter, the fawn in spring, the turtle at the water's edge in summer, the goose on the water in fall.
+- Binoculars, held up with `b` at home, swing the view far ahead so a wary animal can be watched from where it does not mind.
+
 ## Never
 
 - A physics engine, or anything that tumbles, snags or wedges. (D2)

@@ -182,7 +182,7 @@ fn the_hint_bar_names_the_map() {
     let mut world = world_at("clearing");
     assert_eq!(line(&world), "Enter map", "on the first day, with nothing else to do");
     tap(&mut world, START);
-    assert_eq!(line(&world), "Enter/X close");
+    assert_eq!(line(&world), "Enter/X close  <> page");
     tap(&mut world, START);
     world.clock.day = 2;
     assert_eq!(line(&world), "", "not after the first day");

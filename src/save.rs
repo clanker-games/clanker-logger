@@ -145,6 +145,8 @@ pub struct Kept {
     /// The mowers where they stand, let go (D91); each is among what was
     /// bought.
     pub mowers: crate::mower::Mowers,
+    /// The book (D101): the animals watched and the fish caught.
+    pub book: crate::book::Book,
     /// The grass mown, and when (D91).
     pub lawn: crate::lawn::Lawn,
     /// The cabin on the far bank: the logs brought, whether it is whole, and
@@ -204,6 +206,7 @@ impl Default for Kept {
             decor: Vec::new(),
             garden: Vec::new(),
             mowers: crate::mower::Mowers::default(),
+            book: crate::book::Book::default(),
             lawn: crate::lawn::Lawn::default(),
             cabin: crate::Cabin::default(),
             kilns: crate::Kilns::default(),
@@ -313,6 +316,7 @@ pub fn kept(world: &World) -> Kept {
         goods: world.goods.clone(),
         garden: garden(world),
         mowers: let_go(world.mowers),
+        book: world.book.clone(),
         lawn: world.lawn.clone(),
         quests: world.quests.clone(),
         station: world.station.as_ref().map(|station| station.car.clone()).unwrap_or_default(),
@@ -456,6 +460,7 @@ pub fn load(seed: u64, tuning: Tuning, save: &Save) -> Result<World, String> {
     crate::tractor::arrive(&mut world);
     // The mowers where they were left, or at their spots (D91).
     world.mowers = let_go(kept.mowers);
+    world.book = kept.book;
     crate::mower::arrive(&mut world);
     world.lawn = kept.lawn;
     if let Some(ends) = kept.ends {

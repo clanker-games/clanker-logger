@@ -116,6 +116,10 @@ pub enum Item {
     /// The riding mower (D91), at the garage, driven, which mows wider and
     /// faster.
     RidingMower,
+    /// The fishing rod (D101), at the hardware store: `a` facing water casts.
+    Rod,
+    /// The binoculars (D101), at the hardware store: `b` held looks far ahead.
+    Binoculars,
     /// A pack of a garden good (D90), bought again and again: paths, flowers
     /// and the like, kept in the warehouse to set down at home.
     Garden(Good),
@@ -123,7 +127,7 @@ pub enum Item {
 
 impl Item {
     /// Every item, in the order the shop lists them.
-    pub const ALL: [Item; 37] = [
+    pub const ALL: [Item; 42] = [
         Item::Cow,
         Item::Planter,
         Item::Acorn,
@@ -132,6 +136,9 @@ impl Item {
         Item::Garden(Good::Daisies),
         Item::Garden(Good::Bluebells),
         Item::Garden(Good::Shrub),
+        Item::Garden(Good::BirdFeeder),
+        Item::Garden(Good::SaltLick),
+        Item::Garden(Good::CornTrough),
         Item::Capacity,
         Item::Capacity2,
         Item::Capacity3,
@@ -155,6 +162,8 @@ impl Item {
         Item::Chainsaw,
         Item::Grinder,
         Item::PushMower,
+        Item::Rod,
+        Item::Binoculars,
         Item::Garden(Good::GravelPath),
         Item::Garden(Good::StonePath),
         Item::Garden(Good::BrickPath),
@@ -183,6 +192,8 @@ impl Item {
             Item::Tractor => tuning.tractor_price,
             Item::PushMower => tuning.push_mower_price,
             Item::RidingMower => tuning.riding_mower_price,
+            Item::Rod => tuning.rod_price,
+            Item::Binoculars => tuning.binoculars_price,
             Item::Trailer => tuning.trailer_price,
             Item::Grapple => tuning.grapple_price,
             Item::Processor => tuning.processor_price,
@@ -227,6 +238,8 @@ impl Item {
             Item::Jinker => "Jinker".to_string(),
             Item::PushMower => "Push mower".to_string(),
             Item::RidingMower => "Riding mower".to_string(),
+            Item::Rod => "Fishing rod".to_string(),
+            Item::Binoculars => "Binoculars".to_string(),
             Item::Shed => "Saw shed".to_string(),
             Item::Station => "Rail station".to_string(),
             Item::StationCar2 => "Second flatcar".to_string(),
@@ -276,6 +289,8 @@ impl Item {
             Item::Grinder => "Grinds a stump away, leaving clean grass.".to_string(),
             Item::PushMower => "Mows the grass ahead of you, neat for a week. Waits at home.".to_string(),
             Item::RidingMower => "Mows a wider strip, faster than a walk. Waits at home.".to_string(),
+            Item::Rod => "{a} casts facing water, and again when it bites. Fish go back.".to_string(),
+            Item::Binoculars => "Hold {b} at home to look far. What you watch goes in the book.".to_string(),
             Item::Workshop => "Makes goods from short pieces in stock. Sell them in town.".to_string(),
             Item::Barn => format!(
                 "Takes {} pieces of {} m pine from stock. Stands by next morning.",
@@ -336,7 +351,9 @@ impl Item {
             | Item::Kiln
             | Item::Shed => Some(Store::Warehouse),
             Item::Cow | Item::Planter | Item::Acorn | Item::MapleSapling => Some(Store::Farm),
-            Item::BowSaw | Item::Chainsaw | Item::Grinder | Item::PushMower => Some(Store::Hardware),
+            Item::BowSaw | Item::Chainsaw | Item::Grinder | Item::PushMower | Item::Rod | Item::Binoculars => {
+                Some(Store::Hardware)
+            }
             Item::Truck
             | Item::TruckTrailer
             | Item::Tractor
@@ -460,6 +477,13 @@ pub struct ShopTuning {
     pub gnome: Pack,
     pub bird_bath: Pack,
     pub fountain: Pack,
+    /// What draws the animals near (D101), at the farm, each a pack of one.
+    pub bird_feeder: Pack,
+    pub salt_lick: Pack,
+    pub corn_trough: Pack,
+    /// The fishing rod and the binoculars (D101), at the hardware store.
+    pub rod_price: u32,
+    pub binoculars_price: u32,
 }
 
 /// Days from the first of a week's acorns or maple saplings bought to the

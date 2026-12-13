@@ -12,7 +12,7 @@ use crate::{
 };
 
 /// Every start there is.
-pub const STARTS: [&str; 98] = [
+pub const STARTS: [&str; 106] = [
     "clearing",
     "by_tree",
     "behind_tree",
@@ -111,6 +111,14 @@ pub const STARTS: [&str; 98] = [
     "spring",
     "summer",
     "fall",
+    "fishing",
+    "fishing_river",
+    "fishing_town",
+    "feeders",
+    "watching",
+    "menagerie",
+    "glass",
+    "book",
 ];
 
 /// The landings of the hill road (D87), cells on the dirt where a giant felled
@@ -1278,6 +1286,76 @@ pub fn build(world: &mut World, name: &str) {
             world.player = Player::standing_at((feet.x as i32, feet.y as i32));
             world.player.facing = Facing::Up;
         }
+        // By the homestead's pond in spring with the rod bought, facing the
+        // water (D101): a press of `a` casts.
+        "fishing" => {
+            world.bought.push(Item::Rod);
+            in_season(world, Season::Spring);
+            world.player = water_spot(world, crate::fishing::Water::Pond).expect("a bank of the pond");
+        }
+        // That on the river's bank.
+        "fishing_river" => {
+            world.bought.push(Item::Rod);
+            in_season(world, Season::Spring);
+            world.player = water_spot(world, crate::fishing::Water::River).expect("a bank of the river");
+        }
+        // That in town as dusk begins, at the pond Hank fishes.
+        "fishing_town" => {
+            build(world, "town");
+            world.bought.push(Item::Rod);
+            in_season(world, Season::Spring);
+            world.clock.tick = world.tuning.clock.bounds()[0];
+            world.player = water_spot(world, crate::fishing::Water::Town).expect("a bank of the town's pond");
+        }
+        // `decorating`'s block in spring with a bench, a bird feeder, a salt
+        // lick and a corn trough set down (`FEEDERS`), the logger below the
+        // bench facing it with empty hands (D101): a tap of `a` sits.
+        "feeders" => {
+            build(world, "decorating");
+            in_season(world, Season::Spring);
+            world.arms = None;
+            let block = yard_block(world).expect("a block of grass for the yard");
+            for &(good, col, row) in FEEDERS {
+                set_down(world, good, Cell::new(block.col + col, block.row + row));
+            }
+        }
+        // That, sitting on the bench.
+        "watching" => {
+            build(world, "feeders");
+            let bench = (world.yard.placed.iter().position(|decor| decor.good == Good::Bench)).expect("a bench");
+            crate::decor::sit(world, bench, &mut Vec::new());
+        }
+        // `watching` with one of each animal that walks or flies standing
+        // calm in view for a minute (`MENAGERIE`), the wary ones at the
+        // view's edges (D101).
+        "menagerie" => {
+            build(world, "watching");
+            let feet = world.player.feet();
+            for (kind, offset) in MENAGERIE {
+                let at = animals::room_near(&world.map, kind, feet + offset).expect("room for an animal");
+                let id = animals::add(world, kind, at);
+                if let Some(animal) = world.wildlife.animals.iter_mut().find(|a| a.id == id) {
+                    animal.doing = animals::Doing::Idle { left: 3600 };
+                    animal.facing_left = offset.x > 0.0;
+                }
+            }
+        }
+        // The clearing in spring with the binoculars bought (D101): `b` held
+        // raises them.
+        "glass" => {
+            world.bought.push(Item::Binoculars);
+            in_season(world, Season::Spring);
+        }
+        // `fishing` with `BOOK`'s entries found and the map screen open on
+        // the animals' page (D101).
+        "book" => {
+            build(world, "fishing");
+            for (index, &entry) in BOOK.iter().enumerate() {
+                let cm = if let crate::book::Entry::Fish(fish) = entry { fish.cm()[0] + 3 } else { 0 };
+                world.book.found.push(crate::book::Found { entry, day: world.clock.day, count: 1 + index as u32, best: cm });
+            }
+            world.overview = Some(crate::overview::Overview { steps: 0, page: crate::overview::Page::Animals, row: 0 });
+        }
         other => panic!(
             "no start `{other}`; the starts are {}",
             STARTS.join(", ")
@@ -1291,6 +1369,76 @@ pub fn build(world: &mut World, name: &str) {
 pub const KILN_STOCK: [u32; 39] = [
     8, 4, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 ];
+
+/// What `feeders` sets down in `decorating`'s block, each from its top-left:
+/// the bench the logger stands below, and what draws the animals (D101).
+pub const FEEDERS: &[(Good, u32, u32)] =
+    &[(Good::BirdFeeder, 2, 2), (Good::Bench, 6, 2), (Good::SaltLick, 11, 2), (Good::CornTrough, 2, 7)];
+
+/// Where `menagerie` stands each animal, from the logger's feet: every kind
+/// but the duck and the goose, which keep to the water.
+pub const MENAGERIE: [(animals::Kind, Vec2); 15] = [
+    (animals::Kind::Deer, vec2(64.0, 36.0)),
+    (animals::Kind::Fox, vec2(24.0, 60.0)),
+    (animals::Kind::Rabbit, vec2(-56.0, 40.0)),
+    (animals::Kind::Bird, vec2(-16.0, 34.0)),
+    (animals::Kind::Squirrel, vec2(-36.0, 60.0)),
+    (animals::Kind::Heron, vec2(70.0, -20.0)),
+    (animals::Kind::Cardinal, vec2(16.0, 34.0)),
+    (animals::Kind::Turkey, vec2(-70.0, 12.0)),
+    (animals::Kind::Raccoon, vec2(-80.0, 56.0)),
+    (animals::Kind::Moose, vec2(-132.0, 30.0)),
+    (animals::Kind::Bear, vec2(128.0, 50.0)),
+    (animals::Kind::Stag, vec2(120.0, -50.0)),
+    (animals::Kind::SnowHare, vec2(-24.0, 64.0)),
+    (animals::Kind::Fawn, vec2(52.0, 62.0)),
+    (animals::Kind::Turtle, vec2(4.0, 50.0)),
+];
+
+/// What `book` has found (D101).
+pub const BOOK: [crate::book::Entry; 6] = [
+    crate::book::Entry::Animal(animals::Kind::Deer),
+    crate::book::Entry::Animal(animals::Kind::Bird),
+    crate::book::Entry::Owl,
+    crate::book::Entry::Animal(animals::Kind::Cardinal),
+    crate::book::Entry::Fish(crate::fishing::Fish::Perch),
+    crate::book::Entry::Fish(crate::fishing::Fish::Bass),
+];
+
+/// The logger on the cell nearest the start of the map they are on, facing
+/// water a cast from there lands in, `water` (D101). The rod is owned.
+pub fn water_spot(world: &World, water: crate::fishing::Water) -> Option<Player> {
+    let map = town::map(world);
+    let from = match water {
+        crate::fishing::Water::Town => (map.spawns_of("pond_side").next())?,
+        crate::fishing::Water::Pond => (map.spawns_of("start").next())?,
+        crate::fishing::Water::River => (map.spawns_of(river::FORD).next())?,
+    };
+    let distance = |cell: Cell| {
+        let dx = i64::from(cell.col) - i64::from(from.col);
+        let dy = i64::from(cell.row) - i64::from(from.row);
+        dx * dx + dy * dy
+    };
+    let mut cells: Vec<Cell> =
+        (0..map.height()).flat_map(|row| (0..map.width()).map(move |col| Cell::new(col, row))).collect();
+    cells.sort_by_key(|&cell| (distance(cell), cell.row, cell.col));
+    let mut trial = world.clone();
+    cells.into_iter().find_map(|cell| {
+        [Facing::Down, Facing::Left, Facing::Right, Facing::Up].into_iter().find_map(|toward| {
+            let mut player = Player::on_cell(map, cell);
+            player.facing = toward;
+            let rect = player.body.rect();
+            if !map_rect(map).contains_rect(rect) || map.blocks(rect) {
+                return None;
+            }
+            trial.player = player.clone();
+            // The whole cast over open water, clear of a ford or a bridge.
+            let (at, found) = crate::fishing::spot(&trial)?;
+            let far = at.distance(player.feet()) >= 8.0 * trial.tuning.fishing.cast.min(3) as f32;
+            (found == water && far).then_some(player)
+        })
+    })
+}
 
 /// Where `wildlife` stands each animal, from the logger's feet.
 pub const WILDLIFE: [(animals::Kind, Vec2); 4] = [

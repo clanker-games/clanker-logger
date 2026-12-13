@@ -3,7 +3,9 @@
 //! spent on them stays spent. Three paths are set down flat and walked on:
 //! stone, brick and gravel. Three beds of flowers, tulips, daisies and
 //! bluebells, a shrub, a garden gnome and a bird bath each take a cell, and a
-//! fountain two by two, solid as the workshop's decorations (D70).
+//! fountain two by two, solid as the workshop's decorations (D70). A bird
+//! feeder, a salt lick and a corn trough (D101) are set down the same way and
+//! draw the animals near (`animals::Kind::lures`).
 //!
 //! The farm sells the flowers and the shrub, the hardware store the paths,
 //! the gnome, the bird bath and the fountain, each a pack of `Pack::count` at
@@ -26,7 +28,7 @@ use crate::{Good, Store, World};
 
 /// The garden's goods, in the order the Stock tab lists them, each its frame
 /// of `WARE`.
-pub const GOODS: [Good; 10] = [
+pub const GOODS: [Good; 13] = [
     Good::StonePath,
     Good::BrickPath,
     Good::GravelPath,
@@ -37,6 +39,9 @@ pub const GOODS: [Good; 10] = [
     Good::Gnome,
     Good::BirdBath,
     Good::Fountain,
+    Good::BirdFeeder,
+    Good::SaltLick,
+    Good::CornTrough,
 ];
 
 /// The sprite of the garden's goods carried, a frame each.
@@ -95,6 +100,8 @@ pub fn armful(good: Good) -> u32 {
 pub fn store(good: Good) -> Store {
     match good {
         Good::Tulips | Good::Daisies | Good::Bluebells | Good::Shrub => Store::Farm,
+        // What draws the animals (D101).
+        Good::BirdFeeder | Good::SaltLick | Good::CornTrough => Store::Farm,
         _ => Store::Hardware,
     }
 }
@@ -112,6 +119,9 @@ pub fn pack(good: Good, tuning: &crate::shop::ShopTuning) -> Pack {
         Good::Gnome => tuning.gnome,
         Good::BirdBath => tuning.bird_bath,
         Good::Fountain => tuning.fountain,
+        Good::BirdFeeder => tuning.bird_feeder,
+        Good::SaltLick => tuning.salt_lick,
+        Good::CornTrough => tuning.corn_trough,
         _ => Pack { count: 0, price: 0 },
     }
 }
@@ -129,6 +139,9 @@ pub fn pack_name(good: Good, count: u32) -> String {
         Good::Gnome => "garden gnomes",
         Good::BirdBath => "bird baths",
         Good::Fountain => "fountains",
+        Good::BirdFeeder => "bird feeders",
+        Good::SaltLick => "salt licks",
+        Good::CornTrough => "corn troughs",
         _ => "",
     };
     match count {
@@ -148,6 +161,9 @@ pub fn about(good: Good) -> &'static str {
         Good::Gnome => "Keeps an eye on the place. Set down with X.",
         Good::BirdBath => "Birds stop by to drink by day. Set down with X.",
         Good::Fountain => "Two cells square, its water always running. Set with X.",
+        Good::BirdFeeder => "Seed for songbirds. Sit near and watch who comes.",
+        Good::SaltLick => "Deer come to lick it. So do rarer, warier things.",
+        Good::CornTrough => "Corn for turkeys by day, and who knows after dusk.",
         _ => "",
     }
 }

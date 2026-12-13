@@ -114,6 +114,11 @@ shrub = { count = 2, price = 150 }         # a low shrub
 gnome = { count = 1, price = 250 }         # a garden gnome
 bird_bath = { count = 1, price = 600 }     # a bird bath, where a bird stops by day
 fountain = { count = 1, price = 6000 }     # a fountain, two cells square
+bird_feeder = { count = 1, price = 120 }   # what draws the animals near (D101), at the farm: seed for songbirds, a cardinal among them
+salt_lick = { count = 1, price = 90 }      # deer, and on the far bank a moose; the white stag at dawn
+corn_trough = { count = 1, price = 150 }   # turkeys by day, a raccoon after dusk
+rod_price = 60          # the fishing rod (D101), at the hardware store: catch and release
+binoculars_price = 150  # the binoculars (D101), at the hardware store: hold X to look far ahead
 
 [workshop]
 shelf = 12              # goods the warehouse's shelf holds (D59), taken out an armful at a time
@@ -242,6 +247,44 @@ deer = { day = 40, night = 40, walk = 10.0, run = 50.0, shy = 48.0, roam = 64.0,
 rabbit = { day = 64, night = 64, walk = 8.0, run = 45.0, shy = 32.0, roam = 40.0, rest = [1.0, 6.0], flee = 1.0, frame_steps = 6 }
 fox = { day = 12, night = 18, walk = 18.0, run = 55.0, shy = 56.0, roam = 120.0, rest = [1.0, 5.0], flee = 1.5, frame_steps = 8 }
 bird = { day = 90, night = 0, walk = 6.0, run = 80.0, shy = 24.0, roam = 16.0, rest = [0.5, 3.0], flee = 1.0, frame_steps = 4 }
+# The book's animals (D101). A duck, a heron and a bear are gone in winter. A
+# cardinal's, a turkey's and a raccoon's counts are for each feeder or trough
+# set down, up to three. The moose keeps to the far bank and the bear to the
+# hills; they and the white stag, who comes only at dawn, are startled from
+# 15 cells off, sitting still or not, so they are watched with binoculars.
+squirrel = { day = 30, night = 0, walk = 10.0, run = 60.0, shy = 28.0, roam = 48.0, rest = [0.5, 4.0], flee = 1.0, frame_steps = 6 }
+duck = { day = 18, night = 18, walk = 6.0, run = 28.0, shy = 28.0, roam = 40.0, rest = [2.0, 8.0], flee = 1.5, frame_steps = 12 }
+heron = { day = 6, night = 0, walk = 4.0, run = 60.0, shy = 64.0, roam = 12.0, rest = [6.0, 20.0], flee = 3.0, frame_steps = 12 }
+cardinal = { day = 2, night = 0, walk = 6.0, run = 80.0, shy = 24.0, roam = 16.0, rest = [0.5, 3.0], flee = 1.0, frame_steps = 4 }
+turkey = { day = 2, night = 0, walk = 9.0, run = 45.0, shy = 44.0, roam = 48.0, rest = [2.0, 6.0], flee = 1.5, frame_steps = 8 }
+raccoon = { day = 0, night = 2, walk = 12.0, run = 45.0, shy = 36.0, roam = 60.0, rest = [1.0, 5.0], flee = 1.5, frame_steps = 8 }
+moose = { day = 3, night = 3, walk = 8.0, run = 45.0, shy = 120.0, roam = 80.0, rest = [4.0, 12.0], flee = 2.5, frame_steps = 12 }
+bear = { day = 2, night = 0, walk = 9.0, run = 50.0, shy = 120.0, roam = 100.0, rest = [3.0, 10.0], flee = 2.5, frame_steps = 10 }
+stag = { day = 1, night = 0, walk = 10.0, run = 60.0, shy = 120.0, roam = 64.0, rest = [2.0, 8.0], flee = 2.0, frame_steps = 10 }
+# One for each season, about in that season alone (D101): by day and by night.
+snow_hare = { day = 24, night = 24, walk = 8.0, run = 50.0, shy = 36.0, roam = 40.0, rest = [1.0, 6.0], flee = 1.0, frame_steps = 6 }
+fawn = { day = 10, night = 10, walk = 9.0, run = 45.0, shy = 40.0, roam = 48.0, rest = [2.0, 8.0], flee = 1.5, frame_steps = 10 }
+turtle = { day = 8, night = 0, walk = 2.0, run = 6.0, shy = 20.0, roam = 10.0, rest = [6.0, 20.0], flee = 2.0, frame_steps = 20 }
+goose = { day = 10, night = 10, walk = 6.0, run = 28.0, shy = 32.0, roam = 48.0, rest = [2.0, 8.0], flee = 1.5, frame_steps = 12 }
+
+[fishing]
+# Fishing (D101): the rod cast with Z facing water, the wait for a bite, and
+# the moment to strike. Catch and release: the fish goes in the book and back
+# in the water.
+cast = 4                # cells out the bobber lands at most, in a straight line over water
+wait = [4.0, 11.0]      # seconds until a bite, at least and at most
+town_wait = [14.0, 26.0]  # the town's pond, where Hank catches nothing
+bite = 1.2              # seconds a bite lasts: Z in time lands it
+card = 4.0              # seconds the catch shows before it is let go, or Z
+
+[book]
+# The book (D101): what the logger has watched and caught, a page each on the
+# map screen. An animal is watched from a seat, while fishing or through the
+# binoculars, calm and in view for `watch` seconds, by night only in a light.
+watch = 2.0
+glass_raise = 0.2       # seconds X is held before the binoculars are up
+glass_reach = [150.0, 80.0]  # pixels the view looks ahead through them, across and up or down
+glass_pan = 10.0        # pixels a step the view swings there
 
 [hud]
 hints = true            # the bar along the bottom naming what the keys do now (D25)

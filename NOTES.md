@@ -11,6 +11,15 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- A book of animals and fish. Press Enter for the map, then right for its two new pages: 18 animals and 12 fish, each a "???" with a hint of where to look until you find it.
+- Animals go in the book when you watch them: sit on a bench, a stool or any seat, and whatever stays calm in view for a couple of seconds is written down. At night it has to stand in your lantern's light or a lamp post's. Listen for the owl.
+- Fishing. The hardware store sells a rod for $60. Face water with empty hands and press Z to cast, then Z again when the bobber dips. Every fish goes back in the water. What bites depends on the pond or the river, the season, the time of day and the rain, and you can watch for animals while you wait.
+- Hank's pond in town has one fish in it, and it only bites after dark.
+- The farm sells a bird feeder ($120), a salt lick ($90) and a corn trough ($150). Set them down like any decoration: each one brings animals that come for nothing else, some only at night and one only at first light.
+- New animals: squirrels in the woods, ducks on the water, herons at its edge, bears in the hills of the giant oaks and moose over the river. Ducks, herons and bears are away in winter. Moose, bears and one rarer animal run from much farther off than a deer does.
+- Each season has an animal you will see at no other time of year: one in the snow, one in the spring woods, one sunning at the water's edge in summer and one on the water in fall.
+- The hardware store sells binoculars for $150. At home, with empty hands, hold X to look far ahead the way you face, and use the arrows to look round. What you watch through them goes in the book, so they are the easy way to see the shy ones.
+
 ## Controls
 
 ## Interface

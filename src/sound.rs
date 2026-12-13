@@ -118,6 +118,11 @@ pub fn of(event: &Event) -> Option<&'static str> {
         Event::KilnLit { .. } => "kiln_lit",
         Event::CharcoalTaken { .. } => "lift",
         Event::Launched { .. } => "splash",
+        // Fishing and the book (D101).
+        Event::Cast { .. } | Event::FishAway { .. } | Event::Released { .. } => "plop",
+        Event::Bite { .. } => "nibble",
+        Event::FishCaught { .. } => "splash",
+        Event::Discovered { .. } => "paper",
         Event::Landed { .. } => "stack",
         Event::FellRefused { .. }
         | Event::GiantRefused { .. }
@@ -186,6 +191,7 @@ pub fn of(event: &Event) -> Option<&'static str> {
         | Event::Startled { .. }
         | Event::Traveled { .. }
         | Event::StoodUp { .. }
+        | Event::ReeledIn
         | Event::Parked { .. } => return None,
     })
 }

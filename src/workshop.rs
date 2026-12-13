@@ -132,6 +132,12 @@ pub enum Good {
     Gnome,
     BirdBath,
     Fountain,
+    /// What draws the animals near (D101), bought at the farm and set down
+    /// as the garden's goods are: a bird feeder, a salt lick and a corn
+    /// trough.
+    BirdFeeder,
+    SaltLick,
+    CornTrough,
 }
 
 impl Good {
@@ -194,6 +200,9 @@ impl Good {
             Good::Gnome => "Garden gnome",
             Good::BirdBath => "Bird bath",
             Good::Fountain => "Fountain",
+            Good::BirdFeeder => "Bird feeder",
+            Good::SaltLick => "Salt lick",
+            Good::CornTrough => "Corn trough",
         }
     }
 
@@ -251,7 +260,7 @@ impl Good {
     /// The cells it takes set down on the homestead (D70), across and down.
     pub fn size(self) -> (u32, u32) {
         match self {
-            Good::Bench | Good::Table | Good::Planter => (2, 1),
+            Good::Bench | Good::Table | Good::Planter | Good::CornTrough => (2, 1),
             Good::Picnic => (3, 2),
             Good::Fountain => (2, 2),
             Good::Tulips | Good::Daisies | Good::Bluebells => (2, 1),

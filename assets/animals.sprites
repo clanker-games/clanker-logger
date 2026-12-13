@@ -147,8 +147,559 @@ i....i
 i....i
 ......
 
+# The book's animals (D101), each laid out frame by frame as one of the four
+# above is: a squirrel as the rabbit, a duck, a turkey, a raccoon and a bear as
+# the fox, a heron and a cardinal as the bird, a moose and the white stag as
+# the deer.
+
+# A red squirrel, 9 by 8, its tail curled up behind: sitting, nibbling, and
+# mid-hop.
+sprite squirrel
+origin 4 8
+shade topleft
+outline ramp k
+.xx......
+xvvx..v..
+xvv..vvv.
+.vv..vkv.
+.vvvvvvvv
+..vvvvww.
+..vvvvw..
+..vv.vv..
+
+.........
+.xx......
+xvvx.....
+xvv...v..
+.vv..vvv.
+.vvvvvkvv
+..vvvvww.
+..vv.vv..
+
+.........
+.........
+xx....v..
+xvvx.vvv.
+.vvvvvkvv
+..vvvvvw.
+.vv...vv.
+.v.....v.
+
+# A mallard on the water, 9 by 6, the ripple it sits in under it: afloat,
+# dabbling with its head under, and paddling in two.
+sprite duck
+origin 4 6
+shade topleft
+outline ramp k
+......ff.
+......fkE
+.....ww..
+.mmmmmmm.
+lmmnnmmm.
+.tttttttt
+
+.........
+.........
+.l.......
+.mmmmmmm.
+.mmnnmmff
+.ttttttft
+
+......ff.
+......fkE
+.....ww..
+.mmmmmmm.
+lmmnnmmm.
+tttttttt.
+
+......ff.
+......fkE
+.....ww..
+.mmmmmmm.
+lmmnnmmm.
+.t.tttt.t
+
+# A heron, 8 by 13, grey and tall at the water's edge: standing, striking
+# down, and in flight, its wings up and down.
+sprite heron
+origin 4 13
+shade topleft
+outline ramp k
+....qq..
+....qkEE
+....q...
+...qq...
+...q....
+..qqq...
+.qqppq..
+.qpppq..
+.qppq...
+..qq....
+...k....
+...k....
+...kk...
+
+........
+........
+........
+........
+..qqq...
+.qqppqq.
+.qpppqqq
+.qppq.qk
+..qq..EE
+...k....
+...k....
+...k....
+...kk...
+
+........
+........
+p......p
+pp....pp
+.pp..pp.
+..pqqp..
+kkqqqqkE
+..qqq...
+........
+........
+........
+........
+........
+
+........
+........
+........
+........
+........
+..qqqq..
+kkqqqqkE
+.pqqqp..
+pp....pp
+p......p
+........
+........
+........
+
+# A cardinal, 6 by 5, red with a crest, who comes to a bird feeder: standing,
+# pecking, and in flight.
+sprite cardinal
+origin 3 5
+shade topleft
+outline ramp k
+...v..
+...vv.
+..vvkE
+uvvxx.
+..k.k.
+
+......
+......
+uvvvv.
+.vxxvk
+..k.kE
+
+v....v
+.v..v.
+..vvk.
+..xxE.
+......
+
+......
+..vvk.
+.vxxvE
+v....v
+......
+
+# A wild turkey, 11 by 10, its tail fanned behind and its head red: standing,
+# pecking, and a walk of two.
+sprite turkey
+origin 5 10
+shade topleft
+outline ramp k
+..j........
+.jij....vv.
+jijij...vkE
+jijihh..v..
+.jihhhhhh..
+..hhhhhhh..
+..hhhhhhh..
+...hhhhh...
+....k.k....
+....k.k....
+
+..j........
+.jij.......
+jijij......
+jijihh.....
+.jihhhhhh..
+..hhhhhhhv.
+..hhhhhhhvv
+...hhhhh.kE
+....k.k....
+....k.k....
+
+..j........
+.jij....vv.
+jijij...vkE
+jijihh..v..
+.jihhhhhh..
+..hhhhhhh..
+..hhhhhhh..
+...hhhhh...
+...k...k...
+..k.....k..
+
+..j........
+.jij....vv.
+jijij...vkE
+jijihh..v..
+.jihhhhhh..
+..hhhhhhh..
+..hhhhhhh..
+...hhhhh...
+.....kk....
+.....kk....
+
+# A raccoon, 13 by 7, grey with a black mask and a ringed tail: standing, its
+# tail raised, and a trot of two.
+sprite raccoon
+origin 6 7
+shade topleft
+outline ramp k
+...........p.
+..........ppp
+oqoq.....pkwk
+.oqoppppppwp.
+...ppppppppp.
+...pppppppp..
+...k.k..k.k..
+
+.q.........p.
+oqo.......ppp
+.oq......pkwk
+..qoppppppwp.
+...ppppppppp.
+...pppppppp..
+...k.k..k.k..
+
+...........p.
+..........ppp
+oqoq.....pkwk
+.oqoppppppwp.
+...ppppppppp.
+...pppppppp..
+..k...k.k..k.
+
+...........p.
+..........ppp
+oqoq.....pkwk
+.oqoppppppwp.
+...ppppppppp.
+...pppppppp..
+....kk...kk..
+
+# A moose, 18 by 15, dark and heavy under broad antlers: standing, grazing, a
+# stride of two, and lying down for the night.
+sprite moose
+origin 9 15
+shade topleft
+outline ramp k
+
+part moose_back
+..iiiiiiii..
+.iiiiiiiiiii
+iiiiiiiiiiii
+iiiiiiiiiiii
+.iiiiiiiiiii
+..iiiiiiii..
+
+part moose_head
+nn.n.n..
+.nnnn...
+..nii...
+..iiiii.
+..ikiijj
+..iiijjj
+.iii.jj.
+.ii.....
+
+part moose_head_down
+nn.n.n..
+.nnnn...
+..ii....
+.iii....
+.iiii...
+..ikijj.
+..iijjj.
+
+part moose_stand
+..h......h..
+..h......h..
+..h......h..
+..h......h..
+..k......k..
+
+part moose_stride
+..hh....hh..
+.h..h..h..h.
+.h..h..h..h.
+.h..h..h..h.
+.k..k..k..k.
+
+pose moose_stand 1 10 moose_back 1 5 moose_head 10 0
+pose moose_stand 1 10 moose_back 1 5 moose_head_down 10 8
+pose moose_stride 1 10 moose_back 1 5 moose_head 10 0
+pose moose_stand 1 10 moose_back 1 6 moose_head 10 1
+pose moose_back 1 9 moose_head 10 4
+
+# A black bear, 16 by 10, who keeps to the hills: standing, an ear turned, and
+# a walk of two.
+sprite bear
+origin 8 10
+shade topleft
+outline ramp k
+
+part bear_body
+............hh..
+...hhhhhh..hhhh.
+.hhhhhhhhhhhikij
+hhhhhhhhhhhhiijj
+hhhhhhhhhhhhhjj.
+hhhhhhhhhhhhh...
+.hhhhhhhhhhh....
+
+part bear_ear
+hh
+
+part bear_stand
+.hh.hh..hh.hh...
+.hh.hh..hh.hh...
+.kk.kk..kk.kk...
+
+part bear_walk
+hh..hh.hh..hh...
+hh...hhh....hh..
+kk...kkk....kk..
+
+part bear_pass
+..hhh....hhh....
+..hhh....hhh....
+..kkk....kkk....
+
+pose bear_stand 0 7 bear_body 0 0
+pose bear_stand 0 7 bear_body 0 0 bear_ear 9 0
+pose bear_walk 0 7 bear_body 0 0
+pose bear_pass 0 7 bear_body 0 1
+
+# The white stag, 14 by 13, the deer in cream under antlers, seen at first
+# light: standing, grazing, a stride of two, and lying down.
+sprite stag
+origin 7 13
+shade topleft
+outline ramp k
+
+part stag_back
+.qwwwwwwww.
+qwwwwwwwwww
+.wwwwwwwwww
+..qqqqqqqw.
+
+part stag_head
+n.n.n
+.nnn.
+.wwww
+.wkww
+ww...
+w....
+
+part stag_head_down
+w.n.n
+ww.n.
+.ww..
+.www.
+.wkww
+
+part stag_stand
+..q.....q..
+..q.....q..
+..q.....q..
+..k.....k..
+
+part stag_stride
+..qq...qq..
+.q..q.q..q.
+.q..q.q..q.
+.k..k.k..k.
+
+pose stag_stand 0 9 stag_back 0 5 stag_head 9 0
+pose stag_stand 0 9 stag_back 0 5 stag_head_down 9 6
+pose stag_stride 0 9 stag_back 0 5 stag_head 9 0
+pose stag_stand 0 9 stag_back 0 6 stag_head 9 1
+pose stag_back 0 9 stag_head 9 4
+
+# One animal for each season (D101).
+
+# The snow hare of winter, 9 by 8, the rabbit in white: sitting, crouched, and
+# mid-hop.
+sprite snow_hare
+origin 4 8
+shade topleft
+outline ramp k
+.....ww..
+.....ww..
+....wwww.
+...wwwkww
+.wwwwwwww
+qwwwwwww.
+.wwwwwww.
+.qwww.ww.
+
+.........
+.........
+..ww.....
+...wwww..
+.wwwwwwww
+qwwwwwwkw
+.wwwwwwww
+.qwww.ww.
+
+.........
+......ww.
+.....ww..
+....wwwkw
+.wwwwwwww
+qwwwwwww.
+ww....ww.
+w......w.
+
+# A fawn of spring, 10 by 9, small and spotted: standing, grazing, a stride of
+# two, and lying down for the night.
+sprite fawn
+origin 5 9
+shade topleft
+outline ramp k
+.......j.j
+.......jjj
+......jjkj
+.jjjjjjj..
+jjwjjwjj..
+.jjjjjjj..
+.i....i...
+.i....i...
+.k....k...
+
+..........
+..........
+..........
+.jjjjjjj..
+jjwjjwjjj.
+.jjjjjjjjj
+.i....i.jk
+.i....i.jj
+.k....k...
+
+.......j.j
+.......jjj
+......jjkj
+.jjjjjjj..
+jjwjjwjj..
+.jjjjjjj..
+.ii..ii...
+i..i.i.i..
+k..k.k.k..
+
+..........
+.......j.j
+.......jjj
+......jjkj
+.jjjjjjj..
+jjwjjwjj..
+.jjjjjjj..
+.i....i...
+.k....k...
+
+..........
+..........
+..........
+.......j.j
+.......jjj
+......jjkj
+.jjjjjjj..
+jjwjjwjjj.
+.jjjjjjj..
+
+# A turtle of summer, 9 by 5, sunning by the water: standing, its head drawn
+# in, and a slow walk of two.
+sprite turtle
+origin 4 5
+shade topleft
+outline ramp k
+..ffff...
+.fgfgff..
+fgfgfgfdk
+.ffffffd.
+.n....n..
+
+..ffff...
+.fgfgff..
+fgfgfgff.
+.fffffff.
+.n....n..
+
+..ffff...
+.fgfgff..
+fgfgfgfdk
+.ffffffd.
+n....n...
+
+..ffff...
+.fgfgff..
+fgfgfgfdk
+.ffffffd.
+..n....n.
+
+# A wild goose of fall, 11 by 7, on the water with the ripple it sits in:
+# afloat, dabbling with its head under, and paddling in two.
+sprite goose
+origin 5 7
+shade topleft
+outline ramp k
+.......kk..
+.......kwk.
+.......k...
+..ppppqk...
+lppqqqqqw..
+.pppppppw..
+.tttttttttt
+
+...........
+...........
+...........
+..ppppq....
+lppqqqqqk..
+.pppppppkk.
+.tttttttkt.
+
+.......kk..
+.......kwk.
+.......k...
+..ppppqk...
+lppqqqqqw..
+.pppppppw..
+tttttttttt.
+
+.......kk..
+.......kwk.
+.......k...
+..ppppqk...
+lppqqqqqw..
+.pppppppw..
+.t.tttttt.t
+
 # The animals' shadows, drawn darker over the ground (A100), each a little right
-# of its feet as the light puts it: a deer's, a fox's, a rabbit's and a bird's.
+# of its feet as the light puts it: a deer's, a fox's, a rabbit's and a bird's,
+# and a moose's or a bear's (D101).
 sprite animal_shadow
 origin 5 1
 ..kkkkkkkk..
@@ -162,3 +713,6 @@ origin 5 1
 
 ......kk....
 ............
+
+kkkkkkkkkkkk
+.kkkkkkkkkk.

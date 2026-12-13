@@ -132,8 +132,10 @@ fn each_shopfront_sells_its_own_and_the_warehouse_keeps_its_five() {
     use logger::shop::for_sale;
     // The farm and the hardware store sell the garden's packs too (D90), and
     // the hardware store the push mower (D91).
-    assert_eq!(for_sale(&world, Store::Farm), [Item::Cow, Item::Garden(Good::Tulips), Item::Garden(Good::Daisies), Item::Garden(Good::Bluebells), Item::Garden(Good::Shrub)]);
-    assert_eq!(for_sale(&world, Store::Hardware), [Item::BowSaw, Item::Grinder, Item::PushMower, Item::Garden(Good::GravelPath), Item::Garden(Good::StonePath), Item::Garden(Good::BrickPath), Item::Garden(Good::Gnome), Item::Garden(Good::BirdBath), Item::Garden(Good::Fountain)]);
+    // The farm sells what draws the animals, and the hardware store the rod
+    // and the binoculars (D101).
+    assert_eq!(for_sale(&world, Store::Farm), [Item::Cow, Item::Garden(Good::Tulips), Item::Garden(Good::Daisies), Item::Garden(Good::Bluebells), Item::Garden(Good::Shrub), Item::Garden(Good::BirdFeeder), Item::Garden(Good::SaltLick), Item::Garden(Good::CornTrough)]);
+    assert_eq!(for_sale(&world, Store::Hardware), [Item::BowSaw, Item::Grinder, Item::PushMower, Item::Rod, Item::Binoculars, Item::Garden(Good::GravelPath), Item::Garden(Good::StonePath), Item::Garden(Good::BrickPath), Item::Garden(Good::Gnome), Item::Garden(Good::BirdBath), Item::Garden(Good::Fountain)]);
     assert_eq!(for_sale(&world, Store::Garage), [Item::Truck]);
     assert_eq!(
         for_sale(&world, Store::Warehouse),
@@ -182,6 +184,8 @@ fn a_at_the_farms_door_opens_its_menu_and_buys_the_cow_which_waits_at_the_roads_
             format!("{:<2}{:<22}{}", "", "4 beds of daisies", "$80"),
             format!("{:<2}{:<22}{}", "", "4 beds of bluebells", "$80"),
             format!("{:<2}{:<22}{}", "", "2 shrubs", "$150"),
+            // What draws the animals (D101), the rest a scroll down.
+            format!("{:<2}{:<22}{:<9}{}", "", "Bird feeder", "$120", "v"),
             "Its sled drags logs too heavy to".to_string(),
             "carry, even a whole trunk.".to_string(),
         ]
