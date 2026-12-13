@@ -1,6 +1,6 @@
 # Seasons (D96 draft)
 
-A draft for the designer to mark up, from "Thoughts on adding weather seasons to the game?" and "Draft the seasons design" (2026-12-13). Nothing here is built. Every part is *Proposed* until the designer says otherwise, and the questions at the end each carry the default a build would take. D95 is the first day's lesson, so this is D96.
+A draft for the designer to mark up, from "Thoughts on adding weather seasons to the game?" and "Draft the seasons design" (2026-12-13). A second idea, the train running on charcoal, is in its own section near the end. Nothing here is built. Every part is *Proposed* until the designer says otherwise, and the questions at the end each carry the default a build would take. D95 is the first day's lesson, so this is D96.
 
 ## Why seasons fit
 
@@ -138,6 +138,38 @@ Ends when a test walks the square on fall's market day and in winter and finds e
 - **An ice road.** In winter the ford freezes and the truck can cross it, a winter shortcut to the far bank.
 - **Shorter winter days.** Winter with a longer night, once the town's schedules can follow a moving dusk.
 - **Seasonal goods.** Maple syrup from the far bank in spring, Christmas trees from young pines in winter.
+
+## Also: the train on charcoal
+
+Added at "Can we also make the train require charcoal to run? This gives another purpose to the charcoal maker. … Not needing a lot of charcol, don't want a chore, just a fun use case" and "Add it to the doc" (2026-12-13). It stands apart from the seasons and can be built before or after them. Design only, nothing built.
+
+### What the code does today
+
+- **The train is the line's, not the logger's.** A train of 4 flatcars passes every 3 minutes whether or not anything is bought (`rail.rs`, `[rail] every` 180 s, `speed` 2 a step, `slow_speed` 1 a step near a stop). It closes the crossing while it passes.
+- **The station is where the logger uses it** (D66, D74, D85). Once the station is bought ($4,000), a northbound train stops at the siding when the flatcar has logs (`station::shippable`), takes as many as the log deck by the homestead's crossing has room for (`station::ship`), and lays them there (`station::arrive`). The second and third flatcars add 6 logs each.
+- **Charcoal has one use.** The old kiln at the cabin makes 2 bags a firing, the big kiln at home 12 (D86, `[kiln]`). A bag is `Good::Charcoal`, carried 2 to an armful, sold at the general store for $20, or kept on the warehouse's shelf.
+
+So "the train needs charcoal" fits best as the station's service: the logger's logs ride the train on the logger's charcoal. The passing trains that carry nothing of the logger's are left as they are, so an empty bin never closes the crossing for longer or holds up anything else.
+
+### The proposal
+
+- **A coal bin at the station.** A small bin beside the depot, drawn with the bags in it. `a` in the station's zone with charcoal in the arms tips the armful in; the truck parked by the zone unloads bags into it as it unloads logs onto the car (`station::take`). It holds 6 bags.
+- **A bag is about 10 trips.** Each time a northbound train stops and takes logs off the car, it takes a tenth of a bag. One big kiln firing (12 bags) is more than 100 trips: a top-up every so often, never a chore.
+- **Empty means slow, not stuck.** With the bin empty the train still stops and still takes the logs, but runs the haul home at half speed, 1 a step, so the logs reach the log deck later. With charcoal it runs at today's 2 a step, and its smoke is thicker. Nothing is ever refused for want of charcoal.
+- **One readout.** The bin's sprite shows how full it is, and the hint bar at the station reads "coal: 7 trips". The map screen's station mark says "no coal" when the bin is empty.
+- **A first hint.** The first time a loaded train leaves on an empty bin, a one-time tip (D89) says "The train runs slow with no coal. Charcoal from a kiln fills the station's bin."
+- **Kept.** The bin's count goes in the save as a new field that defaults to 0, so no version bump.
+
+### Milestone M20. The train on charcoal
+
+Ends when a test, from the station with logs on the car and an empty bin, sees the train take them and reach the log deck at 1 a step; puts 2 bags in the bin and sees the next loaded train run at 2 a step and the bin show 19 trips left; and a save and load keep the bin's count.
+
+### Its open questions
+
+10. **Empty bin: half speed or every other train?** Default half speed on the haul home. The other way: with no coal, only every other northbound train stops for the car.
+11. **Does a new station come with coal?** Default one bag in the bin when bought, so the first trips run at full speed and the bin's first top-up teaches it. A station bought in an old save gets the same bag on load.
+12. **10 trips a bag, 6 bags a bin.** First guesses for the designer to judge in a `[station]` tuning line.
+13. **The passing trains.** Default unchanged. They could run slow too when the bin is empty, but that would hold the crossing at home closed longer for nothing the logger did.
 
 ## Risks
 
