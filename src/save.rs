@@ -108,6 +108,9 @@ pub struct Kept {
     pub acorns: u32,
     pub maples: u32,
     pub seeds: crate::shop::Seeds,
+    /// The general store's week of goods bought (D97).
+    #[serde(default)]
+    pub sales: crate::workshop::Sales,
     /// What the tractor carries on its front, the head if nothing or the
     /// trailer (D60): all a save made before the two ends (D64) has, read
     /// only when `ends` is not there.
@@ -184,6 +187,7 @@ impl Default for Kept {
             acorns: 0,
             maples: 0,
             seeds: crate::shop::Seeds::default(),
+            sales: crate::workshop::Sales::default(),
             attachment: Attachment::Head,
             ends: None,
             jaws: None,
@@ -290,6 +294,7 @@ pub fn kept(world: &World) -> Kept {
         acorns: world.acorns,
         maples: world.maples,
         seeds: world.seeds,
+        sales: world.sales.clone(),
         attachment: (world.tractor.as_ref())
             .and_then(|tractor| tractor.front)
             .filter(|&on| on != Attachment::Trailer)
@@ -420,6 +425,7 @@ pub fn load(seed: u64, tuning: Tuning, save: &Save) -> Result<World, String> {
     world.acorns = kept.acorns;
     world.maples = kept.maples;
     world.seeds = kept.seeds;
+    world.sales = kept.sales;
     world.cow = None;
     cow::arrive(&mut world);
     let planter = crate::planter::owned(&world);

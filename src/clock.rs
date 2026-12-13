@@ -252,6 +252,8 @@ pub fn morning(world: &mut World, slept: bool, events: &mut Vec<Event>) {
     planting::grow(world, events);
     // The farm's acorns and maple saplings come back each week (D87).
     crate::shop::morning(world);
+    // And the general store buys goods again each week (D97).
+    crate::workshop::morning(world);
     // The barn's site stands as a barn, slept or not (D56).
     crate::barn::morning(world, events);
     // And the saw shed's (D87).

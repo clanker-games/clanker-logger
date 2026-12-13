@@ -76,6 +76,9 @@ pub enum Event {
     /// `good` was sold from the pack at the general store in town for `pay`;
     /// there is `money` now.
     GoodSold { good: workshop::Good, pay: u32, money: u32 },
+    /// The general store has bought its week's of `good` (D97), and buys
+    /// again on day `refill`.
+    SaleRefused { good: workshop::Good, refill: u32 },
     /// The logger took the cow's lead, and it mooed: `moo`, from 1, is which of
     /// its moos (`sound::MOOS`, D35).
     LeadTaken { moo: u32 },

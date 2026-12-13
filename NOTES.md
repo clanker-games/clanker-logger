@@ -17,7 +17,7 @@ v0.3, dated today, and commits nothing. -->
 - Drive the jinker along the road below the shed's cradle and press Shift to roll the giant in. At the shed's door, Z opens the Saw tab: hold Z on a length to cut 4 oak quarters into stock. Oak orders then come onto the board at $20 a meter.
 - The Saw tab's last row cuts a 6 m oak beam onto the rack east of the cradle, 4 at most. Beams are too heavy to lift: the grapple takes them to the truck's bed, and the general store pays $1,000 each, half again on market day.
 - Giant oaks still standing show as green dots on the map screen. Once the last giant is cut and its oak sold, oak orders leave the board.
-- Once oak is known, Otto asks for 12 oak quarters of 3 m or longer; once maple is, Hank asks for 8 pieces of 4 m maple. Each done, the farm sells acorns ($1,000, 2 a week) or maple saplings ($100, 5 a week), refilled 7 mornings after the week's first buy.
+- Once oak is known, Otto asks for 12 oak quarters of 3 m or longer; once maple is, Hank asks for 8 pieces of 4 m maple. Each done, the farm sells acorns ($1,000, 3 a week) or maple saplings ($100, 8 a week), refilled 7 mornings after the week's first buy.
 - The town has grown south: a dirt lane leaves the street east of Rosa's home into new land where more of the town will be built.
 - Once you own the workshop, the notice board posts a project for the town under the asks: June's stage by the pond, for 8 pine logs of 3 m, 6 of 2 m and 2 benches, paying $500. Take it, then carry the parts into the outlined zone before its lot, or drive the truck to the stage's stop and unload them from the Bed tab. The last part frames it and it stands the next morning.
 - Once the stage stands, every seventh day is show night: at dusk June is up on the stage, the others on its benches and before it, and its lanterns burn till dawn.
@@ -32,6 +32,8 @@ v0.3, dated today, and commits nothing. -->
 - The morning the church stands, Mabel and Otto renew their vows at its door with the whole town in the yard. The bell rings at dawn and dusk, and the town gathers there one morning a week.
 - The farm and the hardware store sell garden things that only make the place your own: paths of gravel, stone or brick, beds of tulips, daisies and bluebells, shrubs, a garden gnome, a bird bath and a $6,000 fountain. They wait in the warehouse's Stock tab; set them down with X and lift them again by holding Z. Paths are walked on.
 - The hardware store sells a push mower for $350, and the garage a riding mower for $2,500 once you own it. Both wait by the west road. Mown grass shows neat stripes for a week.
+- The general store pays a fifth more for the workshop's goods, but buys only 5 of each kind a week; its menu says how many more it wants, and when it buys again. Charcoal and oak beams sell as before.
+- The general store has moved up the street to beside the square, past the farm, the hardware store and the garage.
 
 ## Controls
 

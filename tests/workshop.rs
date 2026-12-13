@@ -359,7 +359,7 @@ fn the_general_store_buys_the_goods_in_the_arms() {
         [
             format!("{:<11}{:<21}{}", "GOODS", "Day 1", "$0"),
             "We buy".to_string(),
-            format!("{:<2}{:<16}{}", ">", "3 Birdhouse", "$15 each"),
+            format!("{:<2}{:<16}{:<10}{}", ">", "3 Birdhouse", "$15 each", "5 left"),
         ]
     );
     assert_eq!(bar(&world), "Z sell $15  X close");
@@ -374,6 +374,78 @@ fn the_general_store_buys_the_goods_in_the_arms() {
     assert_eq!(lines(&world)[2], "  Bring goods to sell.");
     assert_eq!(bar(&world), "no goods  X close");
     assert!(no_calls(press(&mut world, A)).is_empty());
+}
+
+#[test]
+fn the_general_store_buys_five_of_each_good_a_week() {
+    let mut world = at_door(priced("selling"), Store::Goods);
+    let week = world.tuning.workshop.sell_a_week;
+    assert_eq!(week, 5);
+    let day = world.clock.day;
+    // Five birdhouses sell, an armful at a time.
+    for sold in 0..week {
+        world.arms = Some(logger::Armful { good: Good::Birdhouse, count: 1 });
+        assert_eq!(workshop::left_to_sell(&world, Good::Birdhouse), Some(week - sold));
+        assert!(workshop::sell(&mut world, Good::Birdhouse, &mut Vec::new()));
+    }
+    assert_eq!(workshop::left_to_sell(&world, Good::Birdhouse), Some(0));
+    // The sixth is refused, kept in the arms, and the menu says when.
+    world.arms = Some(logger::Armful { good: Good::Birdhouse, count: 2 });
+    let money = world.money;
+    let mut events = Vec::new();
+    assert!(!workshop::sell(&mut world, Good::Birdhouse, &mut events));
+    let refused = Event::SaleRefused { good: Good::Birdhouse, refill: day + 7 };
+    assert_eq!(events, std::slice::from_ref(&refused));
+    assert_eq!(World::sound(&refused), Some("refused"));
+    assert_eq!((world.money, world.arms.map(|arms| arms.count)), (money, Some(2)));
+    press(&mut world, A);
+    assert_eq!(offer(&world), Offer::SoldOut(day + 7));
+    assert_eq!(lines(&world)[2], format!("{:<2}{:<16}{:<10}{}", ">", "2 Birdhouse", "$15 each", "0 left"));
+    assert_eq!(bar(&world), format!("more on day {}  X close", day + 7));
+    assert!(no_calls(press(&mut world, A)).iter().all(|event| matches!(event, Event::SaleRefused { .. })));
+    world.menu = None;
+    // Another kind has its own five, and charcoal and beams no limit.
+    world.arms = Some(logger::Armful { good: Good::Stool, count: 1 });
+    assert!(workshop::sell(&mut world, Good::Stool, &mut Vec::new()));
+    assert_eq!(workshop::left_to_sell(&world, Good::Stool), Some(week - 1));
+    assert_eq!(workshop::left_to_sell(&world, Good::Charcoal), None);
+    assert_eq!(workshop::left_to_sell(&world, Good::Beam), None);
+    // The week is kept in a save.
+    let save = world.save().expect("the game saves");
+    let loaded = World::load(1, priced("clearing"), &save).expect("the save loads");
+    assert_eq!(workshop::left_to_sell(&loaded, Good::Birdhouse), Some(0));
+    assert_eq!(workshop::left_to_sell(&loaded, Good::Stool), Some(week - 1));
+    // Seven mornings after the week's first sale, the store buys again.
+    let mut events = Vec::new();
+    for _ in 0..6 {
+        logger::clock::morning(&mut world, false, &mut events);
+    }
+    assert_eq!(workshop::left_to_sell(&world, Good::Birdhouse), Some(0));
+    logger::clock::morning(&mut world, false, &mut events);
+    assert_eq!(workshop::left_to_sell(&world, Good::Birdhouse), Some(week));
+    world.arms = Some(logger::Armful { good: Good::Birdhouse, count: 1 });
+    assert!(workshop::sell(&mut world, Good::Birdhouse, &mut Vec::new()));
+    world.check_invariants().unwrap();
+}
+
+#[test]
+fn the_general_store_stands_by_the_square_past_the_other_shops() {
+    let world = World::new(1, priced("town"));
+    let map = &world.town.map;
+    let door = |store| town::door_zone(map, store).center().x;
+    for other in [Store::Farm, Store::Hardware, Store::Garage] {
+        assert!(door(Store::Goods) < door(other), "the general store is west of {other:?}");
+    }
+    let x = |spawn| map.cell_rect(map.spawns_of(spawn).next().expect("on the map")).center().x;
+    let (arrive, square) = (x("arrive"), x("board"));
+    assert!(door(Store::Goods) - square < arrive - door(Store::Goods), "nearer the square than the way in");
+    // The truck's stops run east to west along the street.
+    use logger::errand::{Stop, stop_at};
+    let street = [Stop::Garage, Stop::Hardware, Stop::Farm, Stop::Goods, Stop::Stage];
+    assert_eq!(Stop::ALL[..5], street);
+    for pair in street.windows(2) {
+        assert!(stop_at(map, pair[0]).0 > stop_at(map, pair[1]).0, "{pair:?}");
+    }
 }
 
 #[test]

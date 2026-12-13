@@ -1247,3 +1247,15 @@ This takes back D25's "Turned down: the buttons' own names, A and B", for a play
 - **Checked.** `tests/lessons.rs`: a new game on its first step with the arrow drawn, each step done by the world, a step done early, the progress through a save and a load, a game past its first day, and the switch off; each step's line fits the band, checked in `check_invariants`; the game's other tests. Not played in a window.
 
 Turned down: steps that wait for a press, which hold back a player who knows the way; a box that stops the game to explain; and lessons for the later tools, which wait until the first day's has been played.
+
+## D97. A week's sales at the general store, more seeds, and the store by the square
+
+**Decided** (2026-12-13) by the designer: "lets up the amount of seeds you can buy a little to allow more planting. also, seems like everyone is building table for money fast. lets slightly up the price of goods, but make it where you can only sell up to 5 of each each week or something. can we also move the general store to farther into town? people just go into town, sell, and leave without enjoying it". Built on the branch `store-week`.
+
+- **Seeds.** The farm's (and the nursery's) shelf holds 3 acorns a week, from 2, and 8 maple saplings, from 5 (`[shop] acorns_a_week`, `maple_saplings_a_week`).
+- **A week's sales.** The general store buys at most `[workshop] sell_a_week`, 5, of each kind of the workshop's goods a week, as the farm's shelf of seeds: a kind's week begins with its first sale and is over 7 mornings later (`workshop::Sales`, `left_to_sell`, `morning`), kept in a save (`Kept::sales`). The sixth is refused out loud (`Event::SaleRefused`), kept in the arms or on the bed; the Sell tab's row says how many are left, and the hint bar "more on day N". Charcoal (D86) and oak beams (D87) are left out: the kilns make a dozen bags a night at $20, and beams are few and heavy.
+- **Pay.** Every workshop good pays a fifth more, rounded to $5: a table $600, from $500. With D62's two and a half times its wood, a good still pays best, but five tables a week is $3,000, not as many as the maple holds.
+- **The store's place.** It swaps places with the farm, the westmost shopfront, beside Rosa's home and the stage before the square; the farm, the hardware store and the garage each move one east. The truck's Drive tab lists the street's stops east to west as before: the garage first.
+- **Checked.** `tests/workshop.rs`: five of a kind sold and the sixth refused, another kind's own five, charcoal and beams without a limit, the week kept in a save and over on the seventh morning; the store west of the other shops and nearer the square than the way in, the truck's stops in order.
+
+Turned down: a cap on all goods together, which would cut a week of birdhouses as short as a week of tables; a store that pays less for each sold, harder to read in the menu; and the store beyond the square, where there is no room for its footprint without moving the homes.

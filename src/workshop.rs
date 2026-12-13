@@ -75,6 +75,9 @@ pub struct WorkshopTuning {
     /// meters.
     pub rack: u32,
     pub rack_half_meters: u32,
+    /// Goods of each kind the general store buys a week (D97); charcoal and
+    /// beams are bought without end.
+    pub sell_a_week: u32,
     pub birdhouse: Recipe,
     pub stool: Recipe,
     pub posts: Recipe,
@@ -489,15 +492,66 @@ pub fn sellable(world: &World) -> Vec<Good> {
     goods
 }
 
+/// The goods of each kind the general store has bought this week (D97), each
+/// kind's week begun by its first sale and over `shop::WEEK` mornings later,
+/// as the farm's shelf of seeds.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Sales {
+    pub sold: Vec<(Good, crate::shop::Shelf)>,
+}
+
+/// Whether the general store buys only `sell_a_week` of `good` a week
+/// (D97): every workshop good, but not charcoal or beams.
+pub fn weekly(good: Good) -> bool {
+    !matches!(good, Good::Charcoal | Good::Beam) && !good.garden()
+}
+
+/// This week's sales of `good` at the general store.
+pub fn sold(world: &World, good: Good) -> crate::shop::Shelf {
+    (world.sales.sold.iter())
+        .find(|&&(kind, _)| kind == good)
+        .map_or_else(Default::default, |&(_, shelf)| shelf)
+}
+
+/// How many more of `good` the general store buys this week, if it buys only
+/// a few a week (D97).
+pub fn left_to_sell(world: &World, good: Good) -> Option<u32> {
+    weekly(good).then(|| world.tuning.workshop.sell_a_week.saturating_sub(sold(world, good).bought))
+}
+
+/// The morning's new week for each good whose week is out (D97).
+pub fn morning(world: &mut World) {
+    let day = world.clock.day;
+    world.sales.sold.retain(|&(_, shelf)| shelf.refill == 0 || day < shelf.refill);
+}
+
 /// Sells one `good` at the general store, for its `price`: from the arms, or
 /// else from the bed of the truck at its door, the last load of it first.
-/// Returns whether there was one.
+/// Refused once the store has bought its week's of it (D97). Returns whether
+/// one was sold.
 pub fn sell(world: &mut World, good: Good, events: &mut Vec<Event>) -> bool {
+    if left_to_sell(world, good) == Some(0) {
+        let refill = sold(world, good).refill;
+        events.push(Event::SaleRefused { good, refill });
+        return false;
+    }
     let from_arms = world.arms.is_some_and(|arms| arms.good == good);
     if from_arms {
         crate::haul::drop_from_arms(world, 1);
     } else if !crate::errand::take_from_bed(world, crate::Store::Goods, good, 1) {
         return false;
+    }
+    if weekly(good) {
+        let day = world.clock.day;
+        let at = match world.sales.sold.iter().position(|&(kind, _)| kind == good) {
+            Some(at) => at,
+            None => {
+                world.sales.sold.push((good, crate::shop::Shelf { bought: 0, refill: day + crate::shop::WEEK }));
+                world.sales.sold.len() - 1
+            }
+        };
+        world.sales.sold[at].1.bought += 1;
     }
     let pay = price(world, good);
     world.money = world.money.saturating_add(pay);

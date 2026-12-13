@@ -71,9 +71,9 @@ sapling_crate_price = 110 # a crate of saplings (D73), for the planter
 sapling_crate = 25      #   saplings in it
 planter_price = 400     # the cow's seed planter (D73), at the farm once the cow is owned
 acorn_price = 1000      # an acorn (D87), at the farm once Otto's ask for oak is done
-acorns_a_week = 2       #   the farm's shelf, full again 7 mornings after the week's first
+acorns_a_week = 3       #   the farm's shelf, full again 7 mornings after the week's first
 maple_sapling_price = 100 # a maple sapling (D87), at the farm once Hank's ask for maple is done
-maple_saplings_a_week = 5 #   the farm's shelf, as the acorns'
+maple_saplings_a_week = 8 #   the farm's shelf, as the acorns'
 bow_saw_price = 300     # the bow saw, which cuts at the mark in half the axe's time (D34)
 chainsaw_price = 1200   # the chainsaw, on sale once the bow saw is owned: fells and cuts fastest
 truck_price = 1000       # the small truck (D39): between the bow saw and the chainsaw (D14)
@@ -122,20 +122,22 @@ rack_half_meters = 3    # the longest piece it takes, in half meters: 1.5 m, sho
 # Each good's pay at the general store and its work, in strokes of the best
 # cutting tool (0.4 s with the axe, half that with the bow saw, a quarter with
 # the chainsaw). Its pieces are in src/workshop.rs. A good pays about two and a
-# half times what its wood would as an order, a birdhouse's offcut more (D62).
-birdhouse = { pay = 25, strokes = 5 }   # pine 0.5 m
-stool = { pay = 45, strokes = 6 }       # pine 1 m and 0.5 m
-posts = { pay = 75, strokes = 5 }       # 2 pine 1.5 m
-bench = { pay = 100, strokes = 8 }      # 2 pine 2 m
-chair = { pay = 200, strokes = 8 }      # 2 maple 1 m
-table = { pay = 500, strokes = 12 }     # 2 maple 2 m and 1 maple 1 m
+# half times what its wood would as an order, a birdhouse's offcut more (D62),
+# and a fifth more again since the store buys only `sell_a_week` of each (D97).
+sell_a_week = 5         # goods of each kind the general store buys a week, charcoal and beams aside (D97)
+birdhouse = { pay = 30, strokes = 5 }   # pine 0.5 m
+stool = { pay = 55, strokes = 6 }       # pine 1 m and 0.5 m
+posts = { pay = 90, strokes = 5 }       # 2 pine 1.5 m
+bench = { pay = 120, strokes = 8 }      # 2 pine 2 m
+chair = { pay = 240, strokes = 8 }      # 2 maple 1 m
+table = { pay = 600, strokes = 12 }     # 2 maple 2 m and 1 maple 1 m
 # The decorations for the homestead (D70), set down there with `b`, and sold in
-# town as the rest, at D62's rate.
-lamp = { pay = 65, strokes = 8 }        # pine 2 m and 0.5 m
-planter = { pay = 50, strokes = 6 }     # 2 pine 1 m
-picnic = { pay = 150, strokes = 12 }    # 3 pine 2 m
-signpost = { pay = 50, strokes = 6 }    # pine 1.5 m and 0.5 m
-mailbox = { pay = 45, strokes = 5 }     # pine 1 m and 0.5 m
+# town as the rest, at D62's rate and D97's fifth more.
+lamp = { pay = 80, strokes = 8 }        # pine 2 m and 0.5 m
+planter = { pay = 60, strokes = 6 }     # 2 pine 1 m
+picnic = { pay = 180, strokes = 12 }    # 3 pine 2 m
+signpost = { pay = 60, strokes = 6 }    # pine 1.5 m and 0.5 m
+mailbox = { pay = 55, strokes = 5 }     # pine 1 m and 0.5 m
 charcoal = { pay = 20, strokes = 0 }    # a bag of charcoal, made by the kilns (D86), not the workshop: its strokes unused
 beam = { pay = 1000, strokes = 0 }      # an oak beam, 6 m of giant cut in the saw shed (D87), not the workshop: its strokes unused
 

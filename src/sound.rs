@@ -144,6 +144,7 @@ pub fn of(event: &Event) -> Option<&'static str> {
         | Event::OrderRefused { .. }
         | Event::PurchaseRefused { .. }
         | Event::ShelfEmpty { .. }
+        | Event::SaleRefused { .. }
         | Event::MakeRefused { .. }
         | Event::TripRefused { .. }
         | Event::TimberShort { .. }

@@ -6,7 +6,7 @@
 //! mornings into a giant, a paler dot on the map while it grows and keeping
 //! the oak rows on the board; a maple sapling only on the far bank, a maple in
 //! 12 mornings; and a save keeping them. The plan's check: from `regrow`,
-//! Otto's ask finished, 2 acorns bought and a third refused until the 7th
+//! Otto's ask finished, the week's 3 acorns bought and a fourth refused until the 7th
 //! morning, one planted on a giant's stump, a save made halfway loading with
 //! it still growing, and the grown giant felled.
 
@@ -81,7 +81,7 @@ fn otto_asks_for_oak_once_it_is_known_and_three_meters_or_longer_will_do() {
 }
 
 #[test]
-fn the_farm_sells_acorns_once_otto_has_his_oak_two_a_week() {
+fn the_farm_sells_acorns_once_otto_has_his_oak_a_few_a_week() {
     let mut world = world_at("regrow");
     assert!(!shop::for_sale(&world, Store::Farm).contains(&Item::Acorn));
     let money = world.money;
@@ -92,15 +92,18 @@ fn the_farm_sells_acorns_once_otto_has_his_oak_two_a_week() {
     let farm = shop::for_sale(&world, Store::Farm);
     assert!(farm.contains(&Item::Acorn) && !farm.contains(&Item::MapleSapling), "{farm:?}");
 
-    // Two this week; a third refused until the seventh morning.
+    // The week's few; one more refused until the seventh morning.
+    let week = world.tuning.shop.acorns_a_week;
+    assert_eq!(week, 3);
     let day = world.clock.day;
-    assert_eq!(shop::left(&world, Item::Acorn), Some(2));
-    for left in [1, 0] {
+    world.money = 5000;
+    assert_eq!(shop::left(&world, Item::Acorn), Some(week));
+    for left in (0..week).rev() {
         assert!(shop::buy(&mut world, Item::Acorn, &mut Vec::new()));
         assert_eq!(shop::left(&world, Item::Acorn), Some(left));
     }
-    assert_eq!(world.acorns, 2);
-    assert_eq!(world.money, money + 1100 - 2000);
+    assert_eq!(world.acorns, week);
+    assert_eq!(world.money, 5000 - 1000 * week);
     let mut events = Vec::new();
     assert!(!shop::buy(&mut world, Item::Acorn, &mut events));
     assert_eq!(events, [Event::ShelfEmpty { item: Item::Acorn, refill: day + 7 }]);
@@ -108,7 +111,7 @@ fn the_farm_sells_acorns_once_otto_has_his_oak_two_a_week() {
     mornings(&mut world, 6);
     assert_eq!(shop::left(&world, Item::Acorn), Some(0));
     mornings(&mut world, 1);
-    assert_eq!(shop::left(&world, Item::Acorn), Some(2));
+    assert_eq!(shop::left(&world, Item::Acorn), Some(week));
     assert!(shop::buy(&mut world, Item::Acorn, &mut Vec::new()));
     world.check_invariants().unwrap();
 }
@@ -122,8 +125,8 @@ fn the_farm_menu_shows_what_is_left_this_week() {
     press(&mut world, A);
     assert_eq!(world.menu.map(|menu| menu.store), Some(Store::Farm));
     let rows = logger::menu::lines(&world);
-    assert!(rows.iter().any(|row| row.contains("Acorn") && row.contains("2 left") && row.contains("$1000")), "{rows:?}");
-    world.seeds.acorns = shop::Shelf { bought: 2, refill: world.clock.day + 7 };
+    assert!(rows.iter().any(|row| row.contains("Acorn") && row.contains("3 left") && row.contains("$1000")), "{rows:?}");
+    world.seeds.acorns = shop::Shelf { bought: 3, refill: world.clock.day + 7 };
     let rows = logger::menu::lines(&world);
     assert!(rows.iter().any(|row| row.contains("Acorn") && row.contains("0 left")), "{rows:?}");
 }
@@ -210,13 +213,15 @@ fn hank_asks_for_maple_and_a_maple_sapling_grows_only_on_the_far_bank() {
     assert_eq!(quests::wanted(Quest::Maples), "8 maple 4m");
     quests::deliver(&mut world, Quest::Maples, &mut Vec::new());
     assert!(shop::for_sale(&world, Store::Farm).contains(&Item::MapleSapling));
+    let week = world.tuning.shop.maple_saplings_a_week;
+    assert_eq!(week, 8);
     world.money = 1000;
-    for left in (0..5).rev() {
+    for left in (0..week).rev() {
         assert!(shop::buy(&mut world, Item::MapleSapling, &mut Vec::new()));
         assert_eq!(shop::left(&world, Item::MapleSapling), Some(left));
     }
     assert!(!shop::buy(&mut world, Item::MapleSapling, &mut Vec::new()));
-    assert_eq!((world.maples, world.money), (5, 500));
+    assert_eq!((world.maples, world.money), (week, 1000 - 100 * week));
 
     // In the hills, maple saplings are refused.
     assert_eq!(planting::spot(&world).map(|spot| (spot.plant, spot.refused)), Some((Plant::Maple, Some(Refusal::FarBank))));
@@ -225,7 +230,7 @@ fn hank_asks_for_maple_and_a_maple_sapling_grows_only_on_the_far_bank() {
     assert!(river::far_bank(&world.map, cell));
     assert_eq!(planting::refusal(&world, cell), None);
     planting::plant_as(&mut world, Plant::Maple, cell, &mut Vec::new());
-    assert_eq!(world.maples, 4);
+    assert_eq!(world.maples, week - 1);
     world.check_invariants().unwrap();
     let id = world.planted.last().unwrap().id;
     assert!(mornings(&mut world, 11).iter().all(|event| !matches!(event, Event::TreeGrown { .. })));
@@ -252,7 +257,9 @@ fn the_plan_s_check_acorns_bought_planted_on_a_stump_and_the_grown_giant_felled(
     finish_otto(&mut world);
     assert!(quests::done(&world, Quest::Oaks));
     let day = world.clock.day;
-    for _ in 0..2 {
+    let week = world.tuning.shop.acorns_a_week;
+    world.money = 10_000;
+    for _ in 0..week {
         assert!(shop::buy(&mut world, Item::Acorn, &mut Vec::new()));
     }
     let mut events = Vec::new();
@@ -262,7 +269,7 @@ fn the_plan_s_check_acorns_bought_planted_on_a_stump_and_the_grown_giant_felled(
     // Planted on the giant's stump.
     let site = stump_site(&world);
     let events = no_calls(press(&mut world, A));
-    assert!(matches!(events[..], [Event::Planted { left: 1, .. }]), "{events:?}");
+    assert!(matches!(events[..], [Event::Planted { left, .. }] if left == week - 1), "{events:?}");
     let acorn = world.planted.last().unwrap().id;
     assert!(mornings(&mut world, 6).iter().all(|event| !matches!(event, Event::TreeGrown { .. })));
     assert!(!shop::buy(&mut world, Item::Acorn, &mut Vec::new()), "not before the seventh morning");
@@ -272,12 +279,12 @@ fn the_plan_s_check_acorns_bought_planted_on_a_stump_and_the_grown_giant_felled(
 
     // A save made halfway loads with the acorn still growing.
     let kept = save::kept(&world);
-    assert_eq!((kept.acorns, kept.seeds.acorns.bought), (2, 0), "the shelf full again");
+    assert_eq!((kept.acorns, kept.seeds.acorns.bought), (week, 0), "the shelf full again");
     let loaded = World::load(1, common::tuning_at("clearing"), &Save::of(&kept)).unwrap();
     loaded.check_invariants().unwrap();
     let young = loaded.planted.iter().find(|young| young.id == acorn).expect("the acorn growing");
     assert_eq!((young.species, young.stage, young.cell), (Species::Oak, 15, giants::trunk_of(site)));
-    assert_eq!(loaded.acorns, 2);
+    assert_eq!(loaded.acorns, week);
     assert_eq!(loaded.seeds, world.seeds);
     assert_eq!(Kept::default().acorns, 0);
 

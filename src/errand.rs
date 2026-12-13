@@ -66,10 +66,10 @@ pub enum Stop {
 impl Stop {
     /// Every stop, from the street's east end, where the truck comes in, west.
     pub const ALL: [Stop; 13] = [
-        Stop::Goods,
         Stop::Garage,
         Stop::Hardware,
         Stop::Farm,
+        Stop::Goods,
         Stop::Stage,
         Stop::LaneEast,
         Stop::LaneWest,

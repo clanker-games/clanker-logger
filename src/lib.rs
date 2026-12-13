@@ -229,6 +229,9 @@ pub struct World {
     /// The farm's acorns and maple saplings bought this week (D87).
     #[serde(default)]
     pub seeds: shop::Seeds,
+    /// The goods the general store has bought this week (D97).
+    #[serde(default)]
+    pub sales: workshop::Sales,
     /// The felled trunks and the pieces bucked from them, lying on the ground:
     /// in the order the trees fell, each trunk's pieces in order along it.
     pub trunks: Vec<Trunk>,
@@ -541,6 +544,7 @@ impl Game for World {
             acorns: 0,
             maples: 0,
             seeds: shop::Seeds::default(),
+            sales: workshop::Sales::default(),
             trunks: Vec::new(),
             cut: None,
             press: None,

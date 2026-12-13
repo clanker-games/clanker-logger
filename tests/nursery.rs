@@ -130,7 +130,7 @@ fn a_pine_carried_in_goes_on_the_pile_and_the_last_part_frames_it_paid_for() {
 }
 
 #[test]
-fn the_plan_s_check_the_nursery_sells_two_acorns_a_week_at_its_door_and_fills_again() {
+fn the_plan_s_check_the_nursery_sells_its_week_of_acorns_at_its_door_and_fills_again() {
     let mut world = at_door(priced("nursery_built"), Store::Nursery);
     world.money = 10_000;
     // Its door sells both, though neither seed ask was done; the farm none.
@@ -143,14 +143,18 @@ fn the_plan_s_check_the_nursery_sells_two_acorns_a_week_at_its_door_and_fills_ag
     assert_eq!(world.menu.map(|menu| menu.store), Some(Store::Nursery));
     let rows = logger::menu::lines(&world);
     assert!(rows.iter().any(|line| line.contains("NURSERY")), "{rows:?}");
-    assert!(rows.iter().any(|row| row.contains("Acorn") && row.contains("2 left")), "{rows:?}");
-    // The first row bought at the door, then the second; a third refused
-    // until the seventh morning.
+    let week = world.tuning.shop.acorns_a_week;
+    assert_eq!(week, 3);
+    assert!(rows.iter().any(|row| row.contains("Acorn") && row.contains(&format!("{week} left"))), "{rows:?}");
+    // The first row bought at the door, then the rest of the week's; one
+    // more refused until the seventh morning.
     let day = world.clock.day;
     let events = no_calls(press(&mut world, A));
     assert!(events.iter().any(|event| matches!(event, Event::Bought { item: Item::Acorn, .. })), "{events:?}");
-    assert!(shop::buy(&mut world, Item::Acorn, &mut Vec::new()));
-    assert_eq!(world.acorns, 2);
+    for _ in 1..week {
+        assert!(shop::buy(&mut world, Item::Acorn, &mut Vec::new()));
+    }
+    assert_eq!(world.acorns, week);
     let mut events = Vec::new();
     assert!(!shop::buy(&mut world, Item::Acorn, &mut events));
     assert_eq!(events, [Event::ShelfEmpty { item: Item::Acorn, refill: day + 7 }]);
@@ -162,7 +166,7 @@ fn the_plan_s_check_the_nursery_sells_two_acorns_a_week_at_its_door_and_fills_ag
     assert_eq!(shop::left(&world, Item::Acorn), Some(0));
     mornings(&mut world, 3);
     assert_eq!(projects::bed(&world), projects::BED_FULL);
-    assert_eq!(shop::left(&world, Item::Acorn), Some(2));
+    assert_eq!(shop::left(&world, Item::Acorn), Some(week));
     assert!(shop::buy(&mut world, Item::Acorn, &mut Vec::new()));
     world.check_invariants().unwrap();
 }

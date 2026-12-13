@@ -5,8 +5,9 @@
 #
 # The east half is the shop street: four shopfronts on the gravel, each a
 # footprint of building 7 cells by 4 with its spawn at the bottom-left, as the
-# warehouse's: the farm, the hardware store, the garage and the general store
-# (D53). Their doors open onto the dirt before them. The street leaves by the
+# warehouse's, from the square east: the general store (D53), beside the
+# square so the town is walked through to sell (D97), the farm, the hardware
+# store and the garage. Their doors open onto the dirt before them. The street leaves by the
 # east edge, `east`, where the logger goes home, and `arrive` is where they
 # come in. The pines are drawn, not felled.
 #
@@ -156,10 +157,10 @@ t.........t......................t...............t.............t..............t.
 .........GG..PPfPPkPPkPPfPP...............#######....#######....#######.#######.
 ...#####.j...PPPPkPOFPkPPPP....#####......#######....#######....#######.#######.
 ...#####.DDD.PPPBFkKPkPBFPP....#####......#######....#######....#######.#######.
-.cc5####.RDDqPPPsPPPhPPsPPP....6####......1######....2######....3######.4######.
+.cc5####.RDDqPPPsPPPhPPsPPP....6####......4######....1######....2######.3######.
 .rr,,,,,,,,,,PPPPPPPPPPPPPP,,,,,,,,,,,,..,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,..
 .ggggggggggggPPPPPPPPPPPPPPggggggggggggggggggggggggggggggggggggggggggggggggggggE
-.ggggHggIggggPPPPPPPZPPPPPPggggUgYggg^gggygggagggggggggggbggggggggggdgggggggeATE
+.ggggHggIggggPPPPPPPZPPPPPPggggUgYggg^gggygggegggggggggggaggggggggggbgggggggdATE
 ........,....PPPPPPPPPPPPPP....,.....,,...........,,Q...........................
 ........,....PPPVVPFFPPCPPP....,.....,,.%%%%%%....,pu......t....................
 ...#####,....PPPvPPWFPPxPPP....,#####,,.S%%%%%...~,,~~..........................

@@ -314,6 +314,9 @@ pub fn offer(world: &World) -> Offer {
             None => Offer::Nothing,
         },
         Tab::Sell => match workshop::kinds(&workshop::sellable(world)).get(row) {
+            Some(&(good, _)) if workshop::left_to_sell(world, good) == Some(0) => {
+                Offer::SoldOut(workshop::sold(world, good).refill)
+            }
             Some(&(good, _)) => Offer::Sell(workshop::price(world, good)),
             None => Offer::Nothing,
         },
@@ -663,10 +666,13 @@ pub fn rows(world: &World, tab: Tab) -> Vec<Vec<Part>> {
         Tab::Sell => (workshop::kinds(&workshop::sellable(world)).into_iter())
             .map(|(good, count)| {
                 let pay = workshop::price(world, good);
-                vec![
+                let mut row = vec![
                     part(2, format!("{count} {}", good.name()), TEXT_COLOR),
                     part(18, format!("${pay} each"), TEXT_COLOR),
-                ]
+                ];
+                // The store buys a few of each a week (D97).
+                row.extend(workshop::left_to_sell(world, good).map(|left| part(ASK_STATUS_COL, format!("{left} left"), DIM_COLOR)));
+                row
             })
             .collect(),
         Tab::Asks => (notices(world).into_iter())
