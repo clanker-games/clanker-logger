@@ -103,6 +103,7 @@ pub fn world(world: &World, d: &mut DrawList) {
     crate::kiln::draw_smoke(world, d);
     wind::draw(world, &world.map, &world.trees, d);
     clock::draw_lights(world, d);
+    crate::lessons::draw_marker(world, d);
     debug(world, view, d);
     d.camera(vec2(0.0, 0.0));
     menu::draw(world, d);

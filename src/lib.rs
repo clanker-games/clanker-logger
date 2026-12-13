@@ -58,6 +58,7 @@ pub mod haul;
 pub mod log_deck;
 pub mod mill;
 pub mod hud;
+pub mod lessons;
 pub mod tips;
 pub mod kiln;
 pub mod lights;
@@ -284,6 +285,9 @@ pub struct World {
     /// The tips seen and the line shown above the hint bar (D89).
     #[serde(default)]
     pub tips: tips::Tips,
+    /// The progress through the lessons (D95), the engine's (its A150).
+    #[serde(default)]
+    pub lessons: Lessons,
     /// The cow and its sled, once bought.
     pub cow: Option<Cow>,
     /// The small truck, once bought (D39).
@@ -557,6 +561,7 @@ impl Game for World {
             menu: None,
             overview: None,
             tips: tips::Tips::default(),
+            lessons: Lessons::default(),
             cow: None,
             truck: None,
             truck_trailer: None,
@@ -698,6 +703,7 @@ impl Game for World {
             animals::step(self, &fresh, events);
         }
         tips::step(self, &events[first..]);
+        lessons::step(self);
         self.camera = camera::follow(self.player.feet(), town::map(self));
         self.prev_input = held;
     }
@@ -735,6 +741,7 @@ impl Game for World {
         menu::check(self)?;
         overview::check(self)?;
         tips::check(self)?;
+        lessons::check(self)?;
         cow::check(self)?;
         truck::check(self)?;
         truck_trailer::check(self)?;
@@ -793,6 +800,12 @@ impl Game for World {
 
     fn save(&self) -> Option<Save> {
         Some(Save::of(&save::kept(self)))
+    }
+
+    /// Each step of the lessons and each lesson finished (D95), so fuzz names
+    /// the ones no run got to.
+    fn goals(&self, goals: &mut Goals) {
+        self.lessons.goals(lessons::LESSONS, goals);
     }
 
     /// A slot's line on the title screen (D92): the day the save wakes to and

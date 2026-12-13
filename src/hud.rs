@@ -52,6 +52,8 @@ pub struct HudTuning {
     pub tips: bool,
     /// Seconds each tip shows.
     pub tip_seconds: f32,
+    /// Whether the lessons show (D95), with the bar on.
+    pub lessons: bool,
 }
 
 /// One hint: the key, in yellow, if it names one, and what it does.
@@ -974,6 +976,7 @@ pub fn line(hints: &[Hint]) -> String {
 /// nothing to do or the hints are off.
 pub fn draw(world: &World, d: &mut DrawList) {
     crate::tips::draw(world, d);
+    crate::lessons::draw_line(world, d);
     if !world.tuning.hud.hints {
         return;
     }
