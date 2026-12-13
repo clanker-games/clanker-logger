@@ -108,6 +108,8 @@ pub fn of(event: &Event) -> Option<&'static str> {
         Event::GotOut => "door",
         Event::TruckLoaded { .. } | Event::GoodsLoaded { .. } | Event::CarLoaded { .. } => "bed",
         Event::Shipped { .. } => "thud",
+        Event::CoalTipped { .. } => "thud",
+        Event::CoalFull => "refused",
         Event::ShipmentIn { .. } => "stack",
         Event::MillLoaded { .. } => "bed",
         Event::CabinLog { .. } => "stack",

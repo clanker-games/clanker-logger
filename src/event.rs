@@ -248,6 +248,11 @@ pub enum Event {
     TrainCalled { x: f32, y: f32 },
     /// The train took `pieces` logs off the station's car.
     Shipped { pieces: u32 },
+    /// Bags of charcoal tipped into the station's coal bin, and the trains
+    /// the bin then runs (M20).
+    CoalTipped { bags: u32, trips: u32 },
+    /// The coal bin is full.
+    CoalFull,
     /// The train's `pieces` logs came home: laid on the log deck, which holds
     /// `deck` now (D74), and `scrapped` of them, with no room, sold as scrap
     /// for `pay`, leaving `money`.

@@ -203,7 +203,7 @@ fn a_acts_once_a_press_and_names_what_it_would_do() {
 #[test]
 fn the_menu_reads_as_its_title_tabs_and_rows() {
     let mut world = open();
-    let title = format!("{:<11}{:<21}{}", "WAREHOUSE", "Day 1", "$0");
+    let title = format!("{:<11}{:<21}{}", "WAREHOUSE", "Winter 1", "$0");
     let tabs = format!("{:<8}{:<7}{:<7}{:<6}{}", "Orders", "Stock", "Scrap", "Shop", "Sleep");
     let row = |mark: &str, wood: &str, pay: &str, have: &str| format!("{mark:<2}{wood:<15}{pay:<6}{have}");
     assert_eq!(

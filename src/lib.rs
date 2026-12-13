@@ -73,6 +73,7 @@ pub mod river;
 pub mod save;
 pub mod shed;
 pub mod scenarios;
+pub mod seasons;
 pub mod shop;
 pub mod station;
 pub mod smoke;
@@ -184,6 +185,8 @@ pub struct Tuning {
     /// The kilns (D86).
     pub kiln: KilnTuning,
     pub wind: wind::WindTuning,
+    /// The seasons (D96).
+    pub seasons: seasons::SeasonsTuning,
 }
 
 impl Default for Tuning {
@@ -392,6 +395,10 @@ impl Game for World {
         AssetFile {
             name: "world.sprites",
             bytes: include_bytes!("../assets/world.sprites"),
+        },
+        AssetFile {
+            name: "seasons.sprites",
+            bytes: include_bytes!("../assets/seasons.sprites"),
         },
         AssetFile {
             name: "giants.sprites",
@@ -678,7 +685,9 @@ impl Game for World {
         if !busy && in_town {
             let (before, fences) = (self.player.body, folk::fences(self));
             let heavy = haul::heavy(self);
-            player::step(&mut self.player, &self.town.map, input, &self.tuning.player, heavy);
+            // Fall's wet ground slows the walk (D96).
+            let walk = seasons::walk(self, &self.town.map);
+            player::step(&mut self.player, &self.town.map, input, &walk, heavy);
             rail::gate(&mut self.player.body, before, &self.town.map, &fences);
         } else if !busy {
             // Pushing the mower walks at the loaded pace (D91).
@@ -686,7 +695,8 @@ impl Game for World {
             let (before, fences) = (self.player.body, rail::fences(self));
             // Shift held with the planter walks straight on (D73).
             let input = &planter::steer(self, input);
-            player::step(&mut self.player, &self.map, input, &self.tuning.player, heavy);
+            let walk = seasons::walk(self, &self.map);
+            player::step(&mut self.player, &self.map, input, &walk, heavy);
             self.rail.held_back = rail::gate(&mut self.player.body, before, &self.map, &fences);
         }
         mower::follow(self);
@@ -764,6 +774,7 @@ impl Game for World {
         kiln::check(self)?;
         boom::check(self)?;
         clock::check(self)?;
+        seasons::check(self)?;
         animals::check(self)?;
         camera::check(self.camera, town::map(self))
     }

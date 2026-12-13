@@ -1,5 +1,7 @@
 # Seasons (D96 draft)
 
+> **Built (2026-12-13):** M19a, with the designer's answers: winter first, planting refused in winter, fall's light rain, puddles, darker dirt and the walk at about 70% on wet ground, and an outfit a season (D96 in `decisions.md`). And M20, with no pickup at all on an empty coal bin (D97). M19b and M19d are not built.
+
 A draft for the designer to mark up, from "Thoughts on adding weather seasons to the game?" and "Draft the seasons design" (2026-12-13). A second idea, the train running on charcoal, is in its own section near the end. Nothing here is built. Every part is *Proposed* until the designer says otherwise, and the questions at the end each carry the default a build would take. D95 is the first day's lesson, so this is D96.
 
 ## Why seasons fit

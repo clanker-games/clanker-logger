@@ -27,6 +27,14 @@
 //! cars stop beside them; the zone stretches north beside them, and their
 //! cells are cleared of the woods as the log deck's are. The cars' logs are
 //! one list, the first car's `capacity` first, then the second's.
+//!
+//! The train runs on charcoal (M20). A coal bin by the depot holds
+//! `coal_bags` bags, shown as bags in a row in the zone, and each bag runs
+//! `coal_trips` trains: a train that takes logs off the car burns one. With
+//! the bin empty no train stops for the car at all, so the logs wait. Charcoal
+//! goes in from the arms, `a` in the zone, or off the truck's bed as it
+//! unloads there. A new station comes with a bag in the bin; the bin is kept
+//! in a save.
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -75,6 +83,11 @@ pub struct StationTuning {
     pub wait: f32,
     /// Logs the log deck by the homestead's crossing holds (D74).
     pub deck: u32,
+    /// Trains a bag of charcoal in the coal bin runs (M20): each that takes
+    /// logs off the car burns one.
+    pub coal_trips: u32,
+    /// Bags the coal bin holds.
+    pub coal_bags: u32,
 }
 
 /// The station, once bought: the logs on its car.
@@ -82,6 +95,79 @@ pub struct StationTuning {
 #[serde(deny_unknown_fields)]
 pub struct Station {
     pub car: Vec<Piece>,
+    /// The trains the charcoal in the coal bin runs (M20). With none, no
+    /// train stops for the car.
+    #[serde(default)]
+    pub coal: u32,
+}
+
+/// The tag of the coal bin's bags, drawn by the depot.
+pub const COAL_TAG: &str = "station_coal";
+
+/// The trains the coal bin runs now.
+pub fn coal(world: &World) -> u32 {
+    world.station.as_ref().map_or(0, |station| station.coal)
+}
+
+/// The bags the bin has room for.
+pub fn coal_room(world: &World) -> u32 {
+    let tuning = &world.tuning.station;
+    let most = tuning.coal_bags * tuning.coal_trips.max(1);
+    most.saturating_sub(coal(world)) / tuning.coal_trips.max(1)
+}
+
+/// The bags of charcoal the bin shows: a bag partly burnt counts whole.
+pub fn coal_bags(world: &World) -> u32 {
+    coal(world).div_ceil(world.tuning.station.coal_trips.max(1))
+}
+
+/// Tips up to `bags` of charcoal into the bin, as many as it has room for,
+/// and returns how many went in; a full bin is refused.
+pub fn fuel(world: &mut World, bags: u32, events: &mut Vec<Event>) -> u32 {
+    let taken = bags.min(coal_room(world));
+    if taken == 0 {
+        events.push(Event::CoalFull);
+        return 0;
+    }
+    let trips = world.tuning.station.coal_trips;
+    let Some(station) = world.station.as_mut() else { return 0 };
+    station.coal += taken * trips;
+    events.push(Event::CoalTipped { bags: taken, trips: station.coal });
+    taken
+}
+
+/// Whether `a` in the zone would tip the armful into the bin: charcoal in the
+/// arms.
+pub fn fuels_from_arms(world: &World) -> bool {
+    in_zone(world) && world.arms.is_some_and(|arms| arms.good == crate::Good::Charcoal)
+}
+
+/// A fresh `a` in the zone with charcoal in the arms tips it into the bin, as
+/// much as fits.
+pub fn fuel_from_arms(world: &mut World, events: &mut Vec<Event>) {
+    let Some(arms) = world.arms else { return };
+    let taken = fuel(world, arms.count, events);
+    crate::haul::drop_from_arms(world, taken);
+}
+
+/// The truck's bags of charcoal into the bin, as many as fit.
+pub fn fuel_from_truck(world: &mut World, events: &mut Vec<Event>) {
+    let bags: u32 = (world.truck.iter().flat_map(|truck| &truck.goods))
+        .filter(|load| load.good == crate::Good::Charcoal)
+        .map(|load| load.count)
+        .sum();
+    if bags == 0 {
+        return;
+    }
+    let mut taken = fuel(world, bags, events);
+    if let Some(truck) = world.truck.as_mut() {
+        for load in truck.goods.iter_mut().filter(|load| load.good == crate::Good::Charcoal) {
+            let off = load.count.min(taken);
+            load.count -= off;
+            taken -= off;
+        }
+        truck.goods.retain(|load| load.count > 0);
+    }
 }
 
 /// Whether the station has been bought.
@@ -309,7 +395,11 @@ pub fn build(world: &mut World) {
     world.stumps.retain(|stump| !cells.contains(&stump.cell));
     crate::barn::move_animals(world);
     if world.station.is_none() {
-        world.station = Some(Station::default());
+        // A new station comes with a bag of charcoal in its bin (M20).
+        world.station = Some(Station {
+            car: Vec::new(),
+            coal: world.tuning.station.coal_trips,
+        });
     }
     crate::log_deck::lay(world);
     couple(world);
@@ -426,6 +516,8 @@ pub fn ship(world: &mut World, events: &mut Vec<Event>) {
     let count = shippable(world);
     let (Some(station), Some(train)) = (world.station.as_mut(), world.rail.train.as_mut()) else { return };
     let pieces = count as u32;
+    // A trip's charcoal burnt (M20).
+    station.coal = station.coal.saturating_sub(1);
     train.cargo.extend(station.car.drain(..count));
     events.push(Event::Shipped { pieces });
 }
@@ -500,6 +592,12 @@ pub fn draw_ground(world: &World, d: &mut DrawList) {
     let cars = cars(world);
     d.sprite(siding_sprite(cars), siding_with(&world.map, cars).pos()).tag(SIDING_TAG, 0);
     d.rect_outline(zone_now(world), warehouse::ZONE_COLOR).tag(ZONE_TAG, 0);
+    // The coal bin's bags, in a row inside the zone's top edge (M20).
+    let zone = zone_now(world);
+    for bag in 0..coal_bags(world) {
+        let at = vec2(zone.right() - 5.0 - 5.0 * bag as f32, zone.y + 9.0);
+        d.sprite("ware", at).frame(crate::Good::Charcoal.frame()).tag(COAL_TAG, bag);
+    }
 }
 
 /// The depot's and the car's shadows, with the others.

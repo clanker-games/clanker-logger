@@ -353,7 +353,11 @@ fn run(world: &mut World, tuning: &RailTuning, events: &mut Vec<Event>) {
     let nearing = (world.rail.train.as_ref()).zip(stop).is_some_and(|(train, stop)| {
         train.heading == Facing::Up && !train.called && (0..=NEARING).contains(&(train.nose - stop))
     });
-    let loaded = nearing && crate::station::load(world) > 0 && crate::station::shippable(world) > 0;
+    // No charcoal, no stop (M20).
+    let loaded = nearing
+        && crate::station::coal(world) > 0
+        && crate::station::load(world) > 0
+        && crate::station::shippable(world) > 0;
     let wait = RailTuning::steps(world.tuning.station.wait);
     let mut ship = false;
     let mut unload = false;

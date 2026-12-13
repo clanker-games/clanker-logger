@@ -128,7 +128,8 @@ fn a_sapling_stops_the_logger_as_a_tree_does() {
 fn with_no_saplings_there_is_no_ghost_and_a_does_nothing() {
     let mut world = world_at("planting");
     world.saplings = 0;
-    assert_eq!((spot(&world), ghost(&world), bar(&world).as_str()), (None, None, "Enter map"));
+    // Spring, past the first day's "Enter map" (D96).
+    assert_eq!((spot(&world), ghost(&world), bar(&world).as_str()), (None, None, ""));
     assert_eq!(press(&mut world, A), []);
     assert!(world.planted.is_empty());
 }
@@ -235,8 +236,9 @@ fn saplings_grow_a_stage_every_morning_slept_or_not_and_stand_as_pines_on_the_la
 
     // A morning without sleep: each grows, and the oldest is a pine.
     let mut events = Vec::new();
+    let day = world.clock.day + 1;
     clock::morning(&mut world, false, &mut events);
-    assert_eq!(events, [Event::Morning { day: 2, slept: false }, Event::TreeGrown { tree: oldest.id }]);
+    assert_eq!(events, [Event::Morning { day, slept: false }, Event::TreeGrown { tree: oldest.id }]);
     let stages: Vec<u32> = world.planted.iter().map(|young| young.stage).collect();
     assert_eq!(stages, [1, 2, 3]);
     let pine = world.trees.last().expect("the pine it grew");
@@ -287,6 +289,8 @@ fn the_young_pines_are_drawn_at_their_stage_with_their_shadows() {
 #[test]
 fn a_bundle_bought_planted_and_grown_is_a_pine_to_fell() {
     let mut world = World::new(1, priced("at_warehouse"));
+    // In spring: winter's ground takes no sapling (D96).
+    logger::scenarios::in_season(&mut world, logger::seasons::Season::Spring);
     world.money = 25;
     press(&mut world, A);
     for _ in 0..3 {

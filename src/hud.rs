@@ -226,6 +226,8 @@ fn keys(world: &World) -> Vec<Hint> {
             hints.push(unload(world, &truck.load, light));
         } else if station::in_zone(world) && !truck.load.is_empty() {
             hints.push(unload_car(world, truck.load.len()));
+        } else if station::in_zone(world) && truck::truck_coal(world) > 0 {
+            hints.push(coal_bin(world, buttons::A));
         } else if mill::in_zone(world) && !truck.load.is_empty() {
             hints.push(into_river_with(world, truck.load.len(), buttons::A));
         } else if cabin::in_zone(world) && !truck.load.is_empty() {
@@ -295,6 +297,9 @@ fn keys(world: &World) -> Vec<Hint> {
             } else {
                 key(buttons::A, &format!("put back {shelf}/{room}"))
             });
+        } else if station::fuels_from_arms(world) {
+            // Charcoal into the station's coal bin (M20).
+            hints.push(coal_bin(world, buttons::A));
         } else if truck::can_load(world) {
             hints.push(load_truck(world));
         } else if crate::decor::can_add(world) {
@@ -435,7 +440,13 @@ fn keys(world: &World) -> Vec<Hint> {
     }
     if station::in_zone(world) && hints.is_empty() && cow::led_load(world).is_none() {
         hints.push(note(&format!("car {}/{}", station::load(world), station::capacity(world))));
-        hints.push(train_due(world));
+        // No charcoal, no train for the car (M20).
+        if station::coal(world) == 0 {
+            hints.push(note("no coal"));
+        } else {
+            hints.push(train_due(world));
+            hints.push(note(&format!("coal {}", station::coal(world))));
+        }
         if station::load(world) > 0 && station::shippable(world) == 0 {
             hints.push(note("deck full"));
         }
@@ -498,6 +509,7 @@ fn keys(world: &World) -> Vec<Hint> {
                 planting::Plant::Acorn => format!("plant acorn {}", world.acorns),
                 planting::Plant::Maple => format!("plant maple {}", world.maples),
             }),
+            Some(Refusal::Frozen) => note("ground too hard to plant"),
             Some(Refusal::Hills) => note("acorn: where a giant stood"),
             Some(Refusal::FarBank) => note("maple: on the far bank"),
             Some(Refusal::Standing) => note("step back to plant"),
@@ -543,6 +555,8 @@ fn planter_hints(world: &World, hints: &mut Vec<Hint>) {
         // Planting, only the row: the arrows and the rest wait for Shift.
         hints.clear();
         hints.push(note(&format!("planting, {} left", world.saplings)));
+    } else if crate::seasons::frozen(world) {
+        hints.push(note("ground too hard to plant"));
     } else if crate::planter::can_row(world) {
         hints.insert(0, key("Shift", &format!("row {}", world.saplings)));
         // The row first; what follows it goes while the bar would overflow.
@@ -793,6 +807,17 @@ fn unload_with(world: &World, pieces: &[crate::Piece], goods: usize, key_name: &
 
 /// The hint for `a` in the station's loading zone with a log to load: the
 /// car's load, or that it is full (D66).
+/// Charcoal into the station's coal bin (M20), with the bags in it of the
+/// most, or that it is full.
+fn coal_bin(world: &World, key_name: &'static str) -> Hint {
+    let (bags, most) = (station::coal_bags(world), world.tuning.station.coal_bags);
+    if station::coal_room(world) == 0 {
+        note(&format!("coal bin full {bags}/{most}"))
+    } else {
+        key(key_name, &format!("coal bin {bags}/{most}"))
+    }
+}
+
 fn load_car(world: &World) -> Hint {
     load_car_with(world, buttons::A)
 }

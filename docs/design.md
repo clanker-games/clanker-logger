@@ -193,6 +193,24 @@ Every tool keeps a use after the next one arrives. *Proposed* (D13). The axe kee
 - The bags wait beside the kiln; `a` with empty hands takes an armful of 2. They go to town in the arms or on the truck and sell at the general store for $20 each, half again on market day, or go back on the warehouse's shelf. They are not set down on the homestead.
 - Once the old kiln has fired, the warehouse's shop sells a big kiln for $1,500, standing at once on the grass south of the yard: a 4 m fuel log and 30 m of short wood make 12 bags. `a` in its zone with empty hands loads it from stock.
 
+## Seasons
+
+**Decided** (D96), from the draft `seasons-draft.md` at the designer's "lets add the seasons", M19a with fall's weather and the logger's clothes:
+
+- The year turns through winter, spring, summer and fall, 7 days each, a 28-day year. **A new game starts on the first day of winter.** The season comes from the day's count, so a save keeps nothing new. The menu's title reads "Winter 3" (and "Winter 3 dusk"), the map screen "Winter, 4 days left", and each season's first morning brings a notice in the tips' band.
+- **Winter.** The ground is too hard to plant: `a` with saplings is refused with "ground too hard to plant", and the seed planter makes no row. Nothing planted grows: saplings, young maples and acorns rest through winter's mornings and grow again in spring. Mown grass stays mown. The cow's sled slides on the snow, so leading it loaded is the walk's pace. Snow on the ground and on the pines' tiers, the maples bare, and snow falling on about half its days, the first always.
+- **Spring.** Fresher grass and maples; everything grows again.
+- **Summer.** The art as drawn. Mown grass grows back in 4 mornings instead of 7.
+- **Fall.** Light rain, every fall day by default, under a grey day's light; puddles on the dirt and the grass; the dirt darker with wet; the maples red and gold. On foot on wet ground, grass, dirt and the ford, the logger walks at 2 pixels in 3 steps, about 70% of the walk (the nearest even beat to it), and a heavy load at 1 in 3. The roads, the paving and the decks stay quick. The vehicles and the cow are not slowed.
+- **The logger dresses for each:** a red toque, a navy coat and grey wool trousers in winter; green flannel and a brown cap in spring; the yellow cap, red flannel and jeans of summer; a yellow rain slicker and hat in fall. Not chosen by the player.
+- *Not yet* (the draft's M19b and M19d, *Proposed*): in-season prices and mud for the truck in spring, the harvest fair, the townsfolk's seasonal lines, bare maples drawn by hand, and the birds by season.
+
+**Decided** (D97): the train runs on charcoal.
+
+- The station has a coal bin by its depot, holding 6 bags, shown as bags in a row in its zone. Each bag runs 10 trains: a train that takes logs off the car burns one.
+- **With the bin empty, no train stops for the car at all,** and the logs wait on it. A first-time tip says so. The passing trains are otherwise unchanged.
+- Charcoal goes in from the arms, `a` in the station's zone, or off the truck's bed as it unloads there; a full bin is refused, the rest kept. A new station comes with one bag in its bin, and so does a station in a save from before the bin. The bin is kept in a save.
+
 ## Wildlife
 
 **Decided** (D36): deer, rabbits, foxes and small birds wander the grass on their own, to make the woods feel alive. They are flavor, not a task: they never block anything, and no save keeps them. On the wider map there are as many to a screen as the homestead had, some 200 in all. *Chosen for M11a* (D42)

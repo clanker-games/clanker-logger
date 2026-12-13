@@ -102,7 +102,10 @@ pub fn mow(world: &mut World, cell: Cell, facing: Facing) -> bool {
 /// Morning: the grass grows back where it was mown `days` mornings ago or
 /// more, and where the cell is no longer grass.
 pub fn morning(world: &mut World) {
-    let (today, days) = (world.clock.day, world.tuning.lawn.days);
+    // Mown grass stays mown under winter's snow, and grows back fast in summer
+    // (D96).
+    let Some(days) = crate::seasons::lawn_days(world) else { return };
+    let today = world.clock.day;
     let map = &world.map;
     world.lawn.cells.retain(|mown| today < mown.day + days && map.kind(mown.cell()) == Some(GROUND_KIND));
 }

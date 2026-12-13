@@ -24,7 +24,8 @@ l dirt_dark    #5e4a3c
 m dirt         #7d6449
 n dirt_light   #a08257
 
-# Gravel, steel and the warehouse roof.
+# Gravel, steel and the warehouse roof, and cream at its light end for
+# winter's snow (D96), so shadows on the snow step down to stone_light.
 o stone_dark   #45475a
 p stone        #686b7a
 q stone_light  #9a9ba3
@@ -57,7 +58,7 @@ ramp grass a b c d
 ramp pine e f g
 ramp bark h i j
 ramp dirt l m n
-ramp stone o p q
+ramp stone o p q w
 ramp water r s t
 ramp red u v x
 ramp skin y z A

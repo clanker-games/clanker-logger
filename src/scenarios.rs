@@ -3,6 +3,8 @@
 
 use engine::prelude::*;
 
+use crate::seasons::Season;
+
 use crate::player::{BODY_H, BODY_W};
 use crate::{
     Facing, Good, Item, Menu, Order, Piece, Player, Species, Tab, World, animals, barn, bucking, cow, felling,
@@ -10,7 +12,7 @@ use crate::{
 };
 
 /// Every start there is.
-pub const STARTS: [&str; 94] = [
+pub const STARTS: [&str; 98] = [
     "clearing",
     "by_tree",
     "behind_tree",
@@ -105,6 +107,10 @@ pub const STARTS: [&str; 94] = [
     "saw_shed",
     "beams",
     "regrow",
+    "winter",
+    "spring",
+    "summer",
+    "fall",
 ];
 
 /// The landings of the hill road (D87), cells on the dirt where a giant felled
@@ -520,6 +526,7 @@ pub fn build(world: &mut World, name: &str) {
         // saplings in hand, on grass facing east along `ROW` cells of open
         // grass, found by `row_spot`.
         "planter" => {
+            in_season(world, Season::Spring);
             world.bought.extend([Item::Cow, Item::Planter]);
             cow::arrive(world);
             world.saplings = world.tuning.shop.sapling_crate;
@@ -532,6 +539,7 @@ pub fn build(world: &mut World, name: &str) {
         // The cow owned and led and the planter bought, the logger a cell above
         // the planter where it waits in the yard, facing it, the sled hitched.
         "planter_yard" => {
+            in_season(world, Season::Spring);
             world.bought.extend([Item::Cow, Item::Planter]);
             cow::arrive(world);
             let spare = crate::planter::spare_point(world).expect("the planter's spot");
@@ -566,6 +574,12 @@ pub fn build(world: &mut World, name: &str) {
             cow::arrive(world);
             lead_behind(world);
         }
+        // The clearing on the first day of each season (D96), for its look:
+        // winter's is a new game's.
+        "winter" => in_season(world, Season::Winter),
+        "spring" => in_season(world, Season::Spring),
+        "summer" => in_season(world, Season::Summer),
+        "fall" => in_season(world, Season::Fall),
         // `at_warehouse` as dusk begins: the menu's sleep is offered.
         "evening" => {
             build(world, "at_warehouse");
@@ -585,6 +599,7 @@ pub fn build(world: &mut World, name: &str) {
         // On grass in the clearing with a bundle of saplings, facing up at a
         // cell that takes one, where the pine it grows into could fall north.
         "planting" => {
+            in_season(world, Season::Spring);
             world.saplings = world.tuning.shop.saplings_bundle;
             world.player = plant_spot(world, Facing::Up).expect("a spot to plant");
         }
@@ -735,6 +750,7 @@ pub fn build(world: &mut World, name: &str) {
         // Otto's ask for oak quarters taken and $3,000 to spend at the farm.
         "regrow" => {
             build(world, "giant_felled");
+            in_season(world, Season::Spring);
             world.trunks.retain(|trunk| trunk.species != crate::Species::Oak);
             world.known.push(crate::Species::Oak);
             world.quests.taken.push(crate::quests::Quest::Oaks);
@@ -1321,6 +1337,13 @@ pub fn row_spot(world: &World) -> Option<Player> {
     Some(player)
 }
 
+/// Puts the clock on the first day of `season` (D96): the starts that plant
+/// begin in spring, since winter's ground takes no sapling.
+pub fn in_season(world: &mut World, season: Season) {
+    let index = Season::ALL.iter().position(|&each| each == season).unwrap_or(0) as u32;
+    world.clock.day = 1 + index * world.tuning.seasons.days.max(1);
+}
+
 pub fn plant_spot(world: &World, toward: Facing) -> Option<Player> {
     let start = (world.map.spawns_of("start").next()).expect("homestead.map has a start");
     let distance = |cell: Cell| {
@@ -1334,6 +1357,8 @@ pub fn plant_spot(world: &World, toward: Facing) -> Option<Player> {
     cells.sort_by_key(|&cell| (distance(cell), cell.row, cell.col));
     let mut trial = world.clone();
     trial.saplings = trial.saplings.max(1);
+    // Grass to plant on, whatever the season: winter refuses every cell (D96).
+    in_season(&mut trial, Season::Spring);
     cells.into_iter().find_map(|cell| {
         let mut player = Player::on_cell(&world.map, cell);
         player.facing = toward;
