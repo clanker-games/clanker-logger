@@ -164,8 +164,11 @@ pub enum Event {
     /// `item`, the barn, was refused: the stock holds `have` of the `need`
     /// pieces of timber it takes (D56).
     TimberShort { item: Item, have: u32, need: u32 },
-    /// `item`, the barn, was refused: something is on its lot (D56).
-    LotBlocked { item: Item, by: crate::barn::Blocker },
+    /// `item`, a building, was bought with `by` on its lot, which is roped
+    /// off until it is clear (D100; once a refusal, D56).
+    LotRoped { item: Item, by: crate::barn::Blocker },
+    /// The lot roped off for `item` is clear, and it begins (D100).
+    LotCleared { item: Item },
     /// Piece `piece` went onto the truck's bed, which now holds `load`.
     TruckLoaded { piece: u32, load: u32 },
     /// An armful of goods went onto the truck's bed as one load; `load` is the

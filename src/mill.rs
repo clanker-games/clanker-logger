@@ -184,6 +184,9 @@ pub fn offer(world: &World) -> Option<Offer> {
     if !at_sign(world) {
         return None;
     }
+    if crate::roped::waiting(world, Item::Mill) {
+        return Some(Offer::Roped(Item::Mill));
+    }
     let price = Item::Mill.price(&world.tuning.shop);
     Some(if world.money >= price { Offer::Buy(price) } else { Offer::Poor(price - world.money) })
 }

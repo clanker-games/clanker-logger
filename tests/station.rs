@@ -106,7 +106,7 @@ fn the_station_is_refused_short_of_the_money_or_with_its_site_taken() {
         }]
     );
     assert!(!station::owned(&world));
-    // A trunk lying over the car's cells keeps it off the site.
+    // A trunk lying over the car's cells: bought, the site roped off (D100).
     let mut world = world_at("station");
     let mut trunk = world_at("by_trunk").trunks.remove(0);
     let car = station::cells(&world.map, station::CAR)[0];
@@ -114,9 +114,18 @@ fn the_station_is_refused_short_of_the_money_or_with_its_site_taken() {
     trunk.toward = Facing::Down;
     world.trunks.push(trunk);
     let events = common::no_calls(press(&mut world, A));
-    assert!(matches!(events[..], [Event::LotBlocked { item: Item::Station, .. }]), "{events:?}");
+    assert!(matches!(events[..], [Event::Bought { .. }, Event::LotRoped { item: Item::Station, .. }]), "{events:?}");
     assert!(!station::owned(&world));
-    assert_eq!(world.money, 4000);
+    assert_eq!((world.money, &world.roped[..]), (0, &[Item::Station][..]));
+    // The sign says what is in the way, and a second press buys nothing.
+    assert_eq!(logger::hud::line(&logger::hud::hints(&world)), "station: move the log");
+    assert!(common::no_calls(press(&mut world, A)).is_empty());
+    // The trunk gone, it is built.
+    world.trunks.pop();
+    let events = common::no_calls(press(&mut world, Input::NONE));
+    assert_eq!(events, [Event::LotCleared { item: Item::Station }]);
+    assert!(station::owned(&world) && world.roped.is_empty());
+    world.check_invariants().unwrap();
 }
 
 #[test]
@@ -531,7 +540,7 @@ fn a_flatcar_is_refused_short_of_the_money_or_with_its_cells_taken() {
     // The third is not sold before the second.
     let mut events = Vec::new();
     assert!(!logger::shop::buy(&mut world, Item::StationCar3, &mut events));
-    // A trunk lying over the second car's cells keeps it off them.
+    // A trunk lying over the second car's cells: bought, and roped off.
     let mut world = station_with_money_for_cars();
     let mut trunk = world_at("by_trunk").trunks.remove(0);
     let row = station::car_cells(&world.map, 1)[0].row + 2;
@@ -539,9 +548,12 @@ fn a_flatcar_is_refused_short_of_the_money_or_with_its_cells_taken() {
     trunk.toward = Facing::Right;
     world.trunks.push(trunk);
     let events = common::no_calls(press(&mut world, A));
-    assert!(matches!(events[..], [Event::LotBlocked { item: Item::StationCar2, .. }]), "{events:?}");
+    assert!(matches!(events[..], [Event::Bought { .. }, Event::LotRoped { item: Item::StationCar2, .. }]), "{events:?}");
     assert_eq!(station::cars(&world), 1);
-    assert_eq!(world.money, 8000);
+    assert_eq!(world.money, 5000);
+    world.trunks.pop();
+    press(&mut world, Input::NONE);
+    assert_eq!(station::cars(&world), 2);
 }
 
 #[test]

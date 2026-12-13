@@ -77,6 +77,10 @@ pub struct Kept {
     pub giants: Option<Vec<Option<u32>>>,
     /// The tips seen (D89), each shown once a game.
     pub tips: Vec<crate::tips::Tip>,
+    /// The buildings bought whose lots are roped off (D100): paid for, their
+    /// timber taken, and not among what was bought until their lots are clear.
+    #[serde(default)]
+    pub roped: Vec<Item>,
     /// The progress through the lessons (D95): a lesson finished or skipped
     /// is never shown again in the slot. A save made before has none, and is
     /// past the first day, so the first day's lesson never starts.
@@ -175,6 +179,7 @@ impl Default for Kept {
             grown: Vec::new(),
             giants: None,
             tips: Vec::new(),
+            roped: Vec::new(),
             lessons: Lessons::default(),
             stumps: Vec::new(),
             planted: Vec::new(),
@@ -283,6 +288,7 @@ pub fn kept(world: &World) -> Kept {
             .collect(),
         giants: Some(crate::giants::kept(world)),
         tips: world.tips.seen.clone(),
+        roped: world.roped.clone(),
         lessons: world.lessons.clone(),
         stumps: world.stumps.clone(),
         planted: world.planted.clone(),
@@ -377,6 +383,7 @@ pub fn load(seed: u64, tuning: Tuning, save: &Save) -> Result<World, String> {
     world.stock = kept.stock;
     world.orders = kept.orders;
     world.bought = kept.bought;
+    world.roped = (kept.roped.into_iter()).filter(|&item| crate::roped::building(item) && !world.bought.contains(&item)).collect();
     world.tips.seen = kept.tips;
     world.lessons = kept.lessons;
     world.known = kept.known;

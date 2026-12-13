@@ -332,11 +332,16 @@ pub enum Offer {
     Buy(u32),
     /// The money short of the price.
     Poor(u32),
+    /// Bought, its lot roped off until it is clear (D100).
+    Roped(Item),
 }
 
 /// What `a` would do at the sign, if the logger stands at it: buy `next`.
 pub fn offer(world: &World) -> Option<Offer> {
     let item = next(world).filter(|_| at_sign(world))?;
+    if crate::roped::waiting(world, item) {
+        return Some(Offer::Roped(item));
+    }
     let price = item.price(&world.tuning.shop);
     Some(if world.money >= price { Offer::Buy(price) } else { Offer::Poor(price - world.money) })
 }

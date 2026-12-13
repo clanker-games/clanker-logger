@@ -124,11 +124,14 @@ fn the_barn_is_refused_short_of_money_or_pine_or_with_its_lot_not_clear() {
     world.truck = Some(Truck::standing_at((lot.x as i32, lot.y as i32)));
     world.check_invariants().unwrap();
     barn_row(&mut world);
-    assert_eq!(menu::offer(&world), Offer::LotBlocked);
-    assert!(bar(&world).starts_with("barn lot not clear"), "{}", bar(&world));
+    // Bought all the same, the lot roped off (D100): `tests/roped.rs`.
+    assert_eq!(menu::offer(&world), Offer::Buy);
     let events = press(&mut world, A);
-    assert_eq!(events, [Event::LotBlocked { item: Item::Barn, by: barn::Blocker::Vehicle }]);
-    assert_eq!((world.money, barn::have(&world), world.barn), (1500, 8, None));
+    let bought = Event::Bought { item: Item::Barn, price: 1500, money: 0 };
+    assert_eq!(events, [bought, Event::LotRoped { item: Item::Barn, by: barn::Blocker::Vehicle }]);
+    assert_eq!((world.money, barn::have(&world), world.barn), (0, 0, None));
+    assert_eq!(menu::offer(&world), Offer::Roped);
+    assert!(bar(&world).starts_with("barn: move what is parked"), "{}", bar(&world));
 }
 
 #[test]

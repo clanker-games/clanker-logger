@@ -96,7 +96,7 @@ First guess at the order:
 7. Tractor.
 8. Rail station: the far ridge ships home.
 
-The barn (D56): **Decided**, $1,500 and 8 pieces of 4 m pine from stock, in the warehouse's menu; it stands on a fixed lot east of the woodpile the next morning, and houses the tractor and its attachments.
+The barn (D56): **Decided**, $1,500 and 8 pieces of 4 m pine from stock, in the warehouse's menu; it stands on a fixed lot east of the woodpile the next morning, and houses the tractor and its attachments. **Decided** (D100): a building bought with anything on its lot, this one or any other, is not refused: the money and its timber are taken, the lot is roped off, the hint bar says what is in the way, and it begins of itself the moment the lot is clear; nothing more is planted, set down or put down in a roped lot.
 
 Side purchases: warehouse capacity, saplings, the workshop (D53), roads, and a stump grinder for a tidy clearing, cosmetic only. *Proposed*. The stump grinder: **Decided** (D49), $1,000 at the hardware store, a money sink for tidiness; facing a stump, `a` grinds it away in about 2 s, held, leaving grass.
 

@@ -173,8 +173,9 @@ pub enum Offer {
     Poor(u32),
     /// The barn wants this many more pieces of its timber in stock (D56).
     Timber(u32),
-    /// Something is on the barn's lot (D56).
-    LotBlocked,
+    /// The building is bought and its lot roped off until it is clear
+    /// (D100).
+    Roped,
     /// The item is owned already.
     Owned,
     /// Sleep till morning.
@@ -289,15 +290,13 @@ pub fn offer(world: &World) -> Offer {
         },
         Tab::Shop => match shop::for_sale(world, menu.store).get(row) {
             Some(&item) if shop::owned(world, item) => Offer::Owned,
+            Some(&item) if crate::roped::waiting(world, item) => Offer::Roped,
             Some(&item) if shop::left(world, item) == Some(0) => {
                 Offer::SoldOut(shop::shelf(world, item).map_or(0, |(shelf, _)| shelf.refill))
             }
             Some(&item) => match item.price(&world.tuning.shop).saturating_sub(world.money) {
                 0 if item == Item::Barn && crate::barn::short(world) > 0 => Offer::Timber(crate::barn::short(world)),
-                0 if item == Item::Barn && crate::barn::blocker(world).is_some() => Offer::LotBlocked,
                 0 if item == Item::Shed && shed::short(world) > 0 => Offer::Timber(shed::short(world)),
-                0 if item == Item::Shed && shed::blocker(world).is_some() => Offer::LotBlocked,
-                0 if item == Item::Workshop && workshop::blocker(world).is_some() => Offer::LotBlocked,
                 0 => Offer::Buy,
                 short => Offer::Poor(short),
             },
@@ -630,6 +629,8 @@ pub fn rows(world: &World, tab: Tab) -> Vec<Vec<Part>> {
                 let price = item.price(&world.tuning.shop);
                 let cost = if shop::owned(world, item) {
                     part(24, "owned", DIM_COLOR)
+                } else if crate::roped::waiting(world, item) {
+                    part(24, "roped off", DIM_COLOR)
                 } else if world.money >= price {
                     part(24, format!("${price}"), TEXT_COLOR)
                 } else {

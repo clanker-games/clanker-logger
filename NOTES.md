@@ -11,6 +11,9 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- A building is no longer refused when something is on its lot. You pay for it, its lot is roped off, and it starts building by itself the moment the lot is clear: fell the tree, chop out the sapling, carry off the log, pick up what you set down, or move the truck. The hint bar says what is in the way. This covers the lean-to, the barn, the big kiln, the saw shed, the rail station and its flatcars, and the mill.
+- Nothing can be planted, set down or put down inside a roped-off lot.
+
 ## Controls
 
 ## Interface

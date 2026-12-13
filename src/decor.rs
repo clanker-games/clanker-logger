@@ -277,6 +277,8 @@ pub fn kept_clear(world: &World) -> Vec<Rect> {
     let (w, h) = map.cell_size();
     let (w, h) = (w as f32, h as f32);
     let mut rects = vec![warehouse::drop_zone(map, world.warehouse), barn::lot(world), rail::track(map)];
+    // Every lot roped off for a building bought (D100).
+    rects.extend(crate::roped::lots(world));
     let (x, y) = barn::apron(world);
     rects.push(Rect::new(x as f32 - 2.5 * w, y as f32 - 1.5 * h, 5.0 * w, 3.0 * h));
     rects.extend(crate::workshop::cells(world).into_iter().map(|cell| map.cell_rect(cell)));

@@ -336,6 +336,13 @@ pub fn raise(world: &mut World) {
 /// lays out the site: the lot cleared and solid, the shed to stand the next
 /// morning. The timber, the lot and the money have been checked.
 pub fn start(world: &mut World) {
+    take_timber(world);
+    begin(world);
+}
+
+/// Takes the shed's timber from stock, the first pieces of it that came: at
+/// its purchase, its lot clear or not (D100).
+pub fn take_timber(world: &mut World) {
     let (count, species, half_meters) = timber(world);
     let mut left = count;
     world.stock.retain(|piece| {
@@ -343,6 +350,11 @@ pub fn start(world: &mut World) {
         left -= u32::from(take);
         !take
     });
+}
+
+/// Lays out the site on a clear lot: cleared and solid, the shed to stand
+/// the next morning.
+pub fn begin(world: &mut World) {
     raise(world);
     world.shed = Some(Shed {
         built: false,

@@ -127,6 +127,7 @@ fn ground(world: &World, view: Rect, d: &mut DrawList) {
     warehouse::draw_zone(world, d);
     crate::workshop::draw_zone(world, d);
     crate::shed::draw_zone(world, d);
+    crate::roped::draw(world, d);
     warehouse::draw_shadow(world, d);
     barn::draw_shadow(world, d);
     crate::shed::draw_shadow(world, d);

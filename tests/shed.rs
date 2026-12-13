@@ -105,16 +105,18 @@ fn the_warehouse_sells_the_shed_once_the_jinker_is_owned() {
 }
 
 #[test]
-fn something_on_the_lot_refuses_the_shed() {
+fn something_on_the_lot_ropes_the_shed_off() {
     let mut world = world_at("shed_ready");
     // The logger standing on it.
     let middle = shed::shed_rect(&world).center();
     world.player = logger::Player::standing_at((middle.x as i32, middle.y as i32 + 8));
     let mut events = Vec::new();
-    assert!(!shop::buy(&mut world, Item::Shed, &mut events));
-    assert_eq!(events, [Event::LotBlocked { item: Item::Shed, by: logger::barn::Blocker::Logger }]);
-    assert!(!shed::owned(&world));
-    assert_eq!(world.stock.len(), 12, "the timber stays in stock");
+    assert!(shop::buy(&mut world, Item::Shed, &mut events));
+    assert_eq!(events.len(), 2, "{events:?}");
+    assert_eq!(events[1], Event::LotRoped { item: Item::Shed, by: logger::barn::Blocker::Logger });
+    assert!(!shed::owned(&world) && world.shed.is_none());
+    assert_eq!(world.stock.len(), 0, "the timber goes with the money (D100)");
+    assert_eq!(world.roped, [Item::Shed]);
 }
 
 #[test]

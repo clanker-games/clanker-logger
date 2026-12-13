@@ -245,13 +245,14 @@ fn the_big_kiln_goes_on_sale_once_the_old_one_has_fired_and_stands_south_of_the_
     assert!(shop::for_sale(&world, Store::Warehouse).contains(&Item::Kiln));
     assert!(Item::Kiln.about(&world.tuning).contains("12 bags"), "{}", Item::Kiln.about(&world.tuning));
 
-    // The logger on its lot keeps it off.
+    // The logger on its lot: bought, and roped off until they step off (D100).
     let mut blocked = world.clone();
     let lot = kiln::rect(&blocked, Which::Big, kiln::BIG_LOT).center();
     blocked.player = logger::Player::standing_at((lot.x as i32, lot.y as i32));
     let mut events = Vec::new();
-    assert!(!shop::buy(&mut blocked, Item::Kiln, &mut events));
-    assert!(matches!(events[..], [Event::LotBlocked { item: Item::Kiln, .. }]), "{events:?}");
+    assert!(shop::buy(&mut blocked, Item::Kiln, &mut events));
+    assert!(matches!(events[..], [Event::Bought { .. }, Event::LotRoped { item: Item::Kiln, .. }]), "{events:?}");
+    assert!(!kiln::stands(&blocked, Which::Big) && blocked.roped == [Item::Kiln]);
 
     let mut events = Vec::new();
     assert!(shop::buy(&mut world, Item::Kiln, &mut events));
