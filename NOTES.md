@@ -46,6 +46,8 @@ v0.3, dated today, and commits nothing. -->
 
 - The menu's title shows the season and its day, such as "Winter 3", and the map screen shows how many days the season has left.
 
+- The game can be downloaded for Macs with Apple silicon. The first time you open it, macOS refuses it: choose "Open Anyway" in System Settings, Privacy & Security. A game the launcher installs opens with no question.
+
 ## Fixes
 
 - Lamp posts no longer cut off your headlights: the beam now shines through a lamp's light to its full length.
