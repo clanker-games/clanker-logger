@@ -123,8 +123,8 @@ rack_half_meters = 3    # the longest piece it takes, in half meters: 1.5 m, sho
 # cutting tool (0.4 s with the axe, half that with the bow saw, a quarter with
 # the chainsaw). Its pieces are in src/workshop.rs. A good pays about two and a
 # half times what its wood would as an order, a birdhouse's offcut more (D62),
-# and a fifth more again since the store buys only `sell_a_week` of each (D97).
-sell_a_week = 5         # goods of each kind the general store buys a week, charcoal and beams aside (D97)
+# and a fifth more again since the store buys only `sell_a_week` of each (D98).
+sell_a_week = 5         # goods of each kind the general store buys a week, charcoal and beams aside (D98)
 birdhouse = { pay = 30, strokes = 5 }   # pine 0.5 m
 stool = { pay = 55, strokes = 6 }       # pine 1 m and 0.5 m
 posts = { pay = 90, strokes = 5 }       # 2 pine 1.5 m
@@ -132,7 +132,7 @@ bench = { pay = 120, strokes = 8 }      # 2 pine 2 m
 chair = { pay = 240, strokes = 8 }      # 2 maple 1 m
 table = { pay = 600, strokes = 12 }     # 2 maple 2 m and 1 maple 1 m
 # The decorations for the homestead (D70), set down there with `b`, and sold in
-# town as the rest, at D62's rate and D97's fifth more.
+# town as the rest, at D62's rate and D98's fifth more.
 lamp = { pay = 80, strokes = 8 }        # pine 2 m and 0.5 m
 planter = { pay = 60, strokes = 6 }     # 2 pine 1 m
 picnic = { pay = 180, strokes = 12 }    # 3 pine 2 m

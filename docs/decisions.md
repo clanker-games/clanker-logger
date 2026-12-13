@@ -1248,7 +1248,7 @@ This takes back D25's "Turned down: the buttons' own names, A and B", for a play
 
 Turned down: steps that wait for a press, which hold back a player who knows the way; a box that stops the game to explain; and lessons for the later tools, which wait until the first day's has been played.
 
-## D97. A week's sales at the general store, more seeds, and the store by the square
+## D98. A week's sales at the general store, more seeds, and the store by the square
 
 **Decided** (2026-12-13) by the designer: "lets up the amount of seeds you can buy a little to allow more planting. also, seems like everyone is building table for money fast. lets slightly up the price of goods, but make it where you can only sell up to 5 of each each week or something. can we also move the general store to farther into town? people just go into town, sell, and leave without enjoying it". Built on the branch `store-week`.
 

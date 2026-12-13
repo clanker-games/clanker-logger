@@ -166,7 +166,7 @@ fn the_truck_drives_to_town_and_its_drive_tab_opens() {
     let rows = logger::menu::rows(&world, logger::Tab::Drive);
     let names: Vec<String> = rows.iter().map(|row| logger::menu::line(row).trim().to_string()).collect();
     assert_eq!(names.len(), Dest::all().len());
-    // East to west along the street (D97): the general store is by the square.
+    // East to west along the street (D98): the general store is by the square.
     assert!(names[0].ends_with("Garage"), "{names:?}");
     assert!(names[3].ends_with("General store"), "{names:?}");
     assert!(names.last().unwrap().ends_with("Home"), "{names:?}");

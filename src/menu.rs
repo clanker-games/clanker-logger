@@ -670,7 +670,7 @@ pub fn rows(world: &World, tab: Tab) -> Vec<Vec<Part>> {
                     part(2, format!("{count} {}", good.name()), TEXT_COLOR),
                     part(18, format!("${pay} each"), TEXT_COLOR),
                 ];
-                // The store buys a few of each a week (D97).
+                // The store buys a few of each a week (D98).
                 row.extend(workshop::left_to_sell(world, good).map(|left| part(ASK_STATUS_COL, format!("{left} left"), DIM_COLOR)));
                 row
             })

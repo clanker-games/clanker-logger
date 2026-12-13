@@ -229,7 +229,7 @@ pub struct World {
     /// The farm's acorns and maple saplings bought this week (D87).
     #[serde(default)]
     pub seeds: shop::Seeds,
-    /// The goods the general store has bought this week (D97).
+    /// The goods the general store has bought this week (D98).
     #[serde(default)]
     pub sales: workshop::Sales,
     /// The felled trunks and the pieces bucked from them, lying on the ground:

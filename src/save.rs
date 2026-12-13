@@ -108,7 +108,7 @@ pub struct Kept {
     pub acorns: u32,
     pub maples: u32,
     pub seeds: crate::shop::Seeds,
-    /// The general store's week of goods bought (D97).
+    /// The general store's week of goods bought (D98).
     #[serde(default)]
     pub sales: crate::workshop::Sales,
     /// What the tractor carries on its front, the head if nothing or the

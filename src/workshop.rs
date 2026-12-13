@@ -75,7 +75,7 @@ pub struct WorkshopTuning {
     /// meters.
     pub rack: u32,
     pub rack_half_meters: u32,
-    /// Goods of each kind the general store buys a week (D97); charcoal and
+    /// Goods of each kind the general store buys a week (D98); charcoal and
     /// beams are bought without end.
     pub sell_a_week: u32,
     pub birdhouse: Recipe,
@@ -492,7 +492,7 @@ pub fn sellable(world: &World) -> Vec<Good> {
     goods
 }
 
-/// The goods of each kind the general store has bought this week (D97), each
+/// The goods of each kind the general store has bought this week (D98), each
 /// kind's week begun by its first sale and over `shop::WEEK` mornings later,
 /// as the farm's shelf of seeds.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -502,7 +502,7 @@ pub struct Sales {
 }
 
 /// Whether the general store buys only `sell_a_week` of `good` a week
-/// (D97): every workshop good, but not charcoal or beams.
+/// (D98): every workshop good, but not charcoal or beams.
 pub fn weekly(good: Good) -> bool {
     !matches!(good, Good::Charcoal | Good::Beam) && !good.garden()
 }
@@ -515,12 +515,12 @@ pub fn sold(world: &World, good: Good) -> crate::shop::Shelf {
 }
 
 /// How many more of `good` the general store buys this week, if it buys only
-/// a few a week (D97).
+/// a few a week (D98).
 pub fn left_to_sell(world: &World, good: Good) -> Option<u32> {
     weekly(good).then(|| world.tuning.workshop.sell_a_week.saturating_sub(sold(world, good).bought))
 }
 
-/// The morning's new week for each good whose week is out (D97).
+/// The morning's new week for each good whose week is out (D98).
 pub fn morning(world: &mut World) {
     let day = world.clock.day;
     world.sales.sold.retain(|&(_, shelf)| shelf.refill == 0 || day < shelf.refill);
@@ -528,7 +528,7 @@ pub fn morning(world: &mut World) {
 
 /// Sells one `good` at the general store, for its `price`: from the arms, or
 /// else from the bed of the truck at its door, the last load of it first.
-/// Refused once the store has bought its week's of it (D97). Returns whether
+/// Refused once the store has bought its week's of it (D98). Returns whether
 /// one was sold.
 pub fn sell(world: &mut World, good: Good, events: &mut Vec<Event>) -> bool {
     if left_to_sell(world, good) == Some(0) {
