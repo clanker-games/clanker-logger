@@ -105,7 +105,9 @@ pub fn swap(world: &mut World, events: &mut Vec<Event>) {
 /// Whether Shift held plants a row now: leading the cow with the planter,
 /// saplings in hand and nothing in the arms.
 pub fn can_row(world: &World) -> bool {
-    world.cow.as_ref().is_some_and(|cow| cow.led && cow.hitch == Hitch::Planter)
+    // Not on winter's frozen ground (D96).
+    !crate::seasons::frozen(world)
+        && world.cow.as_ref().is_some_and(|cow| cow.led && cow.hitch == Hitch::Planter)
         && world.saplings > 0
         && world.carry.is_none()
         && world.arms.is_none()

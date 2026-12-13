@@ -93,7 +93,7 @@ fn a_load_gives_the_kept_parts_back_waking_at_home() {
     }
     assert_eq!(loaded.save(), Some(save.clone()), "a load saves what it loaded");
 
-    assert_eq!((loaded.clock.day, loaded.clock.tick, loaded.clock.sleep), (2, 0, None));
+    assert_eq!((loaded.clock.day, loaded.clock.tick, loaded.clock.sleep), (world.clock.day, 0, None));
     assert_eq!((loaded.money, &loaded.stock), (345, &world.stock));
     assert_eq!((&loaded.orders, &loaded.bought), (&world.orders, &world.bought));
     assert_eq!(loaded.saplings, world.saplings);

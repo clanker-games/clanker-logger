@@ -177,12 +177,13 @@ pub fn now(world: &World) -> Part {
     part(&world.tuning.clock, world.clock.tick).0
 }
 
-/// The day and, after it, its part, as the menu's title shows them: "Day 2",
-/// "Day 2 dusk".
+/// The season's day and, after it, its part, as the menu's title shows them:
+/// "Winter 2", "Winter 2 dusk" (D96).
 pub fn label(world: &World) -> String {
+    let day = crate::seasons::label(world);
     match now(world) {
-        Part::Day => format!("Day {}", world.clock.day),
-        part => format!("Day {} {}", world.clock.day, part.name()),
+        Part::Day => day,
+        part => format!("{day} {}", part.name()),
     }
 }
 
@@ -270,6 +271,13 @@ fn mix(a: Color, b: Color, t: f32) -> Color {
     Color::rgb(channel(a.r, b.r), channel(a.g, b.g), channel(a.b, b.b))
 }
 
+/// `color` under a light of `by`, channel by channel: the day's grey under
+/// rain (D96).
+fn tint(color: Color, by: Color) -> Color {
+    let channel = |a: u8, b: u8| ((u16::from(a) * u16::from(b) + 127) / 255) as u8;
+    Color::rgb(channel(color.r, by.r), channel(color.g, by.g), channel(color.b, by.b))
+}
+
 fn scale(color: Color, by: f32) -> Color {
     mix(Color::BLACK, color, by)
 }
@@ -353,7 +361,7 @@ pub fn headlights(world: &World) -> Option<(Vec2, f32, u32)> {
 pub fn draw_lights(world: &World, d: &mut DrawList) {
     let tuning = &world.tuning.clock;
     let bright = brightness(world);
-    let ambient = scale(ambient(tuning, world.clock.tick), bright);
+    let ambient = scale(tint(ambient(tuning, world.clock.tick), crate::seasons::day_ambient(world)), bright);
     if ambient == Color::WHITE {
         return;
     }

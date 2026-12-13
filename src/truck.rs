@@ -444,6 +444,14 @@ pub fn turn(world: &World, size: Size, fences: &[Rect], at: (i32, i32), facing: 
 /// pressed, a diagonal on both axes at once whichever way it faces (D43), so it
 /// follows a road that runs aslant; a press across it alone that it cannot
 /// turn for moves it nowhere, since it does not crab.
+/// The bags of charcoal on the truck's bed (M20).
+pub fn truck_coal(world: &World) -> u32 {
+    (world.truck.iter().flat_map(|truck| &truck.goods))
+        .filter(|load| load.good == crate::Good::Charcoal)
+        .map(|load| load.count)
+        .sum()
+}
+
 pub fn drive(world: &mut World, input: &Input, events: &mut Vec<Event>) {
     let pressed = input.newly_pressed(&world.prev_input);
     if pressed.b {
@@ -452,13 +460,17 @@ pub fn drive(world: &mut World, input: &Input, events: &mut Vec<Event>) {
     }
     if pressed.a && warehouse::in_zone(world) {
         unload(world, events);
-    } else if pressed.a && crate::station::in_zone(world) && world.truck.as_ref().is_some_and(|truck| !truck.load.is_empty()) {
-        // Its pieces onto the station's flatcar (D66); goods are not shipped.
+    } else if pressed.a && crate::station::in_zone(world) && (world.truck.as_ref().is_some_and(|truck| !truck.load.is_empty()) || truck_coal(world) > 0) {
+        // Its pieces onto the station's flatcar (D66); goods are not shipped,
+        // but its charcoal goes into the coal bin (M20).
         let mut load = world.truck.as_mut().map(|truck| std::mem::take(&mut truck.load)).unwrap_or_default();
-        crate::station::take(world, &mut load, events);
+        if !load.is_empty() {
+            crate::station::take(world, &mut load, events);
+        }
         if let Some(truck) = world.truck.as_mut() {
             truck.load = load;
         }
+        crate::station::fuel_from_truck(world, events);
     } else if pressed.a && crate::mill::in_zone(world) && world.truck.as_ref().is_some_and(|truck| !truck.load.is_empty()) {
         // Its pieces into the mill's chute (D77); goods do not float home.
         let mut load = world.truck.as_mut().map(|truck| std::mem::take(&mut truck.load)).unwrap_or_default();

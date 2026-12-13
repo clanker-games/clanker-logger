@@ -1247,3 +1247,29 @@ This takes back D25's "Turned down: the buttons' own names, A and B", for a play
 - **Checked.** `tests/lessons.rs`: a new game on its first step with the arrow drawn, each step done by the world, a step done early, the progress through a save and a load, a game past its first day, and the switch off; each step's line fits the band, checked in `check_invariants`; the game's other tests. Not played in a window.
 
 Turned down: steps that wait for a press, which hold back a player who knows the way; a box that stops the game to explain; and lessons for the later tools, which wait until the first day's has been played.
+
+## D96. Seasons: the year from winter, frozen ground and a wet fall
+
+**Decided** (2026-12-13) by the designer, "ok lets add the seasons (docs/seasons-draft.md). lets make the games first season be winter. for fall, lets add some light rain and some puddles ect and darker dirt to make it feel like you should be moving slower. maybe just 70% slower instead of 50% for now. also, lets have the player have a different outfit (not customizable) each season to fit it. no growing or planting allowed in winter (say ground is to hard)". Built as the draft's M19a with those answers; M19b and M19d stay *Proposed*.
+
+- **The draft's questions, answered.** 1: seasons of 7 days, the default. 2: winter stops growth, the default. 4: a new game starts in **winter**, not spring. 8: planting in winter is **refused**, "ground too hard to plant", not allowed to rest. 9: fall's rain changes play, slowing the walk on wet ground, the designer's call. 3, 5, 6 and 7 wait for M19b.
+- **"70% slower instead of 50%"** was read as 70% of the walk's speed, where the draft's spring mud was 50%. The walk keeps whole pixels on an even beat (D21), so it is 40 pixels a second, 2 in 3 steps, 67%: 42, the exact 70%, would stop for a step 18 times a second and shake the camera. Tunable as `[seasons] fall_speed`.
+- **What fall slows.** The logger on foot, on grass, dirt and the ford (`seasons::WET`), and not on gravel, paving, the bridge or a path, so the roads earn their keep, as the draft's mud did for the truck. The draft's mud slowed only the truck; the designer's words were "you should be moving slower", so the vehicles are left as they are.
+- **The year's order.** Winter, spring, summer, fall from day 1, `(day - 1) / days % 4`, so a save needs nothing and an older save opens in the season its day falls in.
+- **The look.** The ground is one layer graded by season (the engine's `grade`); snow is cream at the light end of the stone ramp, `ramp stone o p q w`, so shadows on snow step down to stone. The trees are sprites of their own per season, `assets/seasons.sprites`, written by `scripts/make_seasons.py`, because the maple's crown shares the grass's keys: a grade per tree would cost a layer, a copy of the canvas, each. The logger's clothes are a grade of their sprite in a layer, one a frame. Winter's maples are brown with snow on top, a stand-in until bare maples are drawn by hand (M19d); a try at gaps for twigs read as basketwork and was dropped. The giant oaks keep their leaves.
+- **Starts and tests.** The starts that plant (`planting`, `planter`, `planter_yard`, `regrow`) begin on spring's first day (`scenarios::in_season`), and `plant_spot` looks for grass as in spring; the other starts stay on day 1, winter. Starts `winter`, `spring`, `summer` and `fall` show each look. Tests about the summer sled set summer.
+- **Not built.** A sound at the season's turn (the notice is silent), rain's sound, the animals by weather.
+
+Turned down: a speed of exactly 70% (shakes the camera); slowing the truck and the tractor in fall (the designer spoke of the logger); spring first (the designer chose winter).
+
+## D97. The train runs on charcoal: no coal, no pickup
+
+**Decided** (2026-12-13) by the designer, of the draft's M20: "lets also make the train not pick up anything at all without charcoal. i think that is the right call". Built in the same session as D96.
+
+- **What.** A coal bin at the station, `Station::coal` in trains, `[station] coal_trips` 10 a bag and `coal_bags` 6. A train north that takes logs off the car burns a trip. With the bin empty a train never stops for the car (`rail::run`'s `loaded` asks `station::coal`), so the car's logs wait, where the draft's default had the train take them home at half speed. Question 10 answered: no pickup.
+- **Filled** from the arms, `a` in the zone with charcoal (`station::fuel_from_arms`), or off the truck's bed with the logs it unloads there (`fuel_from_truck`); as many bags as fit, `Event::CoalTipped`, and a full bin `Event::CoalFull`, heard as a refusal. Question 11: a new station comes with a bag; a station in an older save gets one on load (`Kept::station_coal` none).
+- **Shown** as the bags in a row inside the zone's top edge, the hint bar in the zone ("coal 10", or "no coal" with the train's time left out), "Z coal bin 2/6" with charcoal at hand, and a tip the first time logs wait on the car with the bin empty (`Tip::Coal`). Question 12: 10 trips a bag and 6 bags, first guesses. Question 13: the passing trains unchanged.
+- **Checked.** `tests/coal.rs`.
+
+Turned down: half speed with no coal (the draft's default), at the designer's word; a map-screen mark for the bin, left for later.
+

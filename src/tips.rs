@@ -53,10 +53,13 @@ pub enum Tip {
     Bay,
     /// First with a giant in the cradle: the Saw tab at the shed's door.
     Saw,
+    /// First with logs on the station's car and its coal bin empty (M20):
+    /// no train stops without charcoal.
+    Coal,
 }
 
 impl Tip {
-    pub const ALL: [Tip; 5] = [Tip::Giants, Tip::Jinker, Tip::Winch, Tip::Bay, Tip::Saw];
+    pub const ALL: [Tip; 6] = [Tip::Giants, Tip::Jinker, Tip::Winch, Tip::Bay, Tip::Saw, Tip::Coal];
 
     /// Its line, keys in yellow as the hint bar names them.
     pub fn line(self) -> Vec<Hint> {
@@ -66,6 +69,7 @@ impl Tip {
             Tip::Winch => vec![key("hold Shift", "at a giant's butt to winch")],
             Tip::Bay => vec![key("Shift", "by the shed's cradle lays it in")],
             Tip::Saw => vec![key(buttons::A, "at the shed's door to saw it")],
+            Tip::Coal => vec![note("No coal, no train: charcoal in the bin")],
         }
     }
 }
@@ -76,6 +80,8 @@ pub enum Note {
     Tip(Tip),
     /// New on sale at one shop: its items, in the shop's order.
     New(Vec<Item>),
+    /// A season begins, on its first morning (D96).
+    Season(crate::seasons::Season),
 }
 
 impl Note {
@@ -85,6 +91,7 @@ impl Note {
     pub fn line(&self, world: &World) -> Vec<Hint> {
         match self {
             Note::Tip(tip) => tip.line(),
+            Note::Season(season) => vec![note(season.notice())],
             Note::New(items) => {
                 let Some(&first) = items.first() else { return Vec::new() };
                 let place = shop::seller(world, first).map_or("", crate::Store::sign);
@@ -184,6 +191,11 @@ pub fn step(world: &mut World, events: &[Event]) {
     }
     world.tips.queue.extend(shops.into_iter().map(Note::New));
     for event in events {
+        if let Event::Morning { day, .. } = event
+            && let Some(season) = crate::seasons::begins(&world.tuning.seasons, *day)
+        {
+            world.tips.queue.push(Note::Season(season));
+        }
         if let Event::Bought { item, .. } = event {
             match item {
                 Item::Chainsaw => offer(world, Tip::Giants),
@@ -200,6 +212,9 @@ pub fn step(world: &mut World, events: &[Event]) {
     }
     if crate::shed::in_cradle(world).is_some() {
         offer(world, Tip::Saw);
+    }
+    if crate::station::load(world) > 0 && crate::station::coal(world) == 0 {
+        offer(world, Tip::Coal);
     }
     if covered(world) {
         return;

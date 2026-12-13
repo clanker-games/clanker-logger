@@ -255,6 +255,8 @@ folk_speed = 30.0       # the townsfolk's stroll in whole pixels a second (D54):
 capacity = 6            # logs each of the station's flatcars takes, of any length (D66)
 wait = 3.0              # seconds a northbound train waits at the station to take them, and at the log deck to lay them
 deck = 32               # logs the log deck by the crossing holds; a train takes no more from the car than fit (D74)
+coal_trips = 10         # trains a bag of charcoal in the coal bin runs; with the bin empty no train stops for the car (M20)
+coal_bags = 6           # bags the coal bin holds
 
 [mill]
 landing = 32            # logs the boom's landing below the barn holds; the mill takes no more than the river and it have room for (D77)
@@ -290,3 +292,18 @@ leaf_one_in = 9         # one tree in this many loses a leaf or a needle to a gu
 leaf_speed = 30.0       # pixels a second a leaf blows west
 streak_one_in = 5       # one block of the air (48 by 32) in this many holds a streak at a time
 streak_speed = 80.0     # pixels a second a streak of air runs west
+
+[seasons]
+# The year (D96): winter, spring, summer and fall, a new game on the first day of
+# winter, each season this many days, its season worked out from the day's count.
+days = 7
+fall_speed = 40.0              # the walk in fall on grass, dirt and the ford: 2 pixels in 3 steps, about 70% of the walk
+fall_diagonal_speed = 40.0
+fall_loaded_speed = 20.0       # carrying a heavy load there: 1 pixel in 3 steps
+fall_loaded_diagonal_speed = 20.0
+summer_lawn_days = 4           # mornings mown grass takes to grow back in summer; [lawn] days the rest of the year, and in winter it stays mown
+rain_one_in = 1                # one fall day in this many rains, the first always
+snow_one_in = 2                # one winter day in this many snows, the first always
+rain_ambient = "#d6dae6"       # the light by day under rain: a cloudy grey
+puddle_one_in = 7              # one cell of dirt in this many holds a puddle in fall, of grass four times as few
+drop_one_in = 1                # one block of the air (24 by 24) in this many holds a raindrop or a snowflake at a time

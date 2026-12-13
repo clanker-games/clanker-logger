@@ -1,0 +1,459 @@
+//! The seasons (D96): the year turns through winter, spring, summer and fall,
+//! `[seasons] days` each, the first day of a new game the first of winter. The
+//! season is worked out from the day's count alone, so a save keeps nothing
+//! new.
+//!
+//! What a season changes:
+//! - **Winter.** The ground is frozen: nothing is planted (`planting::Refusal::
+//!   Frozen`, "ground too hard") and nothing grows, the saplings, acorns and
+//!   young maples resting until spring, and mown grass staying mown. The cow's
+//!   sled slides on the snow, so leading it loaded is the walk's pace. Snow on
+//!   the ground, snow on the pines' tiers, the maples bare, and snow falling on
+//!   some days.
+//! - **Spring.** Fresh grass and maples; everything grows again.
+//! - **Summer.** The art as it was drawn; mown grass back in
+//!   `summer_lawn_days` mornings.
+//! - **Fall.** Rain on its days, puddles on the dirt and the grass, the dirt
+//!   darker with wet, and the logger slowed on foot on grass, dirt and the
+//!   ford to `fall_speed`, 2 steps in 3, where the roads, the paving and the
+//!   decks stay quick; the maples red and gold.
+//!
+//! The logger dresses for each: `outfit` grades their sprite's palette keys.
+//! The ground is graded as one layer (`ground`); the trees are their own
+//! sprites for each season (`tree_sprite`), written by
+//! `scripts/make_seasons.py`, since the maples' crowns share the grass's keys.
+//! Rain, snow and puddles, like the wind's streaks (D71), are each a hash of
+//! where they are and of the clock, so nothing is kept.
+
+use engine::prelude::*;
+use serde::{Deserialize, Serialize};
+
+use crate::trees::{self, Species};
+use crate::{World, camera, water};
+
+/// The tags of the weather's drops and flakes and of the puddles.
+pub const RAIN_TAG: &str = "rain";
+pub const SNOW_TAG: &str = "snow";
+pub const PUDDLE_TAG: &str = "puddle";
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SeasonsTuning {
+    /// Days in each season.
+    pub days: u32,
+    /// The logger's walk in fall on wet ground, as `[player]`'s: 40 is 2
+    /// pixels in 3 steps, the nearest even beat to 70% of the walk.
+    pub fall_speed: f32,
+    pub fall_diagonal_speed: f32,
+    pub fall_loaded_speed: f32,
+    pub fall_loaded_diagonal_speed: f32,
+    /// Mornings mown grass takes to grow back in summer; `[lawn] days` the
+    /// rest of the year but winter, when it stays mown.
+    pub summer_lawn_days: u32,
+    /// One fall day in this many rains, the first always; 0 none.
+    pub rain_one_in: u32,
+    /// One winter day in this many snows, the first always; 0 none.
+    pub snow_one_in: u32,
+    /// The light over everything on a day of rain, a cloudy grey.
+    pub rain_ambient: Color,
+    /// One cell of dirt in this many holds a puddle in fall, and of grass
+    /// four times as few.
+    pub puddle_one_in: u32,
+    /// One block of the air in this many holds a raindrop at a time, and
+    /// a snowflake.
+    pub drop_one_in: u32,
+}
+
+/// A season.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Season {
+    Winter,
+    Spring,
+    Summer,
+    Fall,
+}
+
+impl Season {
+    /// The year, from the first day of a new game.
+    pub const ALL: [Season; 4] = [Season::Winter, Season::Spring, Season::Summer, Season::Fall];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Season::Winter => "Winter",
+            Season::Spring => "Spring",
+            Season::Summer => "Summer",
+            Season::Fall => "Fall",
+        }
+    }
+
+    /// The notice on its first morning (`tips::Note::Season`).
+    pub fn notice(self) -> &'static str {
+        match self {
+            Season::Winter => "Winter: the ground is too hard to plant",
+            Season::Spring => "Spring: saplings grow again",
+            Season::Summer => "Summer: grass grows back fast",
+            Season::Fall => "Fall: rain, and slow going off the road",
+        }
+    }
+}
+
+/// The weather of a day.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Weather {
+    Clear,
+    Rain,
+    Snow,
+}
+
+/// The season of day `day`, counted from 1.
+pub fn of_day(tuning: &SeasonsTuning, day: u32) -> Season {
+    let days = tuning.days.max(1);
+    Season::ALL[((day.max(1) - 1) / days % 4) as usize]
+}
+
+/// The season today.
+pub fn now(world: &World) -> Season {
+    of_day(&world.tuning.seasons, world.clock.day)
+}
+
+/// Which day of its season `day` is, from 1.
+pub fn day_in(tuning: &SeasonsTuning, day: u32) -> u32 {
+    (day.max(1) - 1) % tuning.days.max(1) + 1
+}
+
+/// The season that begins on day `day`, if one does: none on day 1, which the
+/// game starts on.
+pub fn begins(tuning: &SeasonsTuning, day: u32) -> Option<Season> {
+    (day > 1 && day_in(tuning, day) == 1).then(|| of_day(tuning, day))
+}
+
+/// "Winter 3", the menu's title for the third day of winter.
+pub fn label(world: &World) -> String {
+    format!("{} {}", now(world).name(), day_in(&world.tuning.seasons, world.clock.day))
+}
+
+/// The map screen's: "Winter, 5 days left", "Winter, last day".
+pub fn left_label(world: &World) -> String {
+    let tuning = &world.tuning.seasons;
+    let left = tuning.days.max(1) - day_in(tuning, world.clock.day);
+    match left {
+        0 => format!("{}, last day", now(world).name()),
+        1 => format!("{}, 1 day left", now(world).name()),
+        n => format!("{}, {n} days left", now(world).name()),
+    }
+}
+
+/// Whether the ground is frozen: winter, when nothing is planted.
+pub fn frozen(world: &World) -> bool {
+    now(world) == Season::Winter
+}
+
+/// Whether what is planted grows this morning: all year but winter.
+pub fn grows(world: &World) -> bool {
+    now(world) != Season::Winter
+}
+
+/// The mornings mown grass takes to grow back now, none in winter.
+pub fn lawn_days(world: &World) -> Option<u32> {
+    match now(world) {
+        Season::Winter => None,
+        Season::Summer => Some(world.tuning.seasons.summer_lawn_days),
+        _ => Some(world.tuning.lawn.days),
+    }
+}
+
+/// Whether the cow's sled slides: in winter, led loaded at the walk's pace.
+pub fn sled_slides(world: &World) -> bool {
+    now(world) == Season::Winter
+}
+
+/// A well-mixed hash of two numbers.
+fn hash(a: i64, b: i64) -> u32 {
+    trees::hash(a as u32 ^ 0x2c1b_3c6d, (b as u32).wrapping_add((a >> 32) as u32 ^ 0x297a))
+}
+
+/// The weather of day `day`.
+pub fn weather_on(tuning: &SeasonsTuning, day: u32) -> Weather {
+    let first = day_in(tuning, day) == 1;
+    let one_in = |n: u32, salt: i64| match n {
+        0 => false,
+        _ if first => true,
+        n => hash(i64::from(day), salt).is_multiple_of(n),
+    };
+    match of_day(tuning, day) {
+        Season::Fall if one_in(tuning.rain_one_in, 0x5a1) => Weather::Rain,
+        Season::Winter if one_in(tuning.snow_one_in, 0x5b2) => Weather::Snow,
+        _ => Weather::Clear,
+    }
+}
+
+/// The weather today.
+pub fn weather(world: &World) -> Weather {
+    weather_on(&world.tuning.seasons, world.clock.day)
+}
+
+/// The light everywhere by day: white, or grey under rain.
+pub fn day_ambient(world: &World) -> Color {
+    match weather(world) {
+        Weather::Rain => world.tuning.seasons.rain_ambient,
+        _ => Color::WHITE,
+    }
+}
+
+/// The kinds of ground that are wet in fall and slow the walk.
+pub const WET: [&str; 4] = ["grass", "dirt", "ford", "bed"];
+
+/// Whether the logger walks slowed now: in fall, their feet on wet ground.
+pub fn slowed(world: &World, map: &Map) -> bool {
+    if now(world) != Season::Fall {
+        return false;
+    }
+    let feet = world.player.body.rect().center();
+    map.cell_at(feet).and_then(|cell| map.kind(cell)).is_some_and(|kind| WET.contains(&kind))
+}
+
+/// The logger's walking tuning now: fall's on wet ground, or `[player]`'s.
+pub fn walk(world: &World, map: &Map) -> crate::player::PlayerTuning {
+    let mut tuning = world.tuning.player.clone();
+    if slowed(world, map) {
+        let fall = &world.tuning.seasons;
+        tuning.speed = fall.fall_speed;
+        tuning.diagonal_speed = fall.fall_diagonal_speed;
+        tuning.loaded_speed = fall.fall_loaded_speed;
+        tuning.loaded_diagonal_speed = fall.fall_loaded_diagonal_speed;
+    }
+    tuning
+}
+
+/// The grade of the ground in `season`, palette key to key: winter's snow on
+/// the grass and the light of the dirt, spring's fresh grass, fall's dark wet
+/// dirt and tired grass.
+pub fn ground_grade(season: Season) -> &'static [(char, char)] {
+    match season {
+        Season::Winter => &[('a', 'p'), ('b', 'q'), ('c', 'w'), ('d', 'w'), ('n', 'q'), ('E', 'w'), ('F', 'q')],
+        Season::Spring => &[('b', 'c'), ('c', 'd')],
+        Season::Summer => &[],
+        Season::Fall => &[('l', 'h'), ('m', 'l'), ('n', 'm'), ('d', 'F'), ('c', 'j')],
+    }
+}
+
+/// The logger's clothes in `season`, palette key to key, from the summer
+/// they were drawn in (a yellow cap, red flannel, jeans): winter's red toque,
+/// navy coat and grey wool trousers; spring's green flannel and brown cap;
+/// fall's yellow rain slicker and hat.
+pub fn outfit(season: Season) -> &'static [(char, char)] {
+    match season {
+        Season::Winter => &[
+            ('F', 'u'),
+            ('E', 'v'),
+            ('u', 'B'),
+            ('v', 'C'),
+            ('x', 'D'),
+            ('B', 'o'),
+            ('C', 'p'),
+            ('D', 'q'),
+        ],
+        Season::Spring => &[('F', 'l'), ('E', 'm'), ('u', 'a'), ('v', 'c'), ('x', 'd')],
+        Season::Summer => &[],
+        Season::Fall => &[('u', 'F'), ('v', 'F'), ('x', 'E')],
+    }
+}
+
+/// Draws `draw` in a layer graded by `pairs`, or plainly with none.
+pub fn graded(d: &mut DrawList, pairs: &[(char, char)], tag: &'static str, draw: impl FnOnce(&mut DrawList)) {
+    if pairs.is_empty() {
+        draw(d);
+        return;
+    }
+    d.layer();
+    draw(d);
+    d.end_layer().grade(pairs).tag(tag, 0);
+}
+
+/// The tag of the ground's layer and of the logger's.
+pub const GROUND_LAYER_TAG: &str = "season_ground";
+pub const OUTFIT_TAG: &str = "outfit";
+
+/// Draws the logger's sprite by `draw` in their clothes for the season.
+pub fn dressed(world: &World, d: &mut DrawList, draw: impl FnOnce(&mut DrawList)) {
+    graded(d, outfit(now(world)), OUTFIT_TAG, draw);
+}
+
+/// The sprite of a grown tree of `species` in `season`: the pine's and the
+/// maple's of their own; the giant oak's as drawn all year.
+pub fn tree_sprite(species: Species, season: Season) -> &'static str {
+    match (species, season) {
+        (Species::Pine, Season::Winter) => "pine_winter",
+        (Species::Maple, Season::Winter) => "maple_winter",
+        (Species::Maple, Season::Spring) => "maple_spring",
+        (Species::Maple, Season::Fall) => "maple_fall",
+        _ => species.sprite(),
+    }
+}
+
+/// The sprite of a young tree of `species` in `season`.
+pub fn young_sprite(species: Species, season: Season) -> &'static str {
+    match (species, season) {
+        (Species::Pine, Season::Winter) => "pine_young_winter",
+        (Species::Maple, Season::Winter) => "maple_young_winter",
+        (Species::Maple, Season::Fall) => "maple_young_fall",
+        _ => crate::planting::sprite(species),
+    }
+}
+
+/// The steps since the first morning.
+fn time(world: &World) -> i64 {
+    water::time(world) as i64
+}
+
+/// The colors of a puddle: its water, its rim and its light.
+const PUDDLE: Color = Color::hex(0x2f5e86);
+const PUDDLE_RIM: Color = Color::hex(0x1e3658);
+const PUDDLE_LIGHT: Color = Color::hex(0x9a9ba3);
+
+/// A puddle of `cell` in fall: its top-left and width, if it holds one. Only on
+/// dirt, or more rarely grass, with the same ground on all four sides, so it
+/// never lies over an edge.
+pub fn puddle(tuning: &SeasonsTuning, map: &Map, col: i64, row: i64) -> Option<(Vec2, f32)> {
+    if tuning.puddle_one_in == 0 || col < 1 || row < 1 {
+        return None;
+    }
+    let kind = |c: i64, r: i64| map.kind(Cell::new(c as u32, r as u32));
+    let here = kind(col, row)?;
+    let one_in = match here {
+        "dirt" => tuning.puddle_one_in,
+        "grass" => tuning.puddle_one_in * 4,
+        _ => return None,
+    };
+    let h = hash(col, row ^ 0x3f00);
+    if !h.is_multiple_of(one_in) {
+        return None;
+    }
+    if [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|(dc, dr)| kind(col + dc, row + dr) != Some(here)) {
+        return None;
+    }
+    let rect = map.cell_rect(Cell::new(col as u32, row as u32));
+    let w = 5.0 + ((h >> 8) % 4) as f32;
+    let x = rect.x + ((h >> 12) % (rect.w as u32).saturating_sub(w as u32).saturating_add(1)) as f32;
+    let y = rect.y + 1.0 + ((h >> 16) % 4) as f32;
+    Some((vec2(x, y), w))
+}
+
+/// The puddles in `view` in fall, on `map`: flat water over the ground, drawn
+/// after the tiles and under the shadows, a drop's ring now and then while it
+/// rains.
+pub fn draw_puddles(world: &World, map: &Map, view: Rect, d: &mut DrawList) {
+    if now(world) != Season::Fall {
+        return;
+    }
+    let tuning = &world.tuning.seasons;
+    let (cw, ch) = map.cell_size();
+    let (cw, ch) = (cw as i64, ch as i64);
+    let raining = weather(world) == Weather::Rain;
+    let t = time(world);
+    for row in (view.y as i64).div_euclid(ch)..=(view.bottom() as i64).div_euclid(ch) {
+        for col in (view.x as i64).div_euclid(cw)..=(view.right() as i64).div_euclid(cw) {
+            let Some((at, w)) = puddle(tuning, map, col, row) else { continue };
+            let id = (row * 1000 + col) as u32;
+            // Shallow water, darker on the far side, the sky's grey caught in
+            // a streak across it.
+            d.rect(Rect::new(at.x + 2.0, at.y, w - 3.0, 1.0), PUDDLE_RIM).tag(PUDDLE_TAG, id);
+            d.rect(Rect::new(at.x, at.y + 1.0, w, 1.0), PUDDLE).tag(PUDDLE_TAG, id);
+            d.rect(Rect::new(at.x + 1.0, at.y + 2.0, w - 3.0, 1.0), PUDDLE).tag(PUDDLE_TAG, id);
+            d.rect(Rect::new(at.x + 2.0, at.y + 1.0, 3.0, 1.0), PUDDLE_LIGHT).tag(PUDDLE_TAG, id);
+            if raining {
+                // A drop lands now and then: a ring two pixels wide for a moment.
+                let turn = 50 + i64::from(hash(col, row) % 40);
+                let age = (t + i64::from(hash(row, col) % 97)).rem_euclid(turn);
+                if age < 8 {
+                    let x = at.x + 1.0 + ((hash(col, t.div_euclid(turn)) % (w as u32 - 2).max(1)) as f32);
+                    d.rect(Rect::new(x, at.y + 1.0, 2.0, 1.0), PUDDLE_LIGHT).tag(PUDDLE_TAG, id);
+                }
+            }
+        }
+    }
+}
+
+/// The size of the blocks of the air that each may hold a drop or a flake.
+pub const BLOCK: (i64, i64) = (24, 24);
+
+/// A drop's fall through its block: steps from its top to the ground, and
+/// pixels it falls a step, down and to the west.
+pub const DROP_LIFE: i64 = 14;
+pub const DROP_FALL: (f32, f32) = (-1.0, 4.0);
+const DROP: Color = Color::hex(0x9a9ba3);
+const DROP_HEAD: Color = Color::hex(0xf2efe0);
+
+/// A flake's drift: steps it shows, and pixels a step down and west.
+pub const FLAKE_LIFE: i64 = 160;
+pub const FLAKE_FALL: (f32, f32) = (-0.25, 0.5);
+const FLAKE: Color = Color::hex(0xf2efe0);
+
+/// The rain or the snow over every figure, in `view`, while it falls.
+pub fn draw_weather(world: &World, d: &mut DrawList) {
+    let weather = weather(world);
+    if weather == Weather::Clear || world.tuning.seasons.drop_one_in == 0 {
+        return;
+    }
+    let view = camera::view(world.camera);
+    let one_in = world.tuning.seasons.drop_one_in;
+    let t = time(world);
+    let (bw, bh) = BLOCK;
+    let (life, fall, tag) = match weather {
+        Weather::Rain => (DROP_LIFE, DROP_FALL, RAIN_TAG),
+        _ => (FLAKE_LIFE, FLAKE_FALL, SNOW_TAG),
+    };
+    // A drop starts in its block and falls beyond it: the blocks above and
+    // east of the view may send one in.
+    let reach_x = (fall.0.abs() * life as f32).ceil() as i64;
+    let reach_y = (fall.1 * life as f32).ceil() as i64;
+    let first_col = (view.x as i64).div_euclid(bw);
+    let last_col = (view.right() as i64 + reach_x).div_euclid(bw);
+    let first_row = (view.y as i64 - reach_y).div_euclid(bh);
+    let last_row = (view.bottom() as i64).div_euclid(bh);
+    for row in first_row..=last_row {
+        for col in first_col..=last_col {
+            let h = hash(col, row ^ 0x1d00);
+            let turn = life + 10 + i64::from(h % 30);
+            let shifted = t + i64::from((h >> 8) % 991);
+            let index = shifted.div_euclid(turn);
+            let age = shifted.rem_euclid(turn);
+            let pick = hash(index, col ^ (row << 16));
+            if age >= life || !pick.is_multiple_of(one_in) {
+                continue;
+            }
+            let start = vec2((col * bw) as f32 + ((pick >> 4) % bw as u32) as f32, (row * bh) as f32 + ((pick >> 12) % bh as u32) as f32);
+            let id = ((row & 0xffff) << 16 | (col & 0xffff)) as u32;
+            match weather {
+                Weather::Rain => {
+                    let at = start + vec2(fall.0, fall.1) * age as f32;
+                    let at = vec2(at.x.round(), at.y.round());
+                    if !view.contains(at) {
+                        continue;
+                    }
+                    d.rect(Rect::new(at.x + 1.0, at.y - 4.0, 1.0, 3.0), DROP).tag(tag, id);
+                    d.rect(Rect::new(at.x, at.y - 1.0, 1.0, 2.0), DROP_HEAD).tag(tag, id);
+                }
+                _ => {
+                    // A flake sways a pixel either way as it falls.
+                    let sway = if (age / 20) % 2 == 0 { 0.0 } else { 1.0 };
+                    let at = start + vec2(fall.0, fall.1) * age as f32 + vec2(sway, 0.0);
+                    let at = vec2(at.x.round(), at.y.round());
+                    if !view.contains(at) {
+                        continue;
+                    }
+                    d.rect(Rect::new(at.x, at.y, 1.0, 1.0), FLAKE).tag(tag, id);
+                }
+            }
+        }
+    }
+}
+
+/// Checks the tuning's days.
+pub fn check(world: &World) -> Result<(), String> {
+    if world.tuning.seasons.days == 0 {
+        return Err("a season of 0 days".to_string());
+    }
+    Ok(())
+}

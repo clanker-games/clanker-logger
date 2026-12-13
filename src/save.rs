@@ -128,6 +128,9 @@ pub struct Kept {
     /// The logs on the rail station's flatcar (D66); the station itself is
     /// among what was bought.
     pub station: Vec<Piece>,
+    /// The trains the station's coal bin runs (M20); none in a save made
+    /// before it, where a station bought gets a new one's bag.
+    pub station_coal: Option<u32>,
     /// The mill's logs in its chute and on the river (D77), in the order they
     /// would land; a load has them waiting at the boom. The mill itself is
     /// among what was bought.
@@ -192,6 +195,7 @@ impl Default for Kept {
             goods: Vec::new(),
             quests: Quests::default(),
             station: Vec::new(),
+            station_coal: None,
             mill: Vec::new(),
             decor: Vec::new(),
             garden: Vec::new(),
@@ -307,6 +311,7 @@ pub fn kept(world: &World) -> Kept {
         lawn: world.lawn.clone(),
         quests: world.quests.clone(),
         station: world.station.as_ref().map(|station| station.car.clone()).unwrap_or_default(),
+        station_coal: world.station.as_ref().map(|station| station.coal),
         mill: crate::mill::all(world),
         decor: world.yard.placed.clone(),
         cabin: world.cabin.clone(),
@@ -387,6 +392,9 @@ pub fn load(seed: u64, tuning: Tuning, save: &Save) -> Result<World, String> {
         crate::station::build(&mut world);
         if let Some(station) = world.station.as_mut() {
             station.car = kept.station;
+            if let Some(coal) = kept.station_coal {
+                station.coal = coal;
+            }
         }
     }
     // The mill stands, the boom's landing laid, and its logs wait at the boom

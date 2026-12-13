@@ -174,7 +174,7 @@ fn a_at_the_farms_door_opens_its_menu_and_buys_the_cow_which_waits_at_the_roads_
     assert_eq!(
         lines(&world),
         [
-            format!("{:<11}{:<18}{}", "FARM", "Day 1", "$3000"),
+            format!("{:<11}{:<18}{}", "FARM", "Winter 1", "$3000"),
             "For sale".to_string(),
             format!("{:<2}{:<22}{}", ">", "Cow and sled", "$500"),
             // The garden's packs (D90).

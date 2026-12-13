@@ -249,6 +249,10 @@ fn far_bank_grass(world: &World) -> Cell {
 #[test]
 fn the_plan_s_check_acorns_bought_planted_on_a_stump_and_the_grown_giant_felled() {
     let mut world = world_at("regrow");
+    // A year with no winter in its thirty mornings: winter's rest is
+    // `tests/seasons.rs`'s (D96).
+    world.tuning.seasons.days = 1000;
+    logger::scenarios::in_season(&mut world, logger::seasons::Season::Spring);
     finish_otto(&mut world);
     assert!(quests::done(&world, Quest::Oaks));
     let day = world.clock.day;

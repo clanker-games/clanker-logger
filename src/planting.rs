@@ -152,6 +152,8 @@ pub fn back_in_hand(world: &mut World, young: &Sapling) {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "by", rename_all = "snake_case")]
 pub enum Refusal {
+    /// Winter: the ground is frozen too hard to plant (D96).
+    Frozen,
     /// It is not grass, or off the map.
     Ground,
     /// Its tree cell holds tree or sapling `id`.
@@ -327,6 +329,16 @@ pub fn spot(world: &World) -> Option<Spot> {
         return None;
     }
     let cell = ahead(&world.player, &world.map)?;
+    if crate::seasons::frozen(world) {
+        let plant = if world.saplings > 0 {
+            Plant::Pine
+        } else if world.maples > 0 {
+            Plant::Maple
+        } else {
+            Plant::Acorn
+        };
+        return Some(Spot { cell, plant, refused: Some(Refusal::Frozen) });
+    }
     let site = crate::giants::site_at(cell);
     let far = crate::river::far_bank(&world.map, cell);
     let spot = |plant, refused| Some(Spot { cell, plant, refused });
@@ -410,6 +422,10 @@ pub fn plant_as(world: &mut World, plant: Plant, cell: Cell, events: &mut Vec<Ev
 /// The morning's growth, slept or not: each sapling grows a stage, and one that
 /// has grown its mornings stands as a tree, with its id, in its cell.
 pub fn grow(world: &mut World, events: &mut Vec<Event>) {
+    // Nothing grows in winter: what is planted rests until spring (D96).
+    if !crate::seasons::grows(world) {
+        return;
+    }
     for young in &mut world.planted {
         young.stage += 1;
     }
@@ -462,7 +478,7 @@ pub fn root(map: &Map, young: &Sapling) -> Vec2 {
 }
 
 pub fn draw(young: &Sapling, world: &World, d: &mut DrawList) {
-    d.sprite(sprite(young.species), root(&world.map, young))
+    d.sprite(crate::seasons::young_sprite(young.species, crate::seasons::now(world)), root(&world.map, young))
         .frame(frame(young, &world.tuning.planting))
         .flip_x(young.look.flip)
         .tag(SAPLING_TAG, young.id);

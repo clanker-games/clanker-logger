@@ -434,9 +434,9 @@ pub fn tree_may_show(tree: &Tree, root: Vec2, view: Rect) -> bool {
 /// A tree, shaken by a blow, or leaning west in the wind (D71): its lean frame,
 /// the top of its crown a pixel west, a flipped tree's frame leaning east
 /// before it is flipped.
-pub fn draw(tree: &Tree, map: &Map, lean: bool, d: &mut DrawList) {
+pub fn draw(tree: &Tree, map: &Map, lean: bool, season: crate::seasons::Season, d: &mut DrawList) {
     let shake = SHAKE[tree.shake as usize % SHAKE.len()] as f32;
-    d.sprite(tree.species.sprite(), root(map, tree) + vec2(shake, 0.0))
+    d.sprite(crate::seasons::tree_sprite(tree.species, season), root(map, tree) + vec2(shake, 0.0))
         .frame(frame(tree, lean))
         .stretch(0, tree.look.stretch)
         .flip_x(tree.look.flip)

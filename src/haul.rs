@@ -99,7 +99,8 @@ impl HaulTuning {
 pub fn heavy(world: &World) -> bool {
     let tuning = &world.tuning.haul;
     (world.carry.as_ref()).is_some_and(|piece| tuning.kg(piece.species, piece.half_meters) > tuning.heavy_kg)
-        || cow::hauling(world)
+        // In winter the sled slides on the snow, led at the walk's pace (D96).
+        || cow::hauling(world) && !crate::seasons::sled_slides(world)
 }
 
 /// The index of the piece at hand, under the logger's feet or in reach in front
@@ -214,6 +215,8 @@ pub fn step_loaded(world: &mut World, input: &Input, events: &mut Vec<Event>) {
         warehouse::deliver(world, events);
     } else if pressed.a && crate::station::in_zone(world) && world.carry.is_some() {
         crate::station::load_piece(world, events);
+    } else if pressed.a && crate::station::fuels_from_arms(world) {
+        crate::station::fuel_from_arms(world, events);
     } else if pressed.a && crate::mill::in_zone(world) && world.carry.is_some() {
         crate::mill::load_piece(world, events);
     } else if pressed.a && crate::cabin::in_zone(world) && world.carry.is_some() {

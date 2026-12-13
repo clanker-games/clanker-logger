@@ -74,6 +74,7 @@ pub fn world(world: &World, d: &mut DrawList) {
     if town::here(world) {
         town::draw(world, d);
         wind::draw(world, town::map(world), &world.town.pines, d);
+        crate::seasons::draw_weather(world, d);
         clock::draw_lights(world, d);
         player::draw_debug(&world.player, d);
         d.camera(vec2(0.0, 0.0));
@@ -88,7 +89,7 @@ pub fn world(world: &World, d: &mut DrawList) {
     let things = things(world, view);
     figures(world, &things, d);
     if !decor::seated(world) && hidden(world, &things) {
-        player::draw_cap(&world.player, &world.tuning.player, d);
+        crate::seasons::dressed(world, d, |d| player::draw_cap(&world.player, &world.tuning.player, d));
     }
     felling::draw(world, d);
     bucking::draw(world, d);
@@ -102,6 +103,7 @@ pub fn world(world: &World, d: &mut DrawList) {
     smoke::draw(world, d);
     crate::kiln::draw_smoke(world, d);
     wind::draw(world, &world.map, &world.trees, d);
+    crate::seasons::draw_weather(world, d);
     clock::draw_lights(world, d);
     crate::lessons::draw_marker(world, d);
     debug(world, view, d);
@@ -114,9 +116,14 @@ pub fn world(world: &World, d: &mut DrawList) {
 /// The map, the glints on its water (D51), the drop zone, the shadows, and what
 /// lies flat on the ground under every figure.
 fn ground(world: &World, view: Rect, d: &mut DrawList) {
-    d.tiles(&world.map).tag("map", 0);
-    water::draw(world, &world.map, view, d);
-    crate::lawn::draw(world, view, d);
+    // The ground in its season's colors (D96), and fall's puddles on it.
+    let season = crate::seasons::now(world);
+    crate::seasons::graded(d, crate::seasons::ground_grade(season), crate::seasons::GROUND_LAYER_TAG, |d| {
+        d.tiles(&world.map).tag("map", 0);
+        water::draw(world, &world.map, view, d);
+        crate::lawn::draw(world, view, d);
+    });
+    crate::seasons::draw_puddles(world, &world.map, view, d);
     warehouse::draw_zone(world, d);
     crate::workshop::draw_zone(world, d);
     crate::shed::draw_zone(world, d);
@@ -299,7 +306,7 @@ fn figures(world: &World, things: &[(i32, Thing)], d: &mut DrawList) {
             Thing::Sapling(index) => planting::draw(&world.planted[index], world, d),
             Thing::Tree(index) => {
                 let tree = &world.trees[index];
-                trees::draw(tree, &world.map, wind::leans(world, &world.map, tree), d)
+                trees::draw(tree, &world.map, wind::leans(world, &world.map, tree), crate::seasons::now(world), d)
             }
             Thing::Cow => cow::draw(world, d),
             Thing::Truck => truck::draw(world, d),
@@ -332,7 +339,7 @@ fn figures(world: &World, things: &[(i32, Thing)], d: &mut DrawList) {
             Thing::Player => {
                 player::draw_tool(&world.player, true, d);
                 haul::draw_load(world, true, d);
-                player::draw(&world.player, &world.tuning.player, d);
+                crate::seasons::dressed(world, d, |d| player::draw(&world.player, &world.tuning.player, d));
                 player::draw_tool(&world.player, false, d);
                 haul::draw_load(world, false, d);
             }

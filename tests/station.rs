@@ -206,7 +206,7 @@ fn a_northbound_train_stops_for_the_cars_logs_and_brings_them_home() {
     world.check_invariants().unwrap();
     let loaded: Vec<u32> = world.station.as_ref().unwrap().car.iter().map(|piece| piece.id).collect();
     assert_eq!(loaded.len(), 4);
-    assert_eq!(bar(&world), "car 4/6  train 0:01");
+    assert_eq!(bar(&world), "car 4/6  train 0:01  coal 10");
     let events = until(&mut world, 900, |event| matches!(event, Event::TrainCalled { .. }));
     assert!(!events.iter().any(|event| matches!(event, Event::TrainHeld { .. })));
     // It stands with its last car beside the station's, and whistles.

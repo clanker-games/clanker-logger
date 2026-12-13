@@ -11,6 +11,11 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- The year now has seasons, a week each, and a new game starts in winter. In winter the ground is too hard to plant and nothing grows, but the cow's sled slides on the snow, so hauling a log with the cow is no slower than walking.
+- Fall brings light rain, puddles and muddy ground: on foot you walk about a third slower on grass and dirt, while the roads stay quick.
+- In summer, mown grass grows back in 4 mornings instead of 7.
+- The logger dresses for the season: a toque and wool coat in winter, green flannel in spring, a yellow rain slicker in fall.
+- The train now runs on charcoal. The station has a coal bin: tip charcoal in with Z, or unload it from the truck. Each bag runs 10 trains, a new station comes with one bag, and with the bin empty no train stops for your logs.
 - Giant oaks stand in the hills now. Only the chainsaw can fell one.
 - The garage sells a jinker for $7,500 once you own the tractor. Swap it onto the tractor's rear at the barn, back up to a felled giant's butt and hold Shift to winch the whole log on, then haul it home and roll it off on foot with X beside its middle.
 - Once you own the jinker, the warehouse sells a saw shed for $6,000 and 12 pieces of 4 m pine; it stands east of the barn the next morning.
@@ -36,6 +41,8 @@ v0.3, dated today, and commits nothing. -->
 ## Controls
 
 ## Interface
+
+- The menu's title shows the season and its day, such as "Winter 3", and the map screen shows how many days the season has left.
 
 ## Fixes
 

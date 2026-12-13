@@ -290,7 +290,8 @@ pub fn draw(world: &World, d: &mut DrawList) {
     d.rect(PANEL, BAND_COLOR).tag(HUD_TAG, OVERVIEW_ID);
     d.rect_outline(PANEL, TEXT_COLOR).tag(HUD_TAG, OVERVIEW_ID);
     d.text(vec2(12.0, 8.0), "Map", TEXT_COLOR).tag(HUD_TAG, OVERVIEW_ID);
-    let day = format!("Day {}", world.clock.day);
+    // The season and the days left in it (D96).
+    let day = crate::seasons::left_label(world);
     let right = PANEL.right() - 8.0 - 8.0 * day.len() as f32;
     d.text(vec2(right, 8.0), &day, DIM_COLOR).tag(HUD_TAG, OVERVIEW_ID);
 

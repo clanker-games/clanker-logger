@@ -156,8 +156,10 @@ fn an_empty_sled_costs_no_speed_and_a_loaded_one_halves_it() {
     held(&mut world, RIGHT, 60);
     assert_eq!(feet(&world).0 - from.0, 60);
     assert!(!cow::hauling(&world));
-    // The same walk with the 11 m trunk on the sled.
+    // The same walk with the 11 m trunk on the sled, in summer: winter's
+    // snow lets it slide (D96).
     let mut world = world_at("hauling");
+    logger::scenarios::in_season(&mut world, logger::seasons::Season::Summer);
     assert!(cow::hauling(&world) && logger::haul::heavy(&world));
     let from = feet(&world);
     held(&mut world, RIGHT, 60);
@@ -187,8 +189,10 @@ fn held_at_a_log_too_heavy_to_lift_a_puts_it_on_the_sled() {
 
 #[test]
 fn a_full_sled_and_a_cow_not_led_take_nothing() {
-    // Two pieces over the limit, 5 m and 6 m: the first goes on the sled.
+    // Two pieces over the limit, 5 m and 6 m: the first goes on the sled. In
+    // summer, at the loaded pace (D96).
     let mut world = world_at("leading");
+    logger::scenarios::in_season(&mut world, logger::seasons::Season::Summer);
     bucking::buck(&mut world, 0, 10);
     let (butt, tip) = (world.trunks[0].id, world.trunks[1].id);
     assert_eq!(held(&mut world, A, 18), [Event::Loaded { trunk: butt, kg: 100 }]);

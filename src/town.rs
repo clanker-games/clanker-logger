@@ -839,8 +839,13 @@ pub fn draw(world: &World, d: &mut DrawList) {
     let view = camera::view(world.camera);
     let props = props(map);
     let changes = changes(world);
-    d.tiles(map).tag("map", MAP_ID);
-    water::draw(world, map, view, d);
+    // The ground in its season's colors (D96), and fall's puddles on it.
+    let season = crate::seasons::now(world);
+    crate::seasons::graded(d, crate::seasons::ground_grade(season), crate::seasons::GROUND_LAYER_TAG, |d| {
+        d.tiles(map).tag("map", MAP_ID);
+        water::draw(world, map, view, d);
+    });
+    crate::seasons::draw_puddles(world, map, view, d);
     crate::projects::draw_ground(world, d);
     for (index, store) in Store::TOWN.into_iter().enumerate() {
         d.sprite(store.sprite(), base(map, store) + SHOP_SHADOW)
@@ -941,13 +946,13 @@ pub fn draw(world: &World, d: &mut DrawList) {
             Thing::Folk(index) => folk::draw(world, index, d),
             Thing::Pine(index) => {
                 let pine = &world.town.pines[index];
-                trees::draw(pine, map, wind::leans(world, map, pine), d)
+                trees::draw(pine, map, wind::leans(world, map, pine), crate::seasons::now(world), d)
             }
             Thing::Truck => errand::draw(world, d),
             Thing::TruckTrailer => errand::draw_trailer(world, d),
             Thing::Player => {
                 haul::draw_load(world, true, d);
-                player::draw(&world.player, &world.tuning.player, d);
+                crate::seasons::dressed(world, d, |d| player::draw(&world.player, &world.tuning.player, d));
                 haul::draw_load(world, false, d);
             }
         }
