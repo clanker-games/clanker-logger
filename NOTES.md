@@ -11,6 +11,16 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+## Controls
+
+## Interface
+
+## Fixes
+
+# v0.13 · 2026-12-13
+
+## Gameplay
+
 - The year now has seasons, a week each, and a new game starts in winter. In winter the ground is too hard to plant and nothing grows, but the cow's sled slides on the snow, so hauling a log with the cow is no slower than walking.
 - Fall brings light rain, puddles and muddy ground: on foot you walk about a third slower on grass and dirt, while the roads stay quick.
 - In summer, mown grass grows back in 4 mornings instead of 7.
@@ -40,12 +50,9 @@ v0.3, dated today, and commits nothing. -->
 - The general store pays a fifth more for the workshop's goods, but buys only 5 of each kind a week; its menu says how many more it wants, and when it buys again. Charcoal and oak beams sell as before.
 - The general store has moved up the street to beside the square, past the farm, the hardware store and the garage.
 
-## Controls
-
 ## Interface
 
 - The menu's title shows the season and its day, such as "Winter 3", and the map screen shows how many days the season has left.
-
 - The game can be downloaded for Macs with Apple silicon. The first time you open it, macOS refuses it: choose "Open Anyway" in System Settings, Privacy & Security. A game the launcher installs opens with no question.
 
 ## Fixes
