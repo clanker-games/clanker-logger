@@ -249,3 +249,100 @@ fn the_key_keeps_inside_the_panel_with_everything_owned() {
     rows.dedup();
     assert_eq!(rows.len(), 2);
 }
+
+const A: Input = Input { a: true, ..Input::NONE };
+const UP: Input = Input { up: true, ..Input::NONE };
+const DOWN: Input = Input { down: true, ..Input::NONE };
+
+/// The list under the town's box as it is drawn, its lines.
+fn listed(world: &World) -> Vec<String> {
+    overview::listed(world).into_iter().map(|(text, _)| text).collect()
+}
+
+#[test]
+fn the_towns_project_taken_is_listed_first_with_what_it_still_wants() {
+    // The stage taken (D99), a 3 m pine carried in its zone.
+    let mut world = world_at("stage");
+    world.quests.taken.push(Quest::Window);
+    tap(&mut world, START);
+    let lines = listed(&world);
+    assert_eq!(lines[..5], ["Asks", "Stage       0/16", " 8 pine 3m", " 6 pine 2m", " 2 Benches"]);
+    assert!(lines[5].starts_with("June") && lines.len() == 7, "{lines:?}");
+    assert_eq!(line(&world), "Enter/X close", "all of it fits: nothing to scroll");
+    assert!(lines.iter().all(|line| line.len() <= overview::ASKS_COLUMNS));
+    // A part brought, the count and its line say so.
+    tap(&mut world, START);
+    tap(&mut world, A);
+    tap(&mut world, START);
+    assert_eq!(listed(&world)[1..3], ["Stage       1/16", " 7 pine 3m"]);
+    // A kind of part all in leaves the list.
+    world.projects.goods = vec![(logger::Good::Bench, 2)];
+    assert_eq!(listed(&world)[1..4], ["Stage       3/16", " 7 pine 3m", " 6 pine 2m"]);
+    assert!(listed(&world).iter().all(|line| !line.contains("Bench")));
+}
+
+#[test]
+fn the_churchs_bell_is_listed_with_its_parts_in_red_while_the_money_is_short() {
+    let mut world = world_at("square");
+    world.projects.taken = Some(logger::projects::Project::Church);
+    world.money = 400;
+    let church = &overview::entries(&world)[0];
+    let texts: Vec<&str> = church.iter().map(|(text, _)| text.as_str()).collect();
+    assert_eq!(texts, ["Church      0/38", " 24 pine 4m", " 8 maple 3m", " 4 Benches", " 2 maple 6m+", " $1000 bell"]);
+    assert_eq!(church[5].1, logger::menu::SHORT_COLOR);
+    world.money = 1000;
+    assert_eq!(overview::entries(&world)[0][5].1, hud::TEXT_COLOR);
+}
+
+#[test]
+fn a_list_longer_than_its_room_scrolls_an_entry_at_a_time() {
+    // The stage and three asks: ten lines, more than fit over the key.
+    let mut world = world_at("stage");
+    world.quests.taken.extend([Quest::Kneeler, Quest::Window, Quest::PondStool]);
+    tap(&mut world, START);
+    let room = overview::room(&world);
+    let all = overview::asks(&world);
+    assert_eq!(all.len(), 11);
+    assert!(room < all.len() - 1, "room for {room} lines");
+    assert_eq!(overview::last_scroll(&world), 1);
+    // From the top: the stage and as many asks as fit whole, and more below.
+    let top = listed(&world);
+    assert_eq!(top[0], "Asks           v");
+    assert_eq!(top[1], "Stage       0/16");
+    assert!(top.len() - 1 <= room && top.len() % 2 == 1, "{top:?}");
+    assert!(line(&world).starts_with("^v more asks") && line(&world).ends_with("Enter/X close"), "{}", line(&world));
+    // Every line drawn is over the key and inside the panel.
+    let key_top = overview::key_at(&world)[0].1;
+    let over_the_key = |world: &World| {
+        let drawn: Vec<(Vec2, String, u32)> = texts(world).into_iter().filter(|(_, _, id)| *id == overview::ASKS_ID).collect();
+        assert_eq!(drawn.len(), listed(world).len());
+        for (pos, text, _) in &drawn {
+            assert!(pos.y + 8.0 < key_top, "`{text}` at {} is over the key at {key_top}", pos.y);
+            assert!(pos.x + 8.0 * text.len() as f32 <= MAP_AT.x - 1.0, "`{text}` is west of the map");
+        }
+    };
+    over_the_key(&world);
+    // Down: the asks, the stage gone above; down again goes no further.
+    tap(&mut world, DOWN);
+    let below = listed(&world);
+    assert_eq!(below[0], "Asks          ^ ");
+    assert!(below[1].starts_with("Mabel"), "{below:?}");
+    assert_eq!(below.len(), 7, "the three asks");
+    over_the_key(&world);
+    tap(&mut world, DOWN);
+    assert_eq!(listed(&world), below);
+    // Between them every line of the list is shown.
+    for (text, _) in &all[1..] {
+        assert!(top.contains(text) || below.contains(text), "`{text}` is never shown");
+    }
+    // Up again, and held it moves once.
+    hold(&mut world, UP, 30);
+    assert_eq!(listed(&world), top);
+    // The world stands still under it, and it opens from the top again.
+    hold(&mut world, Input::NONE, 1);
+    tap(&mut world, DOWN);
+    tap(&mut world, START);
+    tap(&mut world, START);
+    assert_eq!(listed(&world), top);
+    world.check_invariants().unwrap();
+}

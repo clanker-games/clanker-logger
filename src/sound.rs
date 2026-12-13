@@ -161,7 +161,7 @@ pub fn of(event: &Event) -> Option<&'static str> {
         Event::TrainHeld { .. } | Event::TrainCalled { .. } => "whistle",
         Event::Slept { .. } => "sleep",
         Event::Talked { .. } => "talk",
-        Event::ReadBoard | Event::QuestTaken { .. } => "paper",
+        Event::ReadBoard | Event::ReadSign { .. } | Event::QuestTaken { .. } => "paper",
         Event::Reminded { .. } | Event::Given { .. } => "talk",
         Event::QuestDone { .. } => "bought",
         Event::QuestRefused { .. } => "refused",

@@ -15,6 +15,9 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
+- The map screen now lists the town project you have taken, above the asks: how many parts are brought, and each part it still wants. When the list is longer than its room, Up and Down scroll it.
+- Every building lot in town has a sign to read: stand before the lot and press Z. It says what the lot is kept for, who wants it once it is posted on the notice board, and what is still to bring once you have taken it.
+
 ## Fixes
 
 # v0.13 · 2026-12-13

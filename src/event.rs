@@ -302,6 +302,8 @@ pub enum Event {
     /// The logger read the notice board on the town square (D54), which opens
     /// its menu of asks (D55).
     ReadBoard,
+    /// The logger read the sign on the lot of `project` in town (D99).
+    ReadSign { project: crate::projects::Project },
     /// The logger took `quest` from the board (D55).
     QuestTaken { quest: quests::Quest },
     /// `quest` stays on the board: as many asks are taken as can be.

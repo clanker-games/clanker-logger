@@ -4,7 +4,9 @@
 //! parts at once: logs of a length, and goods of the workshop. One is taken at
 //! a time, beside up to three asks of the townsfolk.
 //!
-//! Each has a lot in town, fenced with a sign from the start. Once it is
+//! Each has a lot in town, fenced with a sign from the start, read with `a`
+//! in the zone before it until it stands (D99): what the lot is kept for, who
+//! wants it once posted, what is still to bring once taken. Once it is
 //! taken, a zone before the lot takes its parts as the cabin's does (D79):
 //! carried in on foot, `a` in the zone with them in the arms, or off the bed of
 //! the truck parked at the lot's stop (`errand`), but only what it still
@@ -480,6 +482,67 @@ fn may_take(world: &World) -> u32 {
 /// How many parts the project taken still wants, in all.
 pub fn left(world: &World) -> u32 {
     still(world).iter().map(|&(_, count)| count).sum()
+}
+
+/// What the project taken still wants, a line each: "5 Pine 3m", "2
+/// Benches", and with a fee, the money that goes with the last part,
+/// "$1000 bell" (D99). Empty with none taken.
+pub fn parts_left(world: &World) -> Vec<String> {
+    let Some(project) = world.projects.taken else { return Vec::new() };
+    let mut parts: Vec<String> = (still(world).into_iter())
+        .filter(|&(_, count)| count > 0)
+        .map(|(want, count)| format!("{count} {}", crate::quests::want_name(want, count)))
+        .collect();
+    let fee = project.fee(&world.tuning.projects);
+    if fee > 0 && !parts.is_empty() {
+        parts.push(format!("${fee} bell"));
+    }
+    parts
+}
+
+/// The lot whose sign the logger can read, in town (D99): the one in whose
+/// zone the middle of their feet is, until it stands.
+pub fn lot_at(world: &World) -> Option<Project> {
+    if !town::here(world) {
+        return None;
+    }
+    let feet = world.player.body.rect().center();
+    let map = &world.town.map;
+    (Project::ALL.into_iter()).find(|&project| !built(world, project) && zone(map, project).contains(feet))
+}
+
+/// What the sign on `project`'s lot says (D99), in the talk box's lines: what
+/// the lot is kept for; once it is posted, who wants it and where to take it
+/// up; once taken, what is still to bring, no part broken over two lines; and
+/// framed, that it stands by morning.
+pub fn sign(world: &World, project: Project) -> Vec<String> {
+    let columns = crate::folk::BOX_COLUMNS;
+    let what = project.short();
+    if world.projects.framed == Some(project) {
+        return crate::folk::wrap("Every part is here. It stands by morning.", columns);
+    }
+    if taken(world, project) {
+        let parts = parts_left(world);
+        let mut lines = vec!["To bring:".to_string()];
+        for (index, part) in parts.iter().enumerate() {
+            let end = if index + 1 == parts.len() { "." } else { "," };
+            let part = format!("{}{end}", part.to_lowercase());
+            match lines.last_mut() {
+                Some(line) if line.len() + 1 + part.len() <= columns => {
+                    line.push(' ');
+                    line.push_str(&part);
+                }
+                _ => lines.push(part),
+            }
+        }
+        return lines;
+    }
+    let text = if posted(world, project) {
+        format!("{} wants a {what} here. Take it up at the notice board.", project.speaker().name())
+    } else {
+        format!("Town lot, kept for a {what}. Watch the notice board.")
+    };
+    crate::folk::wrap(&text, columns)
 }
 
 /// How many parts `project` wants, in all: the church's beams or maple the

@@ -7,7 +7,10 @@
 //! the places of the wider map (the fork, the landings, the ford, the bridge,
 //! the station's and the cabin's sites); the cow, the truck and the tractor
 //! once bought; each giant oak still standing, and each acorn growing into
-//! one, paler (D87); and under the town's box, the asks taken.
+//! one, paler (D87); and under the town's box, the asks taken, the town's
+//! project taken first with each part it still wants (D99). Three asks fill
+//! the room over the key, so with more than fits `up` and `down` move the
+//! list an entry at a time, and its heading marks which way there is more.
 //!
 //! It is opened only on foot or at the wheel, with no menu open, and not while
 //! asleep or on the trip to town. A screen to read, it makes no sound.
@@ -40,6 +43,9 @@ const BLINK: u32 = 20;
 pub struct Overview {
     /// Steps since it opened, for the logger's blink.
     pub steps: u32,
+    /// The first entry of the asks' list in view (D99).
+    #[serde(default)]
+    pub scroll: u32,
 }
 
 /// A mark on the map, by what it marks, each tagged `MARK_ID` plus its own.
@@ -95,12 +101,23 @@ pub fn can_open(world: &World) -> bool {
 }
 
 /// One step of the map screen: a fresh `start` opens it where it can open, and
-/// while it is open a fresh `start` or `b` closes it. Returns whether the step
-/// is the screen's, when the rest of the world stands still.
+/// while it is open a fresh `start` or `b` closes it, and a fresh `up` or
+/// `down` moves the asks' list an entry where there is more of it (D99).
+/// Returns whether the step is the screen's, when the rest of the world stands
+/// still.
 pub fn step(world: &mut World, input: &Input) -> bool {
     let pressed = input.newly_pressed(&world.prev_input);
-    if let Some(open) = &mut world.overview {
+    if world.overview.is_some() {
+        let last = last_scroll(world);
+        let Some(open) = &mut world.overview else { return true };
         open.steps = open.steps.saturating_add(1);
+        open.scroll = open.scroll.min(last);
+        if pressed.down {
+            open.scroll = (open.scroll + 1).min(last);
+        }
+        if pressed.up {
+            open.scroll = open.scroll.saturating_sub(1);
+        }
         if pressed.start || pressed.b {
             world.overview = None;
         }
@@ -109,7 +126,7 @@ pub fn step(world: &mut World, input: &Input) -> bool {
     if !pressed.start || !can_open(world) {
         return false;
     }
-    world.overview = Some(Overview { steps: 0 });
+    world.overview = Some(Overview { steps: 0, scroll: 0 });
     world.player.walk = 0;
     true
 }
@@ -385,9 +402,9 @@ pub fn draw(world: &World, d: &mut DrawList) {
     let color = if lit { KEY_COLOR } else { TEXT_COLOR };
     dot(d, you(world), 3.0, color, Mark::You);
 
-    // The asks taken, under the town's box.
+    // The asks taken, under the town's box, as many as fit over the key.
     let mut y = town_box.bottom() + ASKS_GAP;
-    for (index, (text, color)) in asks(world).into_iter().enumerate() {
+    for (index, (text, color)) in listed(world).into_iter().enumerate() {
         d.text(vec2(ASKS_LEFT, y), &text, color).tag(HUD_TAG, ASKS_ID);
         y += if index == 0 { ASKS_HEAD } else { ASKS_ROW };
     }
@@ -421,26 +438,112 @@ const ASKS_ROW: f32 = 9.0;
 /// The glyphs across the room west of the map that the asks have.
 pub const ASKS_COLUMNS: usize = 16;
 
-/// The asks taken, as the map lists them under the town's box: "Asks", then
-/// for each who asked, with how much is handed over or "ready" in the arms,
-/// and under it, a glyph in, what they want. Empty with none taken.
-pub fn asks(world: &World) -> Vec<(String, Color)> {
-    let taken = &world.quests.taken;
-    if taken.is_empty() {
-        return Vec::new();
+/// A name and a status at the two ends of a line of the list.
+fn ends(name: &str, status: &str) -> String {
+    let pad = ASKS_COLUMNS.saturating_sub(name.len() + status.len()).max(1);
+    format!("{name}{}{status}", " ".repeat(pad))
+}
+
+/// The entries of the list under the town's box, each its lines. The town's
+/// project taken first (D99): its name with how many parts are brought, and
+/// under it, a glyph in, each part it still wants, the church's bell among
+/// them, in red while the money is short of it. Then each ask taken: who
+/// asked, with how much is handed over or "ready" in the arms, and under it
+/// what they want.
+pub fn entries(world: &World) -> Vec<Vec<(String, Color)>> {
+    let mut entries = Vec::new();
+    if let Some(project) = world.projects.taken {
+        let total = crate::projects::total(project);
+        let brought = total - crate::projects::left(world).min(total);
+        let mut lines = vec![(ends(project.name(), &format!("{brought}/{total}")), DIM_COLOR)];
+        for part in crate::projects::parts_left(world) {
+            let short = part.starts_with('$') && crate::projects::fee_short(world).is_some();
+            let color = if short { crate::menu::SHORT_COLOR } else { TEXT_COLOR };
+            lines.push((format!(" {part}"), color));
+        }
+        entries.push(lines);
     }
-    let mut lines = vec![("Asks".to_string(), TEXT_COLOR)];
-    for &quest in taken {
-        let who = quest.giver().name();
+    for &quest in &world.quests.taken {
         let (status, color) = if crate::quests::ready(world, quest) {
             ("ready".to_string(), KEY_COLOR)
         } else {
             (format!("{}/{}", crate::quests::given(world, quest), quest.wants().1), DIM_COLOR)
         };
-        let pad = ASKS_COLUMNS.saturating_sub(who.len() + status.len()).max(1);
-        lines.push((format!("{who}{}{status}", " ".repeat(pad)), color));
-        lines.push((format!(" {}", crate::quests::wanted(quest)), TEXT_COLOR));
+        entries.push(vec![
+            (ends(quest.giver().name(), &status), color),
+            (format!(" {}", crate::quests::wanted(quest)), TEXT_COLOR),
+        ]);
     }
+    entries
+}
+
+/// The whole list as lines: "Asks", then every entry's. Empty with nothing
+/// taken.
+pub fn asks(world: &World) -> Vec<(String, Color)> {
+    let entries = entries(world);
+    if entries.is_empty() {
+        return Vec::new();
+    }
+    let mut lines = vec![("Asks".to_string(), TEXT_COLOR)];
+    lines.extend(entries.into_iter().flatten());
+    lines
+}
+
+/// How many lines under the heading fit between the town's box and the key.
+pub fn room(world: &World) -> usize {
+    let town = &world.town.map;
+    let top = town_at(world).y + size(town).y + ASKS_GAP + ASKS_HEAD;
+    let key = key_at(world).first().map_or(KEY_Y, |entry| entry.1);
+    let mut rows = 0;
+    while top + ASKS_ROW * rows as f32 + 8.0 < key {
+        rows += 1;
+    }
+    rows
+}
+
+/// How many of `entries` fit whole in `room` lines from `first`, one at least.
+fn fitting(entries: &[Vec<(String, Color)>], first: usize, room: usize) -> usize {
+    let mut lines = 0;
+    let mut count = 0;
+    for entry in entries.iter().skip(first) {
+        lines += entry.len();
+        if lines > room && count > 0 {
+            break;
+        }
+        count += 1;
+    }
+    count
+}
+
+/// The furthest the list scrolls: the first entry from which the rest fits.
+pub fn last_scroll(world: &World) -> u32 {
+    let (entries, room) = (entries(world), room(world));
+    let last = (0..entries.len()).find(|&first| first + fitting(&entries, first, room) >= entries.len());
+    last.unwrap_or(0) as u32
+}
+
+/// Whether the list has entries out of view above and below.
+pub fn more(world: &World) -> (bool, bool) {
+    let scroll = world.overview.map_or(0, |open| open.scroll).min(last_scroll(world));
+    (scroll > 0, scroll < last_scroll(world))
+}
+
+/// The list as it is drawn: the heading, with `^` and `v` at its end where
+/// there is more above and below, then the entries in view from the one
+/// scrolled to, each whole.
+pub fn listed(world: &World) -> Vec<(String, Color)> {
+    let entries = entries(world);
+    if entries.is_empty() {
+        return Vec::new();
+    }
+    let first = world.overview.map_or(0, |open| open.scroll).min(last_scroll(world)) as usize;
+    let count = fitting(&entries, first, room(world));
+    let heading = match more(world) {
+        (false, false) => "Asks".to_string(),
+        (above, below) => ends("Asks", &format!("{}{}", if above { "^" } else { " " }, if below { "v" } else { " " })),
+    };
+    let mut lines = vec![(heading, TEXT_COLOR)];
+    lines.extend(entries.into_iter().skip(first).take(count).flatten());
     lines
 }
 

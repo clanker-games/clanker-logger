@@ -74,7 +74,14 @@ pub fn hints(world: &World) -> Vec<Hint> {
         return Vec::new();
     }
     if crate::overview::open(world) {
-        return vec![key("{start}/{b}", "close")];
+        // The asks' list moves where it holds more than fits (D99).
+        let more = crate::overview::more(world);
+        let mut hints = Vec::new();
+        if more.0 || more.1 {
+            hints.push(key("^v", "more asks"));
+        }
+        hints.push(key("{start}/{b}", "close"));
+        return hints;
     }
     let mut hints = keys(world);
     if world.menu.is_none() && world.rail.held_back {
@@ -183,6 +190,7 @@ fn keys(world: &World) -> Vec<Hint> {
                     hints.push(key(buttons::A, if give { "give" } else { "talk" }));
                 }
                 Some(crate::folk::Listener::Board) => hints.push(key(buttons::A, "read")),
+                Some(crate::folk::Listener::Lot(_)) => hints.push(key(buttons::A, "read sign")),
                 None if crate::projects::in_zone(world) && haul::hands_full(world) => hints.push(site_hint(world)),
                 None if crate::errand::at_hand(world) && haul::hands_full(world) => {
                     hints.push(if truck::full(world) { note("truck full") } else { key(buttons::A, "load truck") });
