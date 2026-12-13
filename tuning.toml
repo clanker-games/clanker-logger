@@ -245,6 +245,7 @@ bird = { day = 90, night = 0, walk = 6.0, run = 80.0, shy = 24.0, roam = 16.0, r
 hints = true            # the bar along the bottom naming what the keys do now (D25)
 tips = true             # a line above it, once, when a mechanic first matters, and what is new on sale (D89)
 tip_seconds = 5.0       # seconds each tip shows
+lessons = true          # the first day's lesson in the tips' band, a step at a time with an arrow (D95)
 
 [town]
 fade = 0.5              # seconds the trip to town or home fades out, and then in (D46)

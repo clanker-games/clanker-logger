@@ -1235,3 +1235,15 @@ Turned down: drawing the headlights before the lamps, which cuts the lamps' pool
 
 This takes back D25's "Turned down: the buttons' own names, A and B", for a player on a pad, and D84's "The hint bar still names the keyboard's keys".
 
+## D95. The first day's lesson, on the engine's lessons
+
+**Decided** (2026-12-12) by the designer, "Work on all those" and "Yes, start them", of the agent's list that had lessons kept per save slot as the next piece of the tutorial system after D94. Built on the branch `lessons`, with the engine on its branch `lessons` (its A150); main of both is as it was until the designer merges.
+
+- **What.** A new game, on its first day with nothing felled, carried, stocked, earned or bought, starts the first day's lesson: one thing at a time in the tips' band, with an arrow over where to go. "Z at a pine to chop it down" (the nearest pine, giants left out), "Z at the trunk to cut it in two", "hold Z at a piece to lift it" (the nearest piece), "Carry it to the warehouse door" and "Z at the door, then fill an order" (the door, while the menu is shut). The buttons follow the device as the bar's do (D94).
+- **Done when the world shows it.** Each step is done by what lies in the world, a stump or a trunk, a cut, a piece carried, stock, money, so a player who knows the way is never held back, and one who does a step early skips the ones before. The lesson ends at the first money and never shows again in that slot.
+- **Kept in a save.** The progress is `World::lessons`, kept in `Kept::lessons`, so each save slot keeps its own; a save from before has none begun, and since it is past its first day, none starts.
+- **Where it shows.** In the tips' band, `tips::TIP_BAR`, tagged `lesson`: a tip that shows takes the band first and the lesson comes back after it. Nothing shows under the map screen, in a talk, asleep, on the trip or in town. The arrow is the hint bar's yellow on its ink, tagged `lesson`, at the view's edge, pointing out, when the place is off screen. The hint bar still says what the buttons do where the logger stands.
+- **Off.** `[hud] lessons = false`, or the hints off, and nothing starts or shows.
+- **Checked.** `tests/lessons.rs`: a new game on its first step with the arrow drawn, each step done by the world, a step done early, the progress through a save and a load, a game past its first day, and the switch off; each step's line fits the band, checked in `check_invariants`; the game's other tests. Not played in a window.
+
+Turned down: steps that wait for a press, which hold back a player who knows the way; a box that stops the game to explain; and lessons for the later tools, which wait until the first day's has been played.
