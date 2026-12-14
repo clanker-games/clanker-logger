@@ -11,6 +11,16 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+## Controls
+
+## Interface
+
+## Fixes
+
+# v0.15 · 2026-12-14
+
+## Gameplay
+
 - A new game starts on the last day of winter: sleep once and it is spring.
 - The west road to town is open from the start, with no pines standing in it.
 - The chainsaw costs $1,500 and the truck $1,200.
