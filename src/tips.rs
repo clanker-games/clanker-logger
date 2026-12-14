@@ -72,9 +72,9 @@ impl Tip {
     pub fn line(self) -> Vec<Hint> {
         match self {
             Tip::Giants => vec![note("Giant oaks in the hills:"), key(buttons::START, "map")],
-            Tip::Jinker => vec![key("Shift", "at the barn puts the jinker on")],
-            Tip::Winch => vec![key("hold Shift", "at a giant's butt to winch")],
-            Tip::Bay => vec![key("Shift", "by the shed's cradle lays it in")],
+            Tip::Jinker => vec![key(buttons::SHIFT, "at the barn puts the jinker on")],
+            Tip::Winch => vec![key("hold {shift}", "at a giant's butt to winch")],
+            Tip::Bay => vec![key(buttons::SHIFT, "by the shed's cradle lays it in")],
             Tip::Saw => vec![key(buttons::A, "at the shed's door to saw it")],
             Tip::Coal => vec![note("No coal, no train: charcoal in the bin")],
             Tip::Rod => vec![key(buttons::A, "facing water casts the rod")],

@@ -618,7 +618,7 @@ fn planter_hints(world: &World, hints: &mut Vec<Hint>) {
     } else if crate::seasons::frozen(world) {
         hints.push(note("ground too hard to plant"));
     } else if crate::planter::can_row(world) {
-        hints.insert(0, key("Shift", &format!("row {}", world.saplings)));
+        hints.insert(0, key(buttons::SHIFT, &format!("row {}", world.saplings)));
         // The row first; what follows it goes while the bar would overflow.
         while hints.len() > 1 && line(hints).len() >= COLUMNS {
             hints.pop();

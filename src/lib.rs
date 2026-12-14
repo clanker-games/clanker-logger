@@ -869,6 +869,11 @@ impl Game for World {
     /// attachment, as `a` its front's (D64).
     const KEYS: bool = true;
 
+    /// A phone's controller has a Shift button above A (the engine's A156),
+    /// since the tractor's rear and the planter's row need Shift and B is the
+    /// way off the seat. `TOUCH` stays untried until it is played on a phone.
+    const TOUCH_SHIFT: bool = true;
+
     /// Three save slots and the engine's title screen (its A147, D92).
     const SLOTS: u32 = 3;
 

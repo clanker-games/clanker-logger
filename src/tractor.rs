@@ -181,7 +181,7 @@ impl End {
     pub fn key(self) -> &'static str {
         match self {
             End::Front => engine::buttons::A,
-            End::Rear => "Shift",
+            End::Rear => engine::buttons::SHIFT,
         }
     }
 
@@ -189,7 +189,7 @@ impl End {
     pub fn hold(self) -> &'static str {
         match self {
             End::Front => "hold {a}",
-            End::Rear => "hold Shift",
+            End::Rear => "hold {shift}",
         }
     }
 

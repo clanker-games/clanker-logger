@@ -266,7 +266,7 @@ impl Item {
                 "Plant them on grass. Each grows into a pine in {} mornings.",
                 tuning.planting.grow_mornings
             ),
-            Item::Planter => "The cow pulls it. Hold Shift to plant a row as you walk.".to_string(),
+            Item::Planter => "The cow pulls it. Hold {shift} to plant a row as you walk.".to_string(),
             Item::Acorn => format!(
                 "Plant it where a giant oak stood. A giant in {} mornings.",
                 tuning.planting.oak_grow_mornings
