@@ -11,14 +11,20 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- A new game starts on the last day of winter: sleep once and it is spring.
+- The west road to town is open from the start, with no pines standing in it.
 - The chainsaw costs $1,500 and the truck $1,200.
 
 ## Controls
 
+- In town you drive the truck yourself along the street and down the lane, with no menu: press the other way to turn round, X to get out. Beside a home or a shop, it's parked there.
+- At the parked truck, Z at the cab gets in and Z at the bed opens what's on it.
 - The binoculars look twice as near, and the arrows pan them smoothly any way, diagonals too.
 
 ## Interface
 
+- Walking up to a home in town, the bottom bar says whose it is.
+- Winter's snow has patches of dead grass, winterberries, juniper and seed heads poking through, so it is easier on the eyes.
 - A note says when the barn or the saw shed will stand, and the hint bar says so beside its site.
 - The townsfolk's shirts have a collar and a hem.
 - Facing a log, the hint bar says how long it is: "hold Z lift 3 m", "load sled 11 m" or "11 m too heavy to lift".

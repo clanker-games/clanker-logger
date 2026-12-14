@@ -422,6 +422,10 @@ impl Game for World {
             bytes: include_bytes!("../assets/seasons.sprites"),
         },
         AssetFile {
+            name: "winter.sprites",
+            bytes: include_bytes!("../assets/winter.sprites"),
+        },
+        AssetFile {
             name: "giants.sprites",
             bytes: include_bytes!("../assets/giants.sprites"),
         },
@@ -640,6 +644,9 @@ impl Game for World {
         world.town.folk = folk::settle(&world, world.clock.tick);
         world.town.day = world.clock.day;
         animals::populate(&mut world);
+        // The west road's end open (D103), after the animals are placed so
+        // they start where they always have.
+        town::clear_west_road(&mut world);
         world
     }
 
@@ -672,7 +679,7 @@ impl Game for World {
         } else if glassing {
             true
         } else if in_town && truck::driving(self) {
-            errand::step(self, events);
+            errand::step(self, input, events);
             true
         } else if in_town {
             town::press(self, input, events) || fishing::press(self, input, events)

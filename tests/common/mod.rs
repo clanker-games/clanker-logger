@@ -359,3 +359,48 @@ pub fn drive_route(world: &mut World, route: &[Cell], each: &mut dyn FnMut(&Worl
         }
     }
 }
+
+/// The truck in town, the logger at the wheel, driven by the arrows to `stop`
+/// (D104): along the street, down the lane to a stop on it, or up the lane
+/// first to one on the street, until its middle is within a pixel of the
+/// stop's spot, the logger still in it. Returns the events of the drive.
+pub fn drive_in_town(world: &mut World, stop: logger::errand::Stop) -> Vec<logger::Event> {
+    use logger::errand;
+    let (spot, turn) = (errand::stop_at(&world.town.map, stop), errand::lane_turn(&world.town.map));
+    let mut events = Vec::new();
+    for _ in 0..4000 {
+        let it = *errand::errand(world).expect("the truck in town");
+        assert!(logger::truck::driving(world), "at the wheel");
+        let toward = |from: i32, to: i32| if to > from { RIGHT } else { LEFT };
+        let input = if it.turn.is_some() {
+            Input::NONE
+        } else if stop.on_lane() {
+            if it.at.1 == turn.1 && (it.at.0 - turn.0).abs() > errand::LANE_REACH {
+                toward(it.at.0, turn.0)
+            } else if (it.at.1 - spot.1).abs() <= 1 {
+                return events;
+            } else if it.at.1 < spot.1 {
+                DOWN
+            } else {
+                UP
+            }
+        } else if it.at.1 != turn.1 {
+            UP
+        } else if (it.at.0 - spot.0).abs() <= 1 {
+            return events;
+        } else {
+            toward(it.at.0, spot.0)
+        };
+        events.extend(held(world, input, 1));
+    }
+    panic!("the truck never reached {stop:?}: {events:?}");
+}
+
+/// That, and `b` parks it there with the logger out; the events of both.
+pub fn park_in_town(world: &mut World, stop: logger::errand::Stop) -> Vec<logger::Event> {
+    let mut events = drive_in_town(world, stop);
+    let out = press(world, B);
+    assert!(out.contains(&logger::Event::Parked { stop }), "not parked at {stop:?}: {out:?}");
+    events.extend(out);
+    events
+}

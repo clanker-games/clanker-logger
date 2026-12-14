@@ -1,18 +1,19 @@
 //! The truck to town and what is carried (D59): the warehouse's stock taken
 //! out a piece or an armful at a time, onto the truck at the door; an armful
-//! never set down; the truck driven to town, where its Drive tab picks a stop
-//! and it drives itself there and parks with the logger out; its Bed tab
+//! never set down; the truck driven to town, and there along the street by
+//! the arrows (D104), turning round the other way, parked beside a stop with
+//! `b` and got into again at its cab; its Bed tab, opened at its bed,
 //! handing an ask's goods over at the asker's home, the general store buying
-//! off its bed, and Home taking it back; walking home without it refused, the
+//! off its bed, and the street's east end taking it back; walking home without it refused, the
 //! tractor kept at home, the parked truck in the way of the logger and the
 //! townsfolk, the truck waiting for them, its bed kept in a save, and the map
 //! marking it in town.
 
 mod common;
 
-use common::{A, B, DOWN, LEFT, RIGHT, draw_list, held, no_calls, press, priced, world_at};
+use common::{A, B, DOWN, LEFT, RIGHT, draw_list, drive_in_town, held, no_calls, press, priced, world_at};
 use engine::prelude::*;
-use logger::errand::{self, Dest, Stop};
+use logger::errand::{self, Part, Stop};
 use logger::hud::{hints, line};
 use logger::menu::{Offer, Tab};
 use logger::quests::Quest;
@@ -46,21 +47,12 @@ fn until(world: &mut World, limit: u32, done: impl Fn(&World, &[Event]) -> bool)
     panic!("not done in {limit} steps: {all:?}");
 }
 
-/// `a` on the Drive tab's row for `dest`.
-fn drive_to(world: &mut World, dest: Dest) -> Vec<Event> {
-    assert_eq!(tab(world), Some((Store::Truck, Tab::Drive)));
-    let row = Dest::all().iter().position(|&each| each == dest).unwrap();
-    while world.menu.unwrap().row < row as u32 {
-        press(world, DOWN);
-    }
-    no_calls(press(world, A))
-}
-
 /// The truck driven from `start` in town to `stop`, parked with the logger out.
 fn parked_at(start: &str, stop: Stop) -> World {
     let mut world = World::new(1, priced(start));
-    drive_to(&mut world, Dest::Stop(stop));
-    until(&mut world, 3000, |_, events| events.contains(&Event::Parked { stop }));
+    drive_in_town(&mut world, stop);
+    let events = no_calls(press(&mut world, B));
+    assert_eq!(events, [Event::Parked { stop }, Event::GotOut]);
     world
 }
 
@@ -151,7 +143,7 @@ fn with_the_truck_at_the_door_the_stock_goes_onto_its_bed() {
 }
 
 #[test]
-fn the_truck_drives_to_town_and_its_drive_tab_opens() {
+fn the_truck_drives_to_town_at_the_wheel() {
     let mut world = World::new(1, priced("truck_west"));
     assert_eq!(town::burden(&world), None);
     let mut steps = 0;
@@ -161,54 +153,108 @@ fn the_truck_drives_to_town_and_its_drive_tab_opens() {
         assert!(steps < 400, "no trip to town");
     }
     assert!(errand::in_town(&world));
-    assert_eq!(tab(&world), Some((Store::Truck, Tab::Drive)));
+    // No menu: the logger drives it (D104).
+    assert_eq!(world.menu, None);
     assert!(world.truck.as_ref().unwrap().driven);
-    let rows = logger::menu::rows(&world, logger::Tab::Drive);
-    let names: Vec<String> = rows.iter().map(|row| logger::menu::line(row).trim().to_string()).collect();
-    assert_eq!(names.len(), Dest::all().len());
-    // East to west along the street (D98): the general store is by the square.
-    assert!(names[0].ends_with("Garage"), "{names:?}");
-    assert!(names[3].ends_with("General store"), "{names:?}");
-    assert!(names.last().unwrap().ends_with("Home"), "{names:?}");
-    assert_eq!(bar(&world), "Z drive there ^v pick <> tab X get out");
-    // `b` gets out where it stands, the truck left at the street's end.
+    assert_eq!(bar(&world), "<> drive  X get out  > home");
+    // `b` gets out where it stands, the truck left at the street's end, at
+    // no stop.
     let events = no_calls(press(&mut world, B));
     assert_eq!(events, [Event::GotOut]);
     assert!(errand::parked(&world) && world.menu.is_none());
+    assert_eq!(errand::parked_at(&world), None);
     assert_eq!(town::burden(&world), Some(Burden::Truck));
 }
 
 #[test]
-fn picked_a_stop_the_truck_drives_itself_there_and_parks_with_the_logger_out() {
+fn the_arrows_drive_the_truck_along_the_street_and_park_it_at_a_stop() {
     let mut world = World::new(1, priced("town_truck"));
     let start = errand::errand(&world).unwrap().at;
-    let events = drive_to(&mut world, Dest::Stop(Stop::Home1));
-    assert!(events.is_empty(), "{events:?}");
-    assert_eq!(world.menu, None);
-    assert!(errand::moving(&world));
-    assert!(bar(&world).contains("to Mabel & Otto's"), "{}", bar(&world));
-    // It moves along the street, the logger in it, and nothing steers it.
-    held(&mut world, RIGHT, 30);
+    // Nothing held, it stands.
+    held(&mut world, Input::NONE, 30);
+    assert_eq!(errand::errand(&world).unwrap().at, start);
+    // Left drives it west along the street, the way it faces, 2 px a step.
+    held(&mut world, LEFT, 30);
     let at = errand::errand(&world).unwrap().at;
-    assert!(at.0 < start.0 && at.1 == start.1, "{at:?} from {start:?}");
-    let events = until(&mut world, 3000, |_, events| events.contains(&Event::Parked { stop: Stop::Home1 }));
-    let events = no_calls(events);
-    let parked = events.iter().position(|event| *event == Event::Parked { stop: Stop::Home1 }).unwrap();
-    assert_eq!(events[parked + 1], Event::GotOut);
-    assert_eq!(World::sound(&events[parked]), None);
-    let errand = *errand::errand(&world).unwrap();
-    assert_eq!(errand.at, errand::stop_at(&world.town.map, Stop::Home1));
-    assert_eq!(errand.stop, Some(Stop::Home1));
+    assert_eq!(at, (start.0 - 60, start.1));
+    // Up and down on the street, far from the lane, do nothing.
+    held(&mut world, DOWN, 10);
+    held(&mut world, logger_up(), 10);
+    assert_eq!(errand::errand(&world).unwrap().at, at);
+    // Beside a stop, the hint bar names it, by who lives there.
+    drive_in_town(&mut world, Stop::Home1);
+    assert_eq!(bar(&world), "Mabel & Otto's  <> drive  X get out");
+    let events = no_calls(press(&mut world, B));
+    assert_eq!(events, [Event::Parked { stop: Stop::Home1 }, Event::GotOut]);
+    assert_eq!(World::sound(&events[0]), None);
+    assert_eq!(errand::parked_at(&world), Some(Stop::Home1));
     assert!(!world.truck.as_ref().unwrap().driven);
-    // Out on the side of the house, north, facing it.
+    // Out beside the cab on the side of the house, north, facing it.
     let truck = errand::rect(&world).unwrap();
     assert_eq!(world.player.facing, Facing::Up);
     assert!(world.player.body.rect().bottom() <= truck.y);
+    let it = errand::errand(&world).unwrap();
+    assert!(errand::cab(it.at, it.facing).contains(vec2(world.player.body.rect().center().x, truck.center().y)));
     world.check_invariants().unwrap();
-    // Turned round, the truck is at hand.
+    // Turned round, the cab is at hand, and `a` gets back in.
     world.player.facing = Facing::Down;
-    assert!(errand::at_hand(&world));
-    assert_eq!(bar(&world), "Z truck");
+    assert_eq!(errand::part_at_hand(&world), Some(Part::Cab));
+    assert!(bar(&world).ends_with("Z drive"), "{}", bar(&world));
+    let events = no_calls(press(&mut world, A));
+    assert_eq!(events, [Event::Boarded]);
+    assert!(logger::truck::driving(&world) && world.menu.is_none());
+}
+
+fn logger_up() -> Input {
+    Input { up: true, ..Input::NONE }
+}
+
+#[test]
+fn pressed_the_other_way_the_truck_turns_round_where_it_stands() {
+    let mut world = World::new(1, priced("town_truck"));
+    held(&mut world, LEFT, 30);
+    let at = errand::errand(&world).unwrap().at;
+    let steps = world.tuning.truck.town_turn_steps;
+    // Right, the way it faces away from: it turns round on the spot.
+    held(&mut world, RIGHT, 1);
+    assert!(errand::turning(&world));
+    assert_eq!(bar(&world), "turning round");
+    let mut shown = Vec::new();
+    for _ in 0..steps {
+        shown.push(errand::shown(&world).unwrap());
+        held(&mut world, Input::NONE, 1);
+    }
+    // The side it faced, then the front, then the other side.
+    shown.dedup();
+    assert_eq!(shown, [Facing::Left, Facing::Down, Facing::Right]);
+    let it = *errand::errand(&world).unwrap();
+    assert_eq!((it.at, it.facing, it.turn), (at, Facing::Right, None));
+    // `b` waits for the turn, then right drives east.
+    held(&mut world, RIGHT, 10);
+    assert_eq!(errand::errand(&world).unwrap().at, (at.0 + 20, at.1));
+}
+
+#[test]
+fn down_at_the_lane_s_head_the_truck_turns_down_it_and_up_again() {
+    let mut world = World::new(1, priced("town_truck"));
+    let turn = errand::lane_turn(&world.town.map);
+    // West along the street until the lane is near.
+    while (errand::errand(&world).unwrap().at.0 - turn.0).abs() > errand::LANE_REACH {
+        held(&mut world, LEFT, 1);
+    }
+    assert!(bar(&world).contains("v lane"), "{}", bar(&world));
+    // Down rolls it to the lane's line, then down it.
+    held(&mut world, DOWN, 60);
+    let it = *errand::errand(&world).unwrap();
+    assert_eq!((it.at.0, it.facing), (turn.0, Facing::Down));
+    assert!(it.at.1 > turn.1);
+    assert!(bar(&world).ends_with("^v drive  X get out"), "{}", bar(&world));
+    // Left heads back up: a U-turn, then up the lane to the street, and
+    // left along it.
+    held(&mut world, LEFT, 200);
+    let it = *errand::errand(&world).unwrap();
+    assert_eq!((it.at.1, it.facing), (turn.1, Facing::Left));
+    assert!(it.at.0 < turn.0);
 }
 
 #[test]
@@ -223,12 +269,14 @@ fn at_a_house_on_the_south_side_the_logger_gets_out_south() {
 fn the_bed_hands_an_ask_s_goods_to_the_one_who_asked_at_their_home() {
     let mut world = World::new(1, priced("truck_parked"));
     assert_eq!(errand::parked_at(&world), Some(Stop::Home1));
-    // `a` at the truck opens its Bed tab.
+    // `a` at the truck's bed opens its Bed tab.
+    let it = *errand::errand(&world).unwrap();
+    let bed = errand::bed(it.at, it.facing);
     let feet = world.player.feet();
-    world.player = logger::Player::standing_at((feet.x as i32, feet.y as i32));
+    world.player = logger::Player::standing_at((bed.center().x as i32, feet.y as i32));
     world.player.facing = Facing::Down;
-    assert!(errand::at_hand(&world));
-    assert_eq!(bar(&world), "Z truck");
+    assert_eq!(errand::part_at_hand(&world), Some(Part::Bed));
+    assert!(bar(&world).ends_with("Z bed"), "{}", bar(&world));
     press(&mut world, A);
     assert_eq!(tab(&world), Some((Store::Truck, Tab::Bed)));
     let rows = logger::menu::lines(&world);
@@ -257,16 +305,6 @@ fn the_bed_hands_an_ask_s_goods_to_the_one_who_asked_at_their_home() {
 }
 
 #[test]
-fn seated_the_bed_waits_for_the_logger_to_get_out() {
-    let mut world = World::new(1, priced("town_truck"));
-    press(&mut world, LEFT);
-    assert_eq!(tab(&world), Some((Store::Truck, Tab::Bed)));
-    assert_eq!(offer(&world), Offer::Seated);
-    assert!(no_calls(press(&mut world, A)).is_empty());
-    assert!(world.arms.is_none());
-}
-
-#[test]
 fn the_general_store_buys_off_the_bed_of_the_truck_parked_at_it() {
     let mut world = parked_at("town_truck", Stop::Goods);
     let zone = town::door_zone(&world.town.map, Store::Goods);
@@ -288,8 +326,15 @@ fn the_general_store_buys_off_the_bed_of_the_truck_parked_at_it() {
 #[test]
 fn home_at_the_wheel_the_truck_comes_back_to_the_west_road() {
     let mut world = World::new(1, priced("town_truck"));
-    // It stands at the street's east end already: it goes at once.
-    let mut events = drive_to(&mut world, Dest::Home);
+    // It stands at the street's east end facing west: right turns it round
+    // and drives it off the end.
+    let mut events = Vec::new();
+    for _ in 0..200 {
+        events.extend(held(&mut world, RIGHT, 1));
+        if town::traveling(&world) {
+            break;
+        }
+    }
     events.extend(until(&mut world, 3000, |world, _| !town::here(world) && !town::traveling(world)));
     assert!(events.contains(&Event::Traveled { to: Place::Home }), "{events:?}");
     let truck = world.truck.as_ref().unwrap();
@@ -331,15 +376,14 @@ fn the_tractor_stays_home() {
     world.check_invariants().unwrap();
     assert!(logger::tractor::driving(&world));
     assert_eq!(town::burden(&world), Some(Burden::Tractor));
-    // The road's end leaves a cell between its pines, too narrow for the
-    // tractor: it stops short of the edge and never goes.
+    // The road's end is open (D103): the tractor drives onto the edge, which
+    // refuses it, and it never goes.
     let events = no_calls(held(&mut world, LEFT, 300));
     assert!(!events.iter().any(|event| matches!(event, Event::Traveled { .. })), "{events:?}");
     assert!(!town::here(&world) && !town::traveling(&world));
     let rect = world.tractor.as_ref().unwrap().rect();
     let west = world.map.spawns_of("west").map(|cell| world.map.cell_rect(cell)).collect::<Vec<_>>();
-    assert!(!west.iter().any(|cell| cell.overlaps(rect)), "{rect:?}");
-    // Were it there, the edge would refuse it all the same.
+    assert!(west.iter().any(|cell| cell.overlaps(rect)), "{rect:?}");
     assert!(logger::tractor::driving(&world));
     assert_eq!(town::burden(&world), Some(Burden::Tractor));
     assert_eq!(Burden::Tractor.hint(), "tractor stays home");
@@ -370,24 +414,21 @@ fn the_parked_truck_is_in_the_way_of_the_logger_and_the_townsfolk() {
 #[test]
 fn the_truck_waits_for_someone_in_its_way() {
     let mut world = World::new(1, priced("town_truck"));
-    drive_to(&mut world, Dest::Stop(Stop::Home1));
-    held(&mut world, Input::NONE, 10);
+    held(&mut world, LEFT, 10);
     let at = errand::errand(&world).unwrap().at;
-    // June stands a few pixels ahead on the lane.
-    let june = &mut world.town.folk[logger::folk::Who::June as usize];
-    june.inside = false;
-    june.feet = (at.0 - 20, at.1 + 2);
-    june.path.clear();
-    let mut before = errand::errand(&world).unwrap().at;
+    // June stands a few pixels ahead on the street.
+    let june = logger::folk::Who::June as usize;
+    world.town.folk[june].inside = false;
+    let mut before = at;
     for _ in 0..120 {
-        world.town.folk[logger::folk::Who::June as usize].feet = (at.0 - 20, at.1 + 2);
-        world.town.folk[logger::folk::Who::June as usize].path.clear();
-        held(&mut world, Input::NONE, 1);
+        world.town.folk[june].feet = (at.0 - 20, at.1 + 2);
+        world.town.folk[june].path.clear();
+        held(&mut world, LEFT, 1);
         before = errand::errand(&world).unwrap().at;
     }
     let front = logger::truck::footprint(before, Facing::Left);
     assert!(front.x >= (at.0 - 20 + 4) as f32 - 1.0, "stopped short: {front:?}");
-    assert!(errand::moving(&world));
+    assert!(before.0 < at.0, "it came up to her");
 }
 
 #[test]
@@ -419,6 +460,17 @@ fn the_map_marks_the_truck_in_town() {
     assert!(mark.right() < overview::MAP_AT.x, "in the town's box: {mark:?}");
 }
 
+/// The logger, got out of the parked truck, stood beside its bed facing it.
+fn face_bed(world: &mut World) {
+    let it = *errand::errand(world).unwrap();
+    let (bed, truck) = (errand::bed(it.at, it.facing), errand::rect(world).unwrap());
+    let feet = world.player.feet();
+    let above = feet.y <= truck.y;
+    world.player = logger::Player::standing_at((bed.center().x as i32, feet.y as i32));
+    world.player.facing = if above { Facing::Down } else { Facing::Up };
+    assert_eq!(errand::part_at_hand(world), Some(Part::Bed));
+}
+
 /// `start`'s truck with a 5 m post for Otto's clock on its bed, the clock
 /// taken, `money` to hand, and its Bed tab open on the post.
 fn post_on_bed(mut world: World, money: u32) -> World {
@@ -427,9 +479,7 @@ fn post_on_bed(mut world: World, money: u32) -> World {
     let post = piece(&mut world, Species::Pine, 10);
     world.truck.as_mut().unwrap().load.insert(0, post);
     world.money = money;
-    let feet = world.player.feet();
-    world.player = logger::Player::standing_at((feet.x as i32, feet.y as i32));
-    world.player.facing = Facing::Down;
+    face_bed(&mut world);
     press(&mut world, A);
     assert_eq!(tab(&world), Some((Store::Truck, Tab::Bed)));
     assert_eq!(world.menu.unwrap().row, 0);

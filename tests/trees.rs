@@ -28,10 +28,13 @@ fn each_pine_and_maple_spawn_is_a_standing_tree_on_a_solid_trunk_cell() {
         .flat_map(|species| world.map.spawns_of(species.spawn()).map(move |cell| (cell, species)))
         .collect();
     spawns.sort_by_key(|(cell, _)| (cell.row, cell.col));
-    // But those under a giant oak's site, taken out for it (D87).
+    // But those under a giant oak's site, taken out for it (D87), and those
+    // at the west road's end, cleared at a new game (D103).
+    let road = logger::town::road_clear_cells(&world.map);
     let in_a_site = |cell: &engine::prelude::Cell| {
-        (logger::giants::SITES.iter())
-            .any(|&(col, row)| (col..col + 4).contains(&cell.col) && (row..row + 4).contains(&cell.row))
+        road.contains(cell)
+            || (logger::giants::SITES.iter())
+                .any(|&(col, row)| (col..col + 4).contains(&cell.col) && (row..row + 4).contains(&cell.row))
     };
     spawns.retain(|(cell, _)| !in_a_site(cell));
     let map_trees: Vec<&logger::Tree> = world.trees.iter().filter(|tree| !tree.giant).collect();

@@ -332,6 +332,11 @@ fn driven_every_way_through_the_woods_it_never_gets_stuck() {
     // while, over the yard and the grass, into the trees and out, as the dice
     // of a fixed seed fall.
     truck::board(&mut world, &mut Vec::new());
+    // The west road's end walled off, open since D103: the drive stays home
+    // and never sets off for town.
+    for cell in world.map.spawns_of(logger::town::WEST).collect::<Vec<_>>() {
+        world.map.set(cell, "building");
+    }
     let mut rng = Rng::new(7);
     let ways = WAYS;
     let mut checked = 0;

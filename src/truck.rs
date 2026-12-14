@@ -58,6 +58,9 @@ pub struct TruckTuning {
     /// The longest piece the bed takes from the grapple, in half meters
     /// (D60): no whole trunk.
     pub bed_half_meters: u32,
+    /// Steps a U-turn on the town's street takes (D104): the side, the front,
+    /// the other side, a third each.
+    pub town_turn_steps: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

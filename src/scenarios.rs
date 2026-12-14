@@ -1099,7 +1099,7 @@ pub fn build(world: &mut World, name: &str) {
         // `square` with the workshop and the truck, Mabel's first ask done and
         // her second, the fence posts, taken; the truck just come into town at
         // the street's east end with `TOWN_BED` on its bed, the logger at the
-        // wheel and its Drive tab open (D59).
+        // wheel (D59, D103).
         "town_truck" => {
             build(world, "square");
             world.bought.extend([Item::Workshop, Item::Truck]);
@@ -1116,7 +1116,7 @@ pub fn build(world: &mut World, name: &str) {
             build(world, "town_truck");
             let at = crate::errand::stop_at(&world.town.map, crate::errand::Stop::Home1);
             if let Some(errand) = world.truck.as_mut().and_then(|truck| truck.errand.as_mut()) {
-                (errand.at, errand.stop) = (at, Some(crate::errand::Stop::Home1));
+                errand.at = at;
             }
             crate::errand::get_out(world, &mut Vec::new());
         }
@@ -1504,8 +1504,7 @@ pub fn row_spot(world: &World) -> Option<Player> {
 /// Puts the clock on the first day of `season` (D96): the starts that plant
 /// begin in spring, since winter's ground takes no sapling.
 pub fn in_season(world: &mut World, season: Season) {
-    let index = Season::ALL.iter().position(|&each| each == season).unwrap_or(0) as u32;
-    world.clock.day = 1 + index * world.tuning.seasons.days.max(1);
+    world.clock.day = crate::seasons::first_day_of(&world.tuning.seasons, season);
 }
 
 pub fn plant_spot(world: &World, toward: Facing) -> Option<Player> {

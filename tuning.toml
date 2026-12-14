@@ -158,6 +158,7 @@ capacity = 6            # loads the bed holds: pieces, or armfuls of goods
 trailer_capacity = 6    # loads its small trailer adds, once bought (D67)
 trailer_gap = 24        # px of the truck's path between its middle and the small trailer's
 bed_half_meters = 12    # the longest piece the bed takes from the grapple (D60): 6 m, no whole trunk
+town_turn_steps = 30    # steps a U-turn takes on the town's street (D104): 0.5 s
 
 [tractor]
 speed = 60              # px/s on any ground (D56): the walk's pace, 1 a step
@@ -341,9 +342,11 @@ streak_one_in = 5       # one block of the air (48 by 32) in this many holds a s
 streak_speed = 80.0     # pixels a second a streak of air runs west
 
 [seasons]
-# The year (D96): winter, spring, summer and fall, a new game on the first day of
-# winter, each season this many days, its season worked out from the day's count.
+# The year (D96): winter, spring, summer and fall, each season this many days,
+# its season worked out from the day's count. A new game starts on winter's
+# `start_day`, its last (D103), so the first sleep wakes in spring.
 days = 7
+start_day = 7
 fall_speed = 40.0              # the walk in fall on grass, dirt and the ford: 2 pixels in 3 steps, about 70% of the walk
 fall_diagonal_speed = 40.0
 fall_loaded_speed = 20.0       # carrying a heavy load there: 1 pixel in 3 steps
@@ -353,4 +356,5 @@ rain_one_in = 1                # one fall day in this many rains, the first alwa
 snow_one_in = 2                # one winter day in this many snows, the first always
 rain_ambient = "#d6dae6"       # the light by day under rain: a cloudy grey
 puddle_one_in = 7              # one cell of dirt in this many holds a puddle in fall, of grass four times as few
+tuft_one_in = 9                # one cell of grass in this many shows a tuft through winter's snow (D103)
 drop_one_in = 1                # one block of the air (24 by 24) in this many holds a raindrop or a snowflake at a time

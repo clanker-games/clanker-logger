@@ -83,7 +83,7 @@ fn the_workshop_is_bought_at_the_warehouse_and_opens_its_own_menu_at_the_bench()
     let menu = world.menu.expect("the workshop's menu is open");
     assert_eq!((menu.store, menu.tab), (Store::Workshop, Tab::Make));
     assert_eq!(open_tabs(&world), [Tab::Make, Tab::Shop]);
-    assert_eq!(lines(&world)[0], format!("{:<11}{:<21}{}", "WORKSHOP", "Winter 1", "$0"));
+    assert_eq!(lines(&world)[0], format!("{:<11}{:<21}{}", "WORKSHOP", "Winter 7", "$0"));
     assert_eq!(lines(&world)[1], format!("{:<6}{}", "Make", "Shop"));
     for line in lines(&world) {
         assert!(line.len() <= menu::COLUMNS, "`{line}`");
@@ -369,7 +369,7 @@ fn the_general_store_buys_the_goods_in_the_arms() {
     assert_eq!(
         lines(&world),
         [
-            format!("{:<11}{:<21}{}", "GOODS", "Winter 1", "$0"),
+            format!("{:<11}{:<21}{}", "GOODS", "Winter 7", "$0"),
             "We buy".to_string(),
             format!("{:<2}{:<16}{:<10}{}", ">", "3 Birdhouse", "$15 each", "5 left"),
         ]

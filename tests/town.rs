@@ -34,18 +34,22 @@ fn feet_cell(world: &World) -> Cell {
 }
 
 #[test]
-fn the_west_road_runs_from_the_yard_to_the_edge_round_its_pines() {
+fn the_west_road_runs_from_the_yard_to_the_edge_open() {
     let mut world = world_at("clearing");
     let map = world.map.clone();
-    // Gravel from the yard out the west edge, two cells wide but at two pines,
-    // whose trunks stand as they did, so no pine's id moved.
+    // Gravel from the yard out the west edge, two cells wide all the way: the
+    // map's two pines on it and the five beside it are cleared at a new game
+    // (D103), the map file keeping them so no other pine's id moved.
     for col in 0..15 {
         for row in [46, 47] {
             let kind = map.kind(Cell::new(col, row));
-            let pine = (col, row) == (1, 46) || (col, row) == (9, 47);
-            assert_eq!(kind, Some(if pine { "trunk" } else { "gravel" }), "cell {col},{row}");
+            assert_eq!(kind, Some("gravel"), "cell {col},{row}");
         }
     }
+    let road: Vec<Cell> = logger::town::road_clear_cells(&map);
+    assert!(!world.trees.iter().any(|tree| road.contains(&tree.trunk)), "a pine at the road's end");
+    let file = logger::trees::from_map(&map, &mut engine::prelude::Ids::new());
+    assert_eq!(file.iter().filter(|tree| road.contains(&tree.trunk)).count(), 7, "the map file keeps them");
     assert_eq!(map.spawns_of(WEST).collect::<Vec<_>>(), [Cell::new(0, 46), Cell::new(0, 47)]);
     // A walk from the door to the road's end, round what is solid, never off it
     // once on it.
@@ -176,7 +180,7 @@ fn a_at_the_farms_door_opens_its_menu_and_buys_the_cow_which_waits_at_the_roads_
     assert_eq!(
         lines(&world),
         [
-            format!("{:<11}{:<18}{}", "FARM", "Winter 1", "$3000"),
+            format!("{:<11}{:<18}{}", "FARM", "Winter 7", "$3000"),
             "For sale".to_string(),
             format!("{:<2}{:<22}{}", ">", "Cow and sled", "$500"),
             // The garden's packs (D90).

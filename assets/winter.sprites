@@ -1,0 +1,34 @@
+# What shows through winter's snow (D103): a knee-high tuft on a cell of
+# grass here and there, so the white is broken up. Four looks, a frame each:
+# dead grass, a sprig of winterberries, a low juniper dusted with snow and dry
+# seed heads. Shaded by hand and left without an outline, so the stalks stay
+# thin against the snow.
+sprite winter_tuft
+origin 3 6
+..n...n
+n..m.m.
+.m.m.l.
+.lm.ml.
+..lmll.
+..hlh..
+
+.x...x.
+uvh.vu.
+.h.h.x.
+..hih.v
+..hih..
+...h...
+
+...w...
+..wgw..
+.wgfgw.
+gfgfefg
+efefefe
+.eeeee.
+
+E.....E
+F.E.F.F
+.j.F.j.
+.j.j.j.
+..jjj..
+..iji..

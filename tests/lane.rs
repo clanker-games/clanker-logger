@@ -7,44 +7,17 @@
 
 mod common;
 
-use common::{A, DOWN, draw_list, held, no_calls, press, priced, world_at};
+use common::{A, draw_list, held, no_calls, press, priced, world_at};
 use engine::prelude::*;
 use logger::clock::HOME_WINDOW_TAG;
-use logger::errand::{self, Dest, Stop};
+use logger::errand::{self, Part, Stop};
 use logger::folk::{self, Spot, Who};
-use logger::menu::{self, Tab};
 use logger::projects::{self, Project};
 use logger::quests::Quest;
 use logger::{Event, Facing, Item, Piece, Species, World, town};
 
 fn pine(world: &mut World, half_meters: u32) -> Piece {
     Piece { id: world.ids.next_id(), species: Species::Pine, tree: 0, half_meters, crown: false }
-}
-
-/// Steps with nothing held until `done`, checking the world each step, or
-/// panics after `limit`.
-fn until(world: &mut World, limit: u32, done: impl Fn(&World, &[Event]) -> bool) -> Vec<Event> {
-    let mut all = Vec::new();
-    for _ in 0..limit {
-        let events = held(world, Input::NONE, 1);
-        world.check_invariants().unwrap();
-        let stop = done(world, &events);
-        all.extend(events);
-        if stop {
-            return all;
-        }
-    }
-    panic!("not done in {limit} steps: {all:?}");
-}
-
-/// Picks `dest` on the Drive tab and drives there.
-fn drive(world: &mut World, dest: Dest) {
-    assert_eq!(world.menu.map(|menu| menu.tab), Some(Tab::Drive));
-    let row = Dest::all().iter().position(|&held| held == dest).unwrap();
-    while (world.menu.unwrap().row as usize) < row {
-        press(world, DOWN);
-    }
-    no_calls(press(world, A));
 }
 
 #[test]
@@ -62,27 +35,18 @@ fn the_lane_has_its_head_on_the_street_and_two_stops_below() {
     assert_eq!(Stop::LaneWest.home(), Some(4));
     assert_eq!(Stop::LaneEast.home(), Some(5));
     assert!(Stop::LaneWest.lives(Who::Nell) && Stop::LaneEast.lives(Who::Teo));
-    assert!(menu::lines(&World::new(1, priced("town_truck"))).iter().all(|line| !line.is_empty()));
 }
 
 #[test]
 fn the_truck_drives_down_the_lane_to_a_home_s_lot_and_back_to_the_street() {
     let mut world = World::new(1, priced("lane"));
     assert_eq!(world.projects.taken, Some(Project::HomeWest));
-    drive(&mut world, Dest::Stop(Stop::LaneWest));
-    // It turns down the lane at its head, facing down, on the way.
-    let mut turned_down = false;
-    for _ in 0..6000 {
-        let events = held(&mut world, Input::NONE, 1);
-        world.check_invariants().unwrap();
-        turned_down |= errand::errand(&world).is_some_and(|errand| errand.facing == Facing::Down);
-        if events.contains(&Event::Parked { stop: Stop::LaneWest }) {
-            break;
-        }
-    }
-    assert!(turned_down, "down the lane");
+    // Driven down the lane at its head, facing down (D104).
+    common::park_in_town(&mut world, Stop::LaneWest);
+    assert_eq!(errand::errand(&world).unwrap().facing, Facing::Down);
     assert_eq!(errand::parked_at(&world), Some(Stop::LaneWest));
-    assert_eq!(errand::errand(&world).unwrap().at, errand::stop_at(&world.town.map, Stop::LaneWest));
+    let (at, spot) = (errand::errand(&world).unwrap().at, errand::stop_at(&world.town.map, Stop::LaneWest));
+    assert!(at.0 == spot.0 && (at.1 - spot.1).abs() <= 1, "{at:?} at {spot:?}");
     // Out beside it, clear of anything solid; the lot takes the pine off the
     // bed.
     assert!(!world.town.map.blocks(world.player.body.rect()));
@@ -95,14 +59,14 @@ fn the_truck_drives_down_the_lane_to_a_home_s_lot_and_back_to_the_street() {
     // the goods store.
     let facing = [Facing::Right, Facing::Left, Facing::Up, Facing::Down].into_iter().find(|&facing| {
         world.player.facing = facing;
-        errand::at_hand(&world)
+        errand::part_at_hand(&world) == Some(Part::Cab)
     });
-    assert!(facing.is_some(), "the truck is at hand");
+    assert!(facing.is_some(), "the cab is at hand");
     press(&mut world, A);
-    assert_eq!(world.menu.map(|menu| menu.tab), Some(Tab::Drive));
-    drive(&mut world, Dest::Stop(Stop::Goods));
-    until(&mut world, 8000, |_, events| events.contains(&Event::Parked { stop: Stop::Goods }));
-    assert_eq!(errand::errand(&world).unwrap().at, errand::stop_at(&world.town.map, Stop::Goods));
+    assert!(logger::truck::driving(&world) && world.menu.is_none());
+    common::park_in_town(&mut world, Stop::Goods);
+    let (at, spot) = (errand::errand(&world).unwrap().at, errand::stop_at(&world.town.map, Stop::Goods));
+    assert!(at.1 == spot.1 && (at.0 - spot.0).abs() <= 1, "{at:?} at {spot:?}");
 }
 
 #[test]

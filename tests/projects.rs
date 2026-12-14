@@ -10,7 +10,7 @@ mod common;
 
 use common::{A, DOWN, draw_list, held, no_calls, press, priced, world_at};
 use engine::prelude::*;
-use logger::errand::{self, Dest, Stop};
+use logger::errand::{self, Stop};
 use logger::folk::{self, BOX_COLUMNS, Listener, Say, Spot, Who};
 use logger::hud::{hints, line};
 use logger::menu::{self, Offer, Tab};
@@ -23,20 +23,6 @@ fn bar(world: &World) -> String {
 
 fn pine(world: &mut World, half_meters: u32) -> Piece {
     Piece { id: world.ids.next_id(), species: Species::Pine, tree: 0, half_meters, crown: false }
-}
-
-/// Steps with nothing held until `done`, or panics after `limit`.
-fn until(world: &mut World, limit: u32, done: impl Fn(&World, &[Event]) -> bool) -> Vec<Event> {
-    let mut all = Vec::new();
-    for _ in 0..limit {
-        let events = held(world, Input::NONE, 1);
-        let stop = done(world, &events);
-        all.extend(events);
-        if stop {
-            return all;
-        }
-    }
-    panic!("not done in {limit} steps: {all:?}");
 }
 
 /// The stage taken with every part in but one 3 m pine.
@@ -118,19 +104,18 @@ fn a_log_it_wants_carried_into_its_zone_goes_on_the_pile_and_one_it_does_not_is_
 fn the_truck_parked_at_its_stop_unloads_what_it_wants_onto_its_lot() {
     let mut world = World::new(1, priced("town_truck"));
     world.projects.taken = Some(Project::Stage);
-    assert_eq!(world.menu.map(|menu| menu.tab), Some(Tab::Drive));
-    let row = Dest::all().iter().position(|&dest| dest == Dest::Stop(Stop::Stage)).unwrap();
-    while (world.menu.unwrap().row as usize) < row {
-        press(&mut world, DOWN);
-    }
-    assert!(menu::lines(&world).iter().any(|line| line.contains("The stage")));
-    no_calls(press(&mut world, A));
-    until(&mut world, 3000, |_, events| events.contains(&Event::Parked { stop: Stop::Stage }));
+    common::drive_in_town(&mut world, Stop::Stage);
+    assert!(line(&hints(&world)).starts_with("The stage"), "{}", line(&hints(&world)));
+    common::park_in_town(&mut world, Stop::Stage);
     // Out on the lot's side, south.
     let truck = errand::rect(&world).unwrap();
     assert!(world.player.body.rect().y >= truck.bottom());
+    let it = *errand::errand(&world).unwrap();
+    let bed = errand::bed(it.at, it.facing);
+    let feet = world.player.feet();
+    world.player = logger::Player::standing_at((bed.center().x as i32, feet.y as i32));
     world.player.facing = Facing::Up;
-    assert!(errand::at_hand(&world));
+    assert_eq!(errand::part_at_hand(&world), Some(errand::Part::Bed));
     press(&mut world, A);
     assert_eq!(world.menu.map(|menu| menu.tab), Some(Tab::Bed));
     let rows = menu::lines(&world);

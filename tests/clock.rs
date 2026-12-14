@@ -135,7 +135,7 @@ fn by_day_the_menu_offers_no_sleep() {
 #[test]
 fn sleep_skips_to_morning_and_rotates_the_oldest_order_off_the_board() {
     let mut world = at_sleep_tab("evening");
-    assert_eq!(lines(&world)[0], format!("{:<11}{:<21}{}", "WAREHOUSE", "Winter 1 dusk", "$0"));
+    assert_eq!(lines(&world)[0], format!("{:<11}{:<21}{}", "WAREHOUSE", "Winter 7 dusk", "$0"));
     assert_eq!(offer(&world), Offer::Sleep);
     assert_eq!(bar(&world), "Z sleep  <> tab  X close");
     let (money, stock) = (world.money, world.stock.clone());

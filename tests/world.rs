@@ -112,8 +112,12 @@ fn the_logger_s_shadow_darkens_the_ground_under_their_feet_before_any_figure() {
         Op::Sprite { pos, .. } => assert_eq!(pos, world.player.feet()),
         _ => panic!("the shadow is a sprite"),
     }
+    // Winter's tufts (D103) lie flat on the ground, under the shadows.
     let first_figure = (list.commands().iter())
-        .position(|c| matches!(c.op, Op::Sprite { .. }) && c.blend != Blend::Darker)
+        .position(|c| {
+            let flat = c.tag.is_some_and(|tag| tag.kind == logger::seasons::TUFT_TAG);
+            matches!(c.op, Op::Sprite { .. }) && c.blend != Blend::Darker && !flat
+        })
         .expect("figures");
     assert!(shadow < first_figure, "the shadow is drawn on the ground, under every figure");
 
@@ -153,10 +157,11 @@ fn the_frame_draws_the_trees_near_the_view_and_no_others() {
 fn the_world_s_sprites_are_drawn_from_the_top_of_the_screen_down() {
     let world = after("clearing", "down:20 right:200");
     let list = draw_list(&world);
-    // A bird in flight is drawn over every figure, where it flies.
+    // A bird in flight is drawn over every figure, where it flies, and
+    // winter's tufts (D103) lie flat on the ground under them all.
     let feet: Vec<f32> = (list.commands().iter())
         .filter(|command| !command.debug && command.blend != Blend::Darker)
-        .filter(|command| command.tag.is_none_or(|tag| tag.kind != FLYING_TAG))
+        .filter(|command| command.tag.is_none_or(|tag| tag.kind != FLYING_TAG && tag.kind != logger::seasons::TUFT_TAG))
         .filter_map(|command| match &command.op {
             Op::Sprite { pos, .. } => Some(pos.y),
             _ => None,

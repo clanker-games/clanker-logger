@@ -17,10 +17,9 @@
 //! general store's one tab (D53) is what it buys: the goods in the arms, and
 //! on the bed of the truck at its door (D59), `a` selling one.
 //!
-//! The truck in town has a menu of its own (D59, `errand`): the Bed tab, a
-//! row a load, `a` taking it into the arms or unloading it to the one who
-//! asked for it; and the Drive tab, the town's stops and home, `a` driving
-//! there.
+//! The truck in town has a menu of its own (D59, `errand`), opened at its
+//! bed: the Bed tab, a row a load, `a` taking it into the arms or unloading
+//! it to the one who asked for it. It is driven by hand (D104), with no tab.
 //!
 //! Once the workshop is owned (D53) it has a menu of its own (D69), opened
 //! with `a` in the zone at its bench as the warehouse's is at the door: its
@@ -108,8 +107,6 @@ pub enum Tab {
     Asks,
     /// The truck's bed in town (D59).
     Bed,
-    /// The truck's stops in town, and home (D59).
-    Drive,
     /// The saw shed's head saw (D87): a row for each cut of the giant in its
     /// cradle.
     Saw,
@@ -216,17 +213,11 @@ pub enum Offer {
     TooHeavy(u32),
     /// The truck's bed is full (D59).
     BedFull,
-    /// In the driver's seat: the bed is unloaded once out (D59).
-    Seated,
     /// Unload the load picked to the one who asked for it (D59).
     Deliver,
     /// The load picked is for someone who lives at this stop, too heavy to
     /// carry to them: it is unloaded there.
     UnloadAt(errand::Stop),
-    /// Drive to the stop picked (D59).
-    Drive,
-    /// The truck is at the stop picked (D59).
-    Here,
     /// Take the ask picked from the board (D55).
     Take,
     /// The ask picked is taken: hand its goods to its giver.
@@ -251,7 +242,6 @@ pub fn row_count(world: &World, tab: Tab) -> u32 {
         Tab::Sell => workshop::kinds(&workshop::sellable(world)).len() as u32,
         Tab::Asks => notices(world).len() as u32,
         Tab::Bed => errand::loads(world).len() as u32,
-        Tab::Drive => errand::Dest::all().len() as u32,
         Tab::Saw => shed::cuts(world).len() as u32,
     }
 }
@@ -333,17 +323,11 @@ pub fn offer(world: &World) -> Offer {
             Some(errand::BedOffer::TooHeavy(kg)) => Offer::TooHeavy(kg),
             Some(errand::BedOffer::Fee(_, short)) => Offer::Poor(short),
             Some(errand::BedOffer::Elsewhere(quest)) => Offer::UnloadAt(errand::home_stop(quest.giver())),
-            Some(errand::BedOffer::Seated) => Offer::Seated,
             Some(errand::BedOffer::Site) => Offer::Deliver,
             Some(errand::BedOffer::FeeShort(short)) => Offer::Poor(short),
             Some(errand::BedOffer::ToSite) => {
                 Offer::UnloadAt(world.projects.taken.map_or(errand::Stop::Stage, |project| project.stop()))
             }
-            None => Offer::Nothing,
-        },
-        Tab::Drive => match errand::drive_offer(world, row) {
-            Some(errand::DriveOffer::Go) => Offer::Drive,
-            Some(errand::DriveOffer::Here) => Offer::Here,
             None => Offer::Nothing,
         },
         Tab::Saw => match shed::cuts(world).get(row) {
@@ -420,14 +404,6 @@ pub fn step(world: &mut World, input: &Input, events: &mut Vec<Event>) {
     world.player.idle = world.player.idle.saturating_add(1);
     if pressed.b {
         world.menu = None;
-        // At the wheel in town, closing the truck's menu gets out where it
-        // stands (D59).
-        if menu.store == Store::Truck && crate::truck::driving(world) {
-            errand::get_out(world, events);
-            if crate::truck::driving(world) {
-                world.menu = Some(menu);
-            }
-        }
         return;
     }
     let (tab, row) = (menu.tab, menu.row);
@@ -494,12 +470,6 @@ pub fn step(world: &mut World, input: &Input, events: &mut Vec<Event>) {
             }
             Tab::Bed => {
                 if errand::bed_act(world, row, events) {
-                    return;
-                }
-            }
-            Tab::Drive => {
-                errand::drive_to(world, row, events);
-                if world.menu.is_none() {
                     return;
                 }
             }
@@ -715,15 +685,6 @@ pub fn rows(world: &World, tab: Tab) -> Vec<Vec<Part>> {
                 row
             })
             .collect(),
-        Tab::Drive => (errand::Dest::all().into_iter().enumerate())
-            .map(|(row, dest)| {
-                let mut parts = vec![part(2, dest.name(), TEXT_COLOR)];
-                if errand::drive_offer(world, row) == Some(errand::DriveOffer::Here) {
-                    parts.push(part(20, "here", DIM_COLOR));
-                }
-                parts
-            })
-            .collect(),
         Tab::Saw => (shed::cuts(world).into_iter())
             .map(|cut| {
                 let mut row = match cut {
@@ -765,7 +726,7 @@ pub fn rows(world: &World, tab: Tab) -> Vec<Vec<Part>> {
         Tab::Stock => "Nothing in stock.",
         Tab::Scrap => "No wood in stock.",
         Tab::Shop => "Nothing for sale.",
-        Tab::Sleep | Tab::Make | Tab::Drive => "",
+        Tab::Sleep | Tab::Make => "",
         Tab::Sell => "Bring goods to sell.",
         Tab::Asks => "Nothing posted yet.",
         Tab::Bed => "Nothing on the bed.",
@@ -875,8 +836,7 @@ pub fn tabs(world: &World, open: Tab) -> Vec<Part> {
         Store::Truck => {
             let loads = world.truck.as_ref().map_or(0, crate::truck::loads);
             let bed = format!("Bed {loads}/{}", crate::truck::capacity(world));
-            let color = |tab: Tab| if tab == open { KEY_COLOR } else { DIM_COLOR };
-            return vec![part(0, bed, color(Tab::Bed)), part(10, "Drive", color(Tab::Drive))];
+            return vec![part(0, bed, KEY_COLOR)];
         }
         _ => return vec![part(0, "For sale", KEY_COLOR)],
     }

@@ -94,7 +94,8 @@ fn the_map_is_300_by_220_with_the_homestead_its_top_left_as_it_was() {
     // The homestead's cells, each as its kind's key, hash as they did on the
     // 100x70 map before it grew, but for the gravel road (D44) laid over its
     // road east and the west road to town (D46), round its pines, so every
-    // pine keeps its cell and its id (FNV-1a of its rows, each ended by a
+    // pine keeps its cell and its id, and the pines at that road's west end
+    // cleared at a new game (D103) (FNV-1a of its rows, each ended by a
     // newline).
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for row in &map.rows()[..70] {
@@ -102,7 +103,7 @@ fn the_map_is_300_by_220_with_the_homestead_its_top_left_as_it_was() {
             hash = (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
         }
     }
-    assert_eq!(hash, 0xb513_5f90_a36e_07de, "the homestead's cells changed");
+    assert_eq!(hash, 0x8c6c_e6e1_0e98_88c2, "the homestead's cells changed");
     let spawns: Vec<(&str, u32, u32)> = (map.spawns().iter())
         .filter(|spawn| spawn.cell.col < 100 && spawn.cell.row < 70 && spawn.name != "pine")
         .map(|spawn| (spawn.name.as_str(), spawn.cell.col, spawn.cell.row))
@@ -124,7 +125,8 @@ fn the_map_is_300_by_220_with_the_homestead_its_top_left_as_it_was() {
         ]
     );
     let homestead = (world.trees.iter()).filter(|tree| tree.trunk.col < 100 && tree.trunk.row < 70).count();
-    assert_eq!(homestead, 934, "the homestead's pines");
+    // The map file's 934, but the 7 at the west road's end (D103).
+    assert_eq!(homestead, 927, "the homestead's pines");
     // Every zone's trees, of their own letters, are pines for now but the far
     // bank's, which are maple (D47), and the hills' giant oaks (D87).
     assert!(world.trees.len() > 7000, "{} trees", world.trees.len());

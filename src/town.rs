@@ -38,6 +38,58 @@ pub const FROM_TOWN: &str = "from_town";
 pub const COW_ROAD: &str = "cow_road";
 pub const TRUCK_ROAD: &str = "truck_road";
 
+/// The box of cells at the west road's end cleared of the map's pines at a new
+/// game (D103), from its first `west` cell: a row above the road to four below
+/// it, where their crowns would stand over the gravel, and east to where the
+/// road meets the yard's dirt.
+pub const ROAD_CLEAR: (i64, i64, i64, i64) = (0, -1, 14, 6);
+
+/// The cells of `ROAD_CLEAR` on `map`.
+pub fn road_clear_cells(map: &Map) -> Vec<Cell> {
+    let Some(west) = map.spawns_of(WEST).next() else { return Vec::new() };
+    let (dc, dr, w, h) = ROAD_CLEAR;
+    let (col, row) = (i64::from(west.col) + dc, i64::from(west.row) + dr);
+    (row..row + h)
+        .flat_map(|r| (col..col + w).map(move |c| (c, r)))
+        .filter(|&(c, r)| c >= 0 && r >= 0)
+        .map(|(c, r)| Cell::new(c as u32, r as u32))
+        .collect()
+}
+
+/// Clears the map's pines off the west road's end (D103), so the way to town
+/// is open from a new game: their trunk cells the ground round them, gravel on
+/// the road and grass beside it, their ids unused, as if felled and their
+/// stumps taken away.
+pub fn clear_west_road(world: &mut World) {
+    let cells: std::collections::BTreeSet<Cell> = road_clear_cells(&world.map).into_iter().collect();
+    let out: Vec<Cell> = (world.trees.iter())
+        .filter(|tree| !tree.giant && cells.contains(&tree.trunk))
+        .map(|tree| tree.trunk)
+        .collect();
+    world.trees.retain(|tree| tree.giant || !cells.contains(&tree.trunk));
+    for &cell in &out {
+        world.map.set(cell, trees::GROUND_KIND);
+    }
+    for cell in out {
+        world.map.set(cell, ground_round(&world.map, cell));
+    }
+}
+
+/// The ground most of the cells beside `cell` are, of grass, dirt and
+/// gravel; grass where none is more.
+fn ground_round(map: &Map, cell: Cell) -> &'static str {
+    let (col, row) = (i64::from(cell.col), i64::from(cell.row));
+    let side = |dc: i64, dr: i64| {
+        let (c, r) = (col + dc, row + dr);
+        (c >= 0 && r >= 0).then(|| map.kind(Cell::new(c as u32, r as u32))).flatten()
+    };
+    let sides: Vec<&str> = [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().filter_map(|&(dc, dr)| side(dc, dr)).collect();
+    ["gravel", "dirt"]
+        .into_iter()
+        .find(|&kind| sides.iter().filter(|&&each| each == kind).count() > sides.iter().filter(|&&each| each == trees::GROUND_KIND).count())
+        .unwrap_or(trees::GROUND_KIND)
+}
+
 /// The town's spawns: the street's last cells, where the logger goes home, and
 /// where they come in.
 pub const EAST: &str = "east";
@@ -232,7 +284,7 @@ impl Store {
             Store::Warehouse => &Tab::ALL,
             Store::Goods => &[Tab::Sell],
             Store::Board => &[Tab::Asks],
-            Store::Truck => &[Tab::Bed, Tab::Drive],
+            Store::Truck => &[Tab::Bed],
             Store::Workshop => &[Tab::Make, Tab::Shop],
             Store::Shed => &[Tab::Saw],
             _ => &[Tab::Shop],
@@ -548,6 +600,42 @@ pub fn home_base(map: &Map, home: usize) -> Vec2 {
     vec2(rect.x, rect.bottom())
 }
 
+/// Who lives in `home`, as the hint bar names it: "Mabel & Otto's", "June's";
+/// one down the lane only once they have moved in (D88), and none before.
+pub fn owners(world: &World, home: usize) -> Option<String> {
+    let names: Vec<&str> = (Who::ALL.into_iter())
+        .filter(|&who| who.home() == home && crate::projects::moved_in(world, who))
+        .map(Who::name)
+        .collect();
+    (!names.is_empty()).then(|| format!("{}'s", names.join(" & ")))
+}
+
+/// The front of home `home`: the two rows of cells below it, as wide as it
+/// is, where its door is.
+pub fn home_front(map: &Map, home: usize) -> Rect {
+    let base = home_base(map, home);
+    let (_, h) = map.cell_size();
+    Rect::new(base.x, base.y, HOME_W, (2 * h) as f32)
+}
+
+/// The place the logger stands before on foot in town, as the hint bar names
+/// it (D104): a home, by who lives there, or the stage or the church once it
+/// stands.
+pub fn before(world: &World) -> Option<String> {
+    if !here(world) || truck::driving(world) {
+        return None;
+    }
+    let map = &world.town.map;
+    let feet = world.player.body.rect().center();
+    if let Some(home) = (0..HOMES + 2).find(|&home| home_front(map, home).contains(feet)) {
+        return owners(world, home);
+    }
+    use crate::projects::Project;
+    ([Project::Stage, Project::Church].into_iter())
+        .find(|&project| crate::projects::built(world, project) && crate::projects::zone(map, project).contains(feet))
+        .map(|project| format!("The {}", project.name().to_lowercase()))
+}
+
 /// Whether someone is at home in `home`, so its windows are lit at night: one
 /// down the lane only once they have moved in (D88).
 pub fn home_lit(world: &World, home: usize) -> bool {
@@ -846,6 +934,7 @@ pub fn draw(world: &World, d: &mut DrawList) {
         water::draw(world, map, view, d);
     });
     crate::seasons::draw_puddles(world, map, view, d);
+    crate::seasons::draw_tufts(world, map, view, d);
     crate::projects::draw_ground(world, d);
     for (index, store) in Store::TOWN.into_iter().enumerate() {
         d.sprite(store.sprite(), base(map, store) + SHOP_SHADOW)

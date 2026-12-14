@@ -11,12 +11,11 @@
 mod common;
 
 
-use common::{A, DOWN, draw_list, held, no_calls, press, priced, world_at};
+use common::{A, draw_list, held, no_calls, press, priced, world_at};
 use engine::prelude::*;
-use logger::errand::{Dest, Stop};
+use logger::errand::Stop;
 use logger::folk::{self, Spot, Who};
 use logger::hud::{hints, line};
-use logger::menu::Tab;
 use logger::projects::{self, Project};
 use logger::quests::{Quest, Want};
 use logger::shed::Shed;
@@ -35,29 +34,12 @@ fn mornings(world: &mut World, count: u32) -> Vec<Event> {
     events
 }
 
-/// Picks `dest` on the Drive tab and drives there.
-fn drive(world: &mut World, dest: Dest) {
-    assert_eq!(world.menu.map(|menu| menu.tab), Some(Tab::Drive));
-    let row = Dest::all().iter().position(|&held| held == dest).unwrap();
-    while (world.menu.unwrap().row as usize) < row {
-        press(world, DOWN);
-    }
-    no_calls(press(world, A));
-}
-
 /// The `church` start, driven to the church's stop and parked.
 fn parked_at_church() -> World {
     let mut world = World::new(1, priced("church"));
     assert_eq!(world.projects.taken, Some(Project::Church));
-    drive(&mut world, Dest::Stop(Stop::Church));
-    for _ in 0..12_000 {
-        let events = held(&mut world, Input::NONE, 1);
-        world.check_invariants().unwrap();
-        if events.contains(&Event::Parked { stop: Stop::Church }) {
-            return world;
-        }
-    }
-    panic!("never parked at the church");
+    common::park_in_town(&mut world, Stop::Church);
+    world
 }
 
 /// `homes_built` with the church taken and the logger in its zone, facing it.

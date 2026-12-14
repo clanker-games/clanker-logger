@@ -38,13 +38,14 @@ fn at(start: &str, season: Season) -> World {
 }
 
 #[test]
-fn a_new_game_starts_on_the_first_day_of_winter_and_the_year_turns_every_week() {
+fn a_new_game_starts_on_the_last_day_of_winter_and_the_year_turns_every_week() {
     let mut world = world_at("clearing");
+    // Winter's last day (D103): the first sleep wakes in spring.
     assert_eq!((world.clock.day, seasons::now(&world)), (1, Season::Winter));
-    assert_eq!(clock::label(&world), "Winter 1");
-    assert_eq!(seasons::left_label(&world), "Winter, 6 days left");
+    assert_eq!(clock::label(&world), "Winter 7");
+    assert_eq!(seasons::left_label(&world), "Winter, last day");
     let mut turns = Vec::new();
-    for _ in 0..35 {
+    for _ in 0..29 {
         let mut events = Vec::new();
         clock::morning(&mut world, true, &mut events);
         world.tips.queue.clear();
@@ -59,10 +60,10 @@ fn a_new_game_starts_on_the_first_day_of_winter_and_the_year_turns_every_week() 
     }
     assert_eq!(
         turns,
-        [(8, Season::Spring), (15, Season::Summer), (22, Season::Fall), (29, Season::Winter), (36, Season::Spring)],
+        [(2, Season::Spring), (9, Season::Summer), (16, Season::Fall), (23, Season::Winter), (30, Season::Spring)],
         "each season's notice on its first morning"
     );
-    assert_eq!((world.clock.day, clock::label(&world)), (36, "Spring 1".to_string()));
+    assert_eq!((world.clock.day, clock::label(&world)), (30, "Spring 1".to_string()));
     assert_eq!(seasons::left_label(&world), "Spring, 6 days left");
 }
 
@@ -184,10 +185,11 @@ fn in_fall_wet_ground_slows_the_walk_to_two_steps_in_three_and_the_road_does_not
 #[test]
 fn fall_rains_with_puddles_winter_snows_and_summer_is_clear() {
     let tuning = world_at("clearing").tuning.seasons;
-    assert_eq!(seasons::weather_on(&tuning, 1), Weather::Snow, "the first day of winter snows");
-    assert_eq!(seasons::weather_on(&tuning, 22), Weather::Rain, "the first day of fall rains");
-    assert!((8..22).all(|day| seasons::weather_on(&tuning, day) == Weather::Clear));
-    let snowy = (1..8).filter(|&day| seasons::weather_on(&tuning, day) == Weather::Snow).count();
+    // Spring from day 2, summer 9, fall 16 and winter 23 (D103).
+    assert_eq!(seasons::weather_on(&tuning, 23), Weather::Snow, "the first day of winter snows");
+    assert_eq!(seasons::weather_on(&tuning, 16), Weather::Rain, "the first day of fall rains");
+    assert!((2..16).all(|day| seasons::weather_on(&tuning, day) == Weather::Clear));
+    let snowy = (23..30).filter(|&day| seasons::weather_on(&tuning, day) == Weather::Snow).count();
     assert!((2..=6).contains(&snowy), "{snowy} snowy days of winter's 7");
 
     let mut fall = at("clearing", Season::Fall);
@@ -239,6 +241,46 @@ fn the_trees_the_ground_and_the_logger_s_clothes_follow_the_season() {
             assert_ne!(seasons::outfit(*a), seasons::outfit(*b), "{a:?} and {b:?}");
         }
     }
+}
+
+#[test]
+fn winter_s_snow_shows_patches_of_tufts_on_the_grass_and_no_other_season_does() {
+    // A new game's first day, winter's last (D103): patches of one to three
+    // tufts here and there on the grass in view, in their own colors over the
+    // graded ground and under the shadows.
+    let world = world_at("clearing");
+    let list = draw_list(&world);
+    let tufts: Vec<(usize, &engine::prelude::Command)> = (list.commands().iter().enumerate())
+        .filter(|(_, command)| command.tag.is_some_and(|tag| tag.kind == seasons::TUFT_TAG))
+        .collect();
+    let cells: std::collections::BTreeSet<u32> = tufts.iter().filter_map(|(_, c)| c.tag).map(|tag| tag.id).collect();
+    assert!((8..=80).contains(&cells.len()), "{} patches in view", cells.len());
+    assert!(tufts.len() > cells.len(), "some patches of more than one");
+    let ground = common::index_of(&list, seasons::GROUND_LAYER_TAG, 0);
+    let shadow = common::index_of(&list, logger::player::SHADOW_TAG, 0);
+    assert!(tufts.iter().all(|&(index, _)| ground < index && index < shadow), "after the ground, under the shadows");
+    // Each patch on a cell of grass with grass on all four sides, every look
+    // a frame of the tuft's.
+    for &id in &cells {
+        let (col, row) = (i64::from(id % 1000), i64::from(id / 1000));
+        let kind = |c: i64, r: i64| world.map.kind(Cell::new(c as u32, r as u32));
+        for (dc, dr) in [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)] {
+            assert_eq!(kind(col + dc, row + dr), Some("grass"), "a patch at {col},{row}");
+        }
+        let patch = seasons::tufts(&world.tuning.seasons, &world.map, col, row);
+        assert!((1..=3).contains(&patch.len()) && patch.iter().all(|&(_, frame)| frame < seasons::TUFT_FRAMES));
+    }
+    // The same patches every time, and none in the other seasons, or with
+    // `tuft_one_in` 0.
+    assert_eq!(list.tagged(seasons::TUFT_TAG).count(), draw_list(&world).tagged(seasons::TUFT_TAG).count());
+    for season in [Season::Spring, Season::Summer, Season::Fall] {
+        assert_eq!(draw_list(&at("clearing", season)).tagged(seasons::TUFT_TAG).count(), 0, "{season:?}");
+    }
+    let mut none = world.clone();
+    none.tuning.seasons.tuft_one_in = 0;
+    assert_eq!(draw_list(&none).tagged(seasons::TUFT_TAG).count(), 0);
+    // In town too.
+    assert!(draw_list(&world_at("town")).tagged(seasons::TUFT_TAG).count() > 0, "tufts in town");
 }
 
 #[test]

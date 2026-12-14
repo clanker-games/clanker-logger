@@ -178,15 +178,43 @@ fn the_open_menu_names_what_a_does_on_the_row_picked() {
 
 #[test]
 fn a_line_too_long_closes_its_gaps_and_then_drops_the_menu_s_arrows() {
-    // At the wheel in town, the truck's Drive tab would say "Z drive there  ^v
-    // pick  <> tab  X get out", past the screen's edge: its gaps close to a
-    // space, and every hint stays.
-    let world = World::new(1, common::priced("town_truck"));
-    assert_eq!(bar(&world), "Z drive there ^v pick <> tab X get out");
-    assert!(bar(&world).len() < COLUMNS);
-    // Longer still, `<> tab` goes first and then `^v pick`; the way out stays.
+    // The warehouse's menu with a long first hint would run past the
+    // screen's edge: its gaps close to a space, and every hint stays.
+    let world = World::new(1, common::priced("menu"));
+    assert_eq!(bar(&world), "Z fill  ^v pick  <> tab  X close");
     let mut long = hints(&world);
-    long[0].text = "drive there and back".to_string();
+    long[0].text = "fill the order".to_string();
+    let fitted = logger::hud::fit(long.clone());
+    assert_eq!(line(&fitted), "Z fill the order ^v pick <> tab X close");
+    assert!(line(&fitted).len() <= COLUMNS);
+    // Longer still, `<> tab` goes first and then `^v pick`; the way out stays.
+    long[0].text = "fill the order for them all".to_string();
     let fitted = logger::hud::fit(long);
-    assert_eq!(line(&fitted), "Z drive there and back  X get out");
+    assert_eq!(line(&fitted), "Z fill the order for them all  X close");
+}
+
+#[test]
+fn walking_up_to_a_home_in_town_the_bar_says_whose_it_is() {
+    // D104: on foot before a home's door, who lives there.
+    let mut world = world_at("town");
+    let map = world.town.map.clone();
+    let stand = |world: &mut World, home: usize| {
+        let front = logger::town::home_front(&map, home);
+        world.player = logger::Player::standing_at((front.center().x as i32, front.y as i32 + 6));
+        world.player.facing = logger::Facing::Up;
+    };
+    for (home, name) in [(0, "Mabel & Otto's"), (1, "June's"), (2, "Hank's"), (3, "Rosa's")] {
+        stand(&mut world, home);
+        assert!(bar(&world).starts_with(name), "home {home}: {}", bar(&world));
+    }
+    // Down the lane, no one's until someone moves in.
+    stand(&mut world, 4);
+    assert!(!bar(&world).contains("Nell"), "{}", bar(&world));
+    let mut world = world_at("homes_built");
+    stand(&mut world, 4);
+    assert!(bar(&world).starts_with("Nell's"), "{}", bar(&world));
+    // Away from the homes, no name.
+    let arrive = world.town.map.spawns_of("arrive").next().unwrap();
+    world.player = logger::Player::on_cell(&world.town.map, arrive);
+    assert!(!bar(&world).contains("'s"), "{}", bar(&world));
 }

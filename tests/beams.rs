@@ -13,7 +13,7 @@ mod common;
 
 use common::{A, B, DOWN, held, no_calls, press, priced};
 use engine::prelude::*;
-use logger::errand::{self, BedOffer, Dest, Stop};
+use logger::errand::{self, BedOffer, Stop};
 use logger::grapple::{self, Offer};
 use logger::hud::{HUD_TAG, hints, line};
 use logger::overview::{self, Mark};
@@ -203,16 +203,7 @@ fn the_general_store_buys_a_beam_off_the_bed_and_half_again_on_market_day() {
     world.tuning.workshop.beam.pay = 1000;
     world.truck.as_mut().unwrap().goods = vec![Armful { good: Good::Beam, count: 1 }, Armful { good: Good::Beam, count: 1 }];
     // Driven to the general store and parked.
-    let row = Dest::all().iter().position(|&each| each == Dest::Stop(Stop::Goods)).unwrap();
-    while world.menu.unwrap().row < row as u32 {
-        press(&mut world, DOWN);
-    }
-    no_calls(press(&mut world, A));
-    for _ in 0..3000 {
-        if held(&mut world, Input::NONE, 1).contains(&Event::Parked { stop: Stop::Goods }) {
-            break;
-        }
-    }
+    common::park_in_town(&mut world, Stop::Goods);
     assert_eq!(errand::parked_at(&world), Some(Stop::Goods));
     // Too heavy to take off the bed by hand.
     let kg = shed::beam_kg(&world);

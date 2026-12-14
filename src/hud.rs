@@ -149,11 +149,8 @@ fn keys(world: &World) -> Vec<Hint> {
             Offer::NoRoom => note("no room outside"),
             Offer::TooHeavy(_) => note("too heavy to lift"),
             Offer::BedFull => note("truck full"),
-            Offer::Seated => note("get out to unload"),
             Offer::Deliver => key(buttons::A, "unload here"),
             Offer::UnloadAt(stop) => note(&format!("unload at {}", stop.name())),
-            Offer::Drive => key(buttons::A, "drive there"),
-            Offer::Here => note("here"),
             Offer::Nothing if open.tab == Tab::Stock => note("nothing in stock"),
             Offer::Nothing if open.tab == Tab::Scrap => note("no wood in stock"),
             Offer::Nothing if open.tab == Tab::Bed => note("bed empty"),
@@ -191,12 +188,14 @@ fn keys(world: &World) -> Vec<Hint> {
         if crate::folk::talking(world) {
             return vec![key(buttons::A, "ok")];
         }
-        if let Some(errand) = crate::errand::errand(world)
-            && let Some(dest) = errand.to
-        {
-            return vec![note(&format!("to {}", dest.name()))];
+        if truck::driving(world) {
+            return town_wheel(world);
         }
         let mut hints = Vec::new();
+        // Whose home they stand before (D104).
+        if let Some(name) = town::before(world) {
+            hints.push(note(&name));
+        }
         if let Some(store) = town::door(world) {
             hints.push(key(buttons::A, store.sign()));
         } else {
@@ -211,16 +210,19 @@ fn keys(world: &World) -> Vec<Hint> {
                 None if crate::errand::at_hand(world) && haul::hands_full(world) => {
                     hints.push(if truck::full(world) { note("truck full") } else { key(buttons::A, "load truck") });
                 }
-                None if crate::errand::at_hand(world) => hints.push(key(buttons::A, "truck")),
-                None => {}
+                None => match crate::errand::part_at_hand(world) {
+                    Some(crate::errand::Part::Cab) => hints.push(key(buttons::A, "drive")),
+                    Some(crate::errand::Part::Bed) => hints.push(key(buttons::A, "bed")),
+                    None => {}
+                },
             }
         }
         if let Some(what) = holding(world)
-            && hints.is_empty()
+            && hints.len() == usize::from(town::before(world).is_some())
         {
             hints.push(note(&what));
         }
-        if hints.is_empty() && crate::fishing::spot(world).is_some() {
+        if hints.len() == usize::from(town::before(world).is_some()) && crate::fishing::spot(world).is_some() {
             hints.push(key(buttons::A, "cast"));
         }
         if town::near_exit(world) {
@@ -786,6 +788,40 @@ fn jinker_hints(world: &World, end: crate::tractor::End, hints: &mut Vec<Hint>) 
         (None, None) => {}
     }
 }
+
+/// At the wheel in town (D104): the stop the truck stands at, by whose home
+/// it is; the arrows that drive it, and down the lane near its head; `b`
+/// out; and home off the street's east end.
+fn town_wheel(world: &World) -> Vec<Hint> {
+    let Some(errand) = crate::errand::errand(world) else { return Vec::new() };
+    if errand.turn.is_some() {
+        return vec![note("turning round")];
+    }
+    let mut hints = Vec::new();
+    if let Some(stop) = crate::errand::stop(world) {
+        hints.push(note(&crate::errand::label(world, stop)));
+    }
+    let map = &world.town.map;
+    let turn = crate::errand::lane_turn(map);
+    let street = errand.at.1 == turn.1;
+    if street {
+        hints.push(key("<>", "drive"));
+        if (errand.at.0 - turn.0).abs() <= crate::errand::LANE_REACH {
+            hints.push(key("v", "lane"));
+        }
+    } else {
+        hints.push(key("^v", "drive"));
+    }
+    hints.push(key(buttons::B, "get out"));
+    if street && errand.at.0 >= crate::errand::way_in(map).0 - HOME_NEAR {
+        hints.push(key(">", "home"));
+    }
+    hints
+}
+
+/// How near the street's east end, in pixels, the hint bar at the wheel says
+/// right goes home.
+const HOME_NEAR: i32 = 24;
 
 /// What the logger holds, in words, if anything: "carrying 3 m", "carrying 2
 /// Stools".

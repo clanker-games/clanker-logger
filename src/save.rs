@@ -368,6 +368,8 @@ pub fn load(seed: u64, tuning: Tuning, save: &Save) -> Result<World, String> {
     for tree in &world.trees {
         world.map.set(tree.trunk, TRUNK_KIND);
     }
+    // The west road's end open in a save made before it was (D103).
+    crate::town::clear_west_road(&mut world);
     for cell in kept.planted.iter().flat_map(Sapling::cells) {
         world.map.set(cell, SAPLING_KIND);
     }

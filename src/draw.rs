@@ -129,6 +129,7 @@ fn ground(world: &World, view: Rect, d: &mut DrawList) {
         crate::lawn::draw(world, view, d);
     });
     crate::seasons::draw_puddles(world, &world.map, view, d);
+    crate::seasons::draw_tufts(world, &world.map, view, d);
     warehouse::draw_zone(world, d);
     crate::workshop::draw_zone(world, d);
     crate::shed::draw_zone(world, d);

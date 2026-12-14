@@ -8,11 +8,10 @@
 
 mod common;
 
-use common::{A, DOWN, at_door, draw_list, held, no_calls, press, priced, world_at};
+use common::{A, at_door, draw_list, no_calls, press, priced, world_at};
 use engine::prelude::*;
-use logger::errand::{Dest, Stop};
+use logger::errand::Stop;
 use logger::folk::Who;
-use logger::menu::Tab;
 use logger::projects::{self, Project};
 use logger::quests::{self, Quest};
 use logger::shop::{self, Item};
@@ -29,16 +28,6 @@ fn mornings(world: &mut World, count: u32) -> Vec<Event> {
     }
     world.check_invariants().unwrap();
     events
-}
-
-/// Picks `dest` on the Drive tab and drives there.
-fn drive(world: &mut World, dest: Dest) {
-    assert_eq!(world.menu.map(|menu| menu.tab), Some(Tab::Drive));
-    let row = Dest::all().iter().position(|&held| held == dest).unwrap();
-    while (world.menu.unwrap().row as usize) < row {
-        press(world, DOWN);
-    }
-    no_calls(press(world, A));
 }
 
 #[test]
@@ -65,17 +54,7 @@ fn the_truck_brings_the_maple_and_oak_down_the_lane_and_a_short_quarter_stays_on
     let short = log(&mut world, Species::Oak, 4);
     world.truck.as_mut().unwrap().load.insert(0, short);
     world.truck.as_mut().unwrap().load.pop();
-    drive(&mut world, Dest::Stop(Stop::LaneEast));
-    let mut parked = false;
-    for _ in 0..8000 {
-        let events = held(&mut world, Input::NONE, 1);
-        world.check_invariants().unwrap();
-        if events.contains(&Event::Parked { stop: Stop::LaneEast }) {
-            parked = true;
-            break;
-        }
-    }
-    assert!(parked, "parked down the lane");
+    common::park_in_town(&mut world, Stop::LaneEast);
     assert!(projects::truck_at_lot(&world));
     // Four maple and one oak quarter of 3 m off; the 2 m quarter stays.
     assert_eq!(projects::on_bed(&world), 5);

@@ -41,6 +41,9 @@ pub const PUDDLE_TAG: &str = "puddle";
 pub struct SeasonsTuning {
     /// Days in each season.
     pub days: u32,
+    /// Which day of winter a new game's first day is (D103): the last, so the
+    /// first sleep wakes in spring.
+    pub start_day: u32,
     /// The logger's walk in fall on wet ground, as `[player]`'s: 40 is 2
     /// pixels in 3 steps, the nearest even beat to 70% of the walk.
     pub fall_speed: f32,
@@ -62,6 +65,9 @@ pub struct SeasonsTuning {
     /// One block of the air in this many holds a raindrop at a time, and
     /// a snowflake.
     pub drop_one_in: u32,
+    /// One cell of grass in this many shows a tuft through winter's snow
+    /// (D103), dead grass, a sprig of berries or heather; 0 none.
+    pub tuft_one_in: u32,
 }
 
 /// A season.
@@ -106,10 +112,26 @@ pub enum Weather {
     Snow,
 }
 
+/// Day `day`'s place in the year, from 0 on the first day of winter: a new
+/// game's day 1 is winter's `start_day` (D103).
+pub fn year_day(tuning: &SeasonsTuning, day: u32) -> u32 {
+    let days = tuning.days.max(1);
+    day.max(1) - 1 + tuning.start_day.clamp(1, days) - 1
+}
+
 /// The season of day `day`, counted from 1.
 pub fn of_day(tuning: &SeasonsTuning, day: u32) -> Season {
+    Season::ALL[(year_day(tuning, day) / tuning.days.max(1) % 4) as usize]
+}
+
+/// The first day of `season`, from day 1: the next to come, so winter's is in
+/// the second year when the game starts late in it.
+pub fn first_day_of(tuning: &SeasonsTuning, season: Season) -> u32 {
     let days = tuning.days.max(1);
-    Season::ALL[((day.max(1) - 1) / days % 4) as usize]
+    let year = days * 4;
+    let index = Season::ALL.iter().position(|&each| each == season).unwrap_or(0) as u32;
+    let offset = year_day(tuning, 1);
+    (index * days + year - offset) % year + 1
 }
 
 /// The season today.
@@ -119,7 +141,7 @@ pub fn now(world: &World) -> Season {
 
 /// Which day of its season `day` is, from 1.
 pub fn day_in(tuning: &SeasonsTuning, day: u32) -> u32 {
-    (day.max(1) - 1) % tuning.days.max(1) + 1
+    year_day(tuning, day) % tuning.days.max(1) + 1
 }
 
 /// The season that begins on day `day`, if one does: none on day 1, which the
@@ -352,8 +374,11 @@ pub fn draw_puddles(world: &World, map: &Map, view: Rect, d: &mut DrawList) {
     let (cw, ch) = (cw as i64, ch as i64);
     let raining = weather(world) == Weather::Rain;
     let t = time(world);
-    for row in (view.y as i64).div_euclid(ch)..=(view.bottom() as i64).div_euclid(ch) {
-        for col in (view.x as i64).div_euclid(cw)..=(view.right() as i64).div_euclid(cw) {
+    // The cells in view, counted from the map's own corner, as the tufts'.
+    let (ax, ay) = map.at();
+    let (x, y) = (view.x as i64 - i64::from(ax), view.y as i64 - i64::from(ay));
+    for row in y.div_euclid(ch)..=(y + view.h as i64).div_euclid(ch) {
+        for col in x.div_euclid(cw)..=(x + view.w as i64).div_euclid(cw) {
             let Some((at, w)) = puddle(tuning, map, col, row) else { continue };
             let id = (row * 1000 + col) as u32;
             // Shallow water, darker on the far side, the sky's grey caught in
@@ -370,6 +395,75 @@ pub fn draw_puddles(world: &World, map: &Map, view: Rect, d: &mut DrawList) {
                     let x = at.x + 1.0 + ((hash(col, t.div_euclid(turn)) % (w as u32 - 2).max(1)) as f32);
                     d.rect(Rect::new(x, at.y + 1.0, 2.0, 1.0), PUDDLE_LIGHT).tag(PUDDLE_TAG, id);
                 }
+            }
+        }
+    }
+}
+
+/// The tag of a winter tuft (D103), and its sprite and its frames.
+pub const TUFT_TAG: &str = "winter_tuft";
+pub const TUFT_SPRITE: &str = "winter_tuft";
+pub const TUFT_FRAMES: u32 = 4;
+
+/// The patch of tufts through the snow on a cell in winter (D103): one to
+/// three, each its root and its frame, if the cell shows any. Only on grass
+/// with grass on all four sides, so none stands at an edge, against a trunk
+/// or a building.
+pub fn tufts(tuning: &SeasonsTuning, map: &Map, col: i64, row: i64) -> Vec<(Vec2, u32)> {
+    if tuning.tuft_one_in == 0 || col < 1 || row < 1 {
+        return Vec::new();
+    }
+    let kind = |c: i64, r: i64| map.kind(Cell::new(c as u32, r as u32));
+    if kind(col, row) != Some("grass") {
+        return Vec::new();
+    }
+    let h = hash(col ^ 0x7e11, row);
+    if !h.is_multiple_of(tuning.tuft_one_in) {
+        return Vec::new();
+    }
+    if [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|(dc, dr)| kind(col + dc, row + dr) != Some("grass")) {
+        return Vec::new();
+    }
+    let rect = map.cell_rect(Cell::new(col as u32, row as u32));
+    let middle = vec2(rect.x + 2.0 + ((h >> 8) % 4) as f32, rect.y + 3.0 + ((h >> 12) % 4) as f32);
+    let count = 1 + (h >> 20) % 3;
+    // The rest of the patch beside the first, each a few pixels off it, the
+    // patch of one look but now and then another among it.
+    let look = (h >> 16) % TUFT_FRAMES;
+    (0..count)
+        .map(|index| {
+            let each = hash(i64::from(h), i64::from(index));
+            let off = match index {
+                0 => vec2(0.0, 0.0),
+                _ => vec2(
+                    if index == 1 { 4.0 } else { -4.0 } + (each % 3) as f32 - 1.0,
+                    ((each >> 4) % 5) as f32 - 2.0,
+                ),
+            };
+            let frame = if (each >> 8).is_multiple_of(4) { (look + 1 + (each >> 12) % 3) % TUFT_FRAMES } else { look };
+            (middle + off, frame)
+        })
+        .collect()
+}
+
+/// The tufts in `view` in winter, on `map` (D103): drawn after the ground in
+/// their own colors, not the snow's grade, and under the shadows, as low as
+/// what lies flat.
+pub fn draw_tufts(world: &World, map: &Map, view: Rect, d: &mut DrawList) {
+    if now(world) != Season::Winter {
+        return;
+    }
+    let tuning = &world.tuning.seasons;
+    let (cw, ch) = map.cell_size();
+    let (cw, ch) = (cw as i64, ch as i64);
+    // The cells in view, counted from the map's own corner: the town's lies
+    // far west of the homestead's.
+    let (ax, ay) = map.at();
+    let (x, y) = (view.x as i64 - i64::from(ax), view.y as i64 - i64::from(ay));
+    for row in y.div_euclid(ch)..=(y + view.h as i64 + 8).div_euclid(ch) {
+        for col in (x - 8).div_euclid(cw)..=(x + view.w as i64 + 8).div_euclid(cw) {
+            for (at, frame) in tufts(tuning, map, col, row) {
+                d.sprite(TUFT_SPRITE, at).frame(frame).tag(TUFT_TAG, (row * 1000 + col) as u32);
             }
         }
     }

@@ -203,7 +203,7 @@ fn a_acts_once_a_press_and_names_what_it_would_do() {
 #[test]
 fn the_menu_reads_as_its_title_tabs_and_rows() {
     let mut world = open();
-    let title = format!("{:<11}{:<21}{}", "WAREHOUSE", "Winter 1", "$0");
+    let title = format!("{:<11}{:<21}{}", "WAREHOUSE", "Winter 7", "$0");
     let tabs = format!("{:<8}{:<7}{:<7}{:<6}{}", "Orders", "Stock", "Scrap", "Shop", "Sleep");
     let row = |mark: &str, wood: &str, pay: &str, have: &str| format!("{mark:<2}{wood:<15}{pay:<6}{have}");
     assert_eq!(
@@ -327,30 +327,6 @@ fn every_row_fits_the_panel_over_mashed_runs() {
             }
         }
     }
-}
-
-#[test]
-fn the_truck_s_fourteen_stops_scroll_inside_the_panel() {
-    // In town at the wheel (D59), the Drive tab has the thirteen stops, the
-    // stage's lot and the three down the lane among them (D88), and Home: more
-    // than the panel shows, so it scrolls, every row inside it.
-    let mut world = World::new(1, priced("town_truck"));
-    assert_eq!(menu(&world), (Tab::Drive, 0));
-    let rows = row_count(&world, Tab::Drive);
-    assert_eq!(rows, 14);
-    for row in 0..rows {
-        for (pos, text) in drawn(&world) {
-            let glyphs = Rect::new(pos.x, pos.y, 8.0 * text.len() as f32, 8.0);
-            assert!(PANEL.contains_rect(glyphs), "row {row}: `{text}` at {pos:?} leaves the panel");
-        }
-        press(&mut world, DOWN);
-    }
-    // Down from Home, the last, went round to the first; up from it, Home is
-    // picked and shown again.
-    assert_eq!(menu(&world), (Tab::Drive, 0));
-    press(&mut world, UP);
-    assert_eq!(menu(&world), (Tab::Drive, rows - 1));
-    assert!(lines(&world).iter().any(|line| line.starts_with('>') && line.contains("Home")), "{:?}", lines(&world));
 }
 
 #[test]

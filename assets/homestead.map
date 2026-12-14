@@ -157,9 +157,11 @@ legend P = path_stone
 legend E = path_brick
 legend G = path_gravel
 # The west road to town (D46): gravel from the yard out the west edge,
-# round two pines. `west` is its end, where the logger goes to town, and
-# `from_town` where they come back; `cow_road` and `truck_road` are where
-# the cow and the truck bought in town wait.
+# round two pines, which the game clears at a new game with the five beside
+# them (D103), the file keeping them so every tree's id holds. `west` is its
+# end, where the logger goes to town, and `from_town` where they come back;
+# `cow_road` and `truck_road` are where the cow and the truck bought in town
+# wait.
 legend W = gravel + west
 legend A = gravel + from_town
 legend K = gravel + cow_road

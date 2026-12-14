@@ -53,12 +53,15 @@ fn twenty_four_giants_stand_in_the_hills_and_every_other_tree_keeps_its_id() {
         assert!((44..=56).contains(&tree.length()), "{}", tree.length());
     }
     // Every other tree is the map's own, with the id a game before the giants
-    // gave it; those gone stood inside a site.
+    // gave it; those gone stood inside a site, or at the west road's end,
+    // cleared at a new game (D103).
     let map_trees = trees::from_map(&world.map, &mut Ids::new());
     let standing: BTreeSet<(u32, Cell)> =
         (world.trees.iter()).filter(|tree| !tree.giant).map(|tree| (tree.id, tree.trunk)).collect();
+    let road: BTreeSet<Cell> = logger::town::road_clear_cells(&world.map).into_iter().collect();
     let in_a_site = |cell: Cell| {
-        SITES.iter().any(|&(col, row)| (col..col + 4).contains(&cell.col) && (row..row + 4).contains(&cell.row))
+        road.contains(&cell)
+            || SITES.iter().any(|&(col, row)| (col..col + 4).contains(&cell.col) && (row..row + 4).contains(&cell.row))
     };
     for tree in &map_trees {
         let kept = standing.contains(&(tree.id, tree.trunk));
