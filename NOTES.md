@@ -20,6 +20,7 @@ v0.3, dated today, and commits nothing. -->
 ## Controls
 
 - On a phone, the touch controls have a Shift button above A for the tractor's rear tool and the planter, and a gamepad's X button now works as Shift too.
+- On a phone held sideways, the touch controls sit in the black bars beside the game instead of over its corners.
 
 ## Interface
 
