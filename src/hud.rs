@@ -400,7 +400,7 @@ fn keys(world: &World) -> Vec<Hint> {
     } else if truck::held_by_lead(world) || crate::tractor::held_by_lead(world) {
         hints.push(note("let go of cow to drive"));
     }
-    // A held `a` takes the truck's last load off (D97).
+    // A held `a` takes the truck's last load off (D105).
     if truck::can_take(world) {
         hints.push(key("hold {a}", "take off"));
     }

@@ -136,7 +136,7 @@ pub const YARD: &[(Good, u32, u32)] = &[
     (Good::Posts, 4, 8),
 ];
 
-/// The goods `yard_turned` sets down in the block (D97), each with the way it
+/// The goods `yard_turned` sets down in the block (D105), each with the way it
 /// faces and its bottom-left cell from the block's top-left: a picnic table
 /// turned, two benches facing each other across the logger's cell, a bench and
 /// a chair from behind, two chairs from the side, a planter, a table, a
@@ -405,7 +405,7 @@ pub fn build(world: &mut World, name: &str) {
             }
         }
         // `decorating`'s block with every good of `YARD_TURNED` set down
-        // turned (D97), the arms empty, the logger between the benches facing
+        // turned (D105), the arms empty, the logger between the benches facing
         // up.
         "yard_turned" => {
             build(world, "decorating");
@@ -1530,7 +1530,7 @@ pub fn set_down(world: &mut World, good: Good, corner: Cell) {
     set_down_facing(world, good, Facing::Down, corner);
 }
 
-/// Sets `good` down facing `facing` (D97) with its bottom-left at `corner`,
+/// Sets `good` down facing `facing` (D105) with its bottom-left at `corner`,
 /// which must take it, as if from the arms.
 pub fn set_down_facing(world: &mut World, good: Good, facing: Facing, corner: Cell) {
     let held = world.arms.replace(crate::Armful { good, count: 1 });

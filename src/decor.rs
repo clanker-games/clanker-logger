@@ -20,7 +20,7 @@
 //! refuse it.
 //!
 //! A good with a front (a bench, a chair, a table, a planter, a picnic table,
-//! a signpost or a mailbox) is set down facing the logger (D97): its front
+//! a signpost or a mailbox) is set down facing the logger (D105): its front
 //! toward where they stand, so the way it faces is picked by the side it is
 //! set down from. One turned to face left or right takes its cells across and
 //! down swapped and is drawn from the side; one facing up is drawn from behind.
@@ -29,7 +29,7 @@
 //! picnic table) sits the logger on it and any button gets them up. They sit
 //! facing a bench's or a chair's front, whichever way it was turned; on a
 //! picnic table, on the bench on their side, facing across it; on a stool,
-//! turned round, facing back the way they came (D97); sitting still, they startle no animal. A bird visits a birdhouse by
+//! turned round, facing back the way they came (D105); sitting still, they startle no animal. A bird visits a birdhouse by
 //! day, now and then, and flies off when the logger comes near. A lamp post
 //! is lit from dusk to dawn as the town's lamps are (`clock`).
 //!
@@ -59,7 +59,7 @@ pub const PERCH_TAG: &str = "perch";
 pub const LAMP_LIGHT_TAG: &str = "decor_lamp";
 
 /// The logger's frame sitting, facing down (D70), as the townsfolk's (D54);
-/// facing up, seen from behind, and facing right, flipped to face left (D97).
+/// facing up, seen from behind, and facing right, flipped to face left (D105).
 pub const SIT_FRAME: u32 = 18;
 pub const SIT_UP_FRAME: u32 = 19;
 pub const SIT_SIDE_FRAME: u32 = 20;
@@ -157,7 +157,7 @@ pub struct Decor {
     pub cell: Cell,
     /// The ground under each of its cells, in reading order.
     pub under: Vec<Ground>,
-    /// The way its front faces (D97): toward the logger who set it down, for
+    /// The way its front faces (D105): toward the logger who set it down, for
     /// a good that `turns`; down for the rest. Older saves had none, and every
     /// good faced down.
     #[serde(default = "facing_down")]
@@ -181,7 +181,7 @@ impl Decor {
 }
 
 /// Whether `good` is set down facing the logger, with a sprite for each way
-/// (D97): the goods with a front.
+/// (D105): the goods with a front.
 pub fn turns(good: Good) -> bool {
     matches!(
         good,
@@ -195,7 +195,7 @@ pub fn facing_for(good: Good, facing: Facing) -> Facing {
     if turns(good) { facing.back() } else { Facing::Down }
 }
 
-/// The cells `good` takes facing `facing`, across and down (D97): its `size`
+/// The cells `good` takes facing `facing`, across and down (D105): its `size`
 /// facing up or down, and that turned, across and down swapped, facing left or
 /// right.
 pub fn size_facing(good: Good, facing: Facing) -> (u32, u32) {
@@ -303,7 +303,7 @@ pub fn spot(world: &World) -> Option<Spot> {
         return None;
     }
     let ahead = planting::ahead(&world.player, &world.map)?;
-    // A good with a front faces the logger (D97).
+    // A good with a front faces the logger (D105).
     let facing = facing_for(arms.good, world.player.facing);
     let size = size_facing(arms.good, facing);
     let Some(corner) = corner_from(ahead, world.player.facing, size) else {
@@ -555,7 +555,7 @@ pub fn press_flat(world: &mut World, input: &Input) -> bool {
 
 /// Sits the logger on decoration `index`, on its seat nearest them: on a
 /// picnic table, on the bench on their side; of seats as near, the one facing
-/// back the way they came, which picks a stool's way (D97).
+/// back the way they came, which picks a stool's way (D105).
 pub fn sit(world: &mut World, index: usize, events: &mut Vec<Event>) {
     let decor = &world.yard.placed[index];
     let (feet, back) = (world.player.feet(), world.player.facing.back());
@@ -595,7 +595,7 @@ pub fn base(map: &Map, decor: &Decor) -> Vec2 {
     vec2(rect.x, rect.bottom())
 }
 
-/// A place to sit on a decoration (D97): where the logger's feet are drawn,
+/// A place to sit on a decoration (D105): where the logger's feet are drawn,
 /// the way they face, and the y they are sorted by among the figures.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SeatSpot {
@@ -714,7 +714,7 @@ pub fn may_show(map: &Map, decor: &Decor, view: Rect) -> bool {
 /// and whether it is flipped.
 pub type Look = (&'static str, Vec2, bool);
 
-/// The sprite of a good with a front, turned to face `facing` (D97): from in
+/// The sprite of a good with a front, turned to face `facing` (D105): from in
 /// front, from behind, or from the side facing right, which mirrored about its
 /// origin faces left, the origin then its width east of the base so it keeps
 /// to its cells.
@@ -790,7 +790,7 @@ fn posts_in(world: &World, cell: Cell) -> bool {
 }
 
 /// A decoration, among the figures: its sprite, the rails to the fence posts
-/// east of fence posts and to those south of them (D97), and a bird on a
+/// east of fence posts and to those south of them (D105), and a bird on a
 /// birdhouse it visits.
 pub fn draw(world: &World, index: usize, d: &mut DrawList) {
     let decor = &world.yard.placed[index];
@@ -812,7 +812,7 @@ pub fn draw(world: &World, index: usize, d: &mut DrawList) {
 }
 
 /// The logger sitting at `feet`, facing `facing`: from in front, from behind
-/// or from the side (D97).
+/// or from the side (D105).
 pub fn draw_sitting(feet: Vec2, facing: Facing, d: &mut DrawList) {
     let frame = match facing {
         Facing::Down => SIT_FRAME,

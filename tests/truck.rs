@@ -4,7 +4,7 @@
 //! driven into the drop zone, `a` unloads the bed into stock. Trees do not fall
 //! on it, saplings are not planted round it, the closed track keeps it off and
 //! the train waits for it, and a save keeps what is on its bed. At home a held
-//! `a` at it takes its last load off into the arms (D97).
+//! `a` at it takes its last load off into the arms (D105).
 
 mod common;
 

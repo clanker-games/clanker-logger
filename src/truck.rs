@@ -6,7 +6,7 @@
 //! Whole logs stay the cow's.
 //!
 //! At home a held `a` at it, or at its small trailer, takes its last load off
-//! into the arms (D97): the last armful of goods, else the last piece light
+//! into the arms (D105): the last armful of goods, else the last piece light
 //! enough to lift; a tap still gets in.
 //!
 //! Its bed takes the workshop's goods too (D59): an armful loaded by hand is
@@ -83,7 +83,7 @@ pub struct Truck {
     pub driven: bool,
     /// Steps `a` has been held at it with empty hands and something on the
     /// bed, until let go as a tap, which gets in, or held `lift_steps`, which
-    /// takes its last load off (D97).
+    /// takes its last load off (D105).
     #[serde(default)]
     pub press: Option<u32>,
     /// How far toward the next pixel it has gone, in sixtieths of a pixel, as
@@ -258,7 +258,7 @@ pub fn arrive_at(world: &mut World, spawn: &str) {
     world.truck = Some(Truck::standing_at((center.x as i32, center.y as i32)));
 }
 
-/// What a held `a` at the truck takes off its bed (D97).
+/// What a held `a` at the truck takes off its bed (D105).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Takes {
     /// The armful of goods at this place of `goods`.
@@ -288,7 +288,7 @@ pub fn takes(world: &World) -> Option<Takes> {
     (!truck.goods.is_empty()).then(|| Takes::TooHeavy(crate::shed::beam_kg(world)))
 }
 
-/// Whether a held `a` would take a load off the truck (D97): at home, at the
+/// Whether a held `a` would take a load off the truck (D105): at home, at the
 /// truck or its small trailer, idle, with something on the bed.
 pub fn can_take(world: &World) -> bool {
     !crate::town::here(world)
@@ -299,7 +299,7 @@ pub fn can_take(world: &World) -> bool {
 
 /// The truck's part of a step with empty hands, after felling and lifting have
 /// had the buttons. A fresh `a` at it gets in, but with something on the bed it
-/// starts a press (D97): let go before `lift_steps` it gets in, and held that
+/// starts a press (D105): let go before `lift_steps` it gets in, and held that
 /// long it takes the last load off into the arms. Returns whether it used `a`.
 pub fn press(world: &mut World, input: &Input, events: &mut Vec<Event>) -> bool {
     let lift = world.tuning.haul.lift_steps;
@@ -336,7 +336,7 @@ pub fn press(world: &mut World, input: &Input, events: &mut Vec<Event>) -> bool 
     true
 }
 
-/// Takes the truck's last load it may lift off into the arms (D97), or refuses
+/// Takes the truck's last load it may lift off into the arms (D105), or refuses
 /// it too heavy.
 pub fn take(world: &mut World, events: &mut Vec<Event>) {
     let Some(takes) = takes(world) else { return };

@@ -140,7 +140,7 @@ fn held_a_at_the_trailer_takes_the_trucks_last_load_off() {
     world.player.facing = Facing::Up;
     assert!(truck_trailer::at_hand(&world) && !truck::at_hand(&world));
     assert_eq!(bar(&world), "hold Z take off");
-    // The last load, which rides on the trailer, comes off (D97).
+    // The last load, which rides on the trailer, comes off (D105).
     let lift = world.tuning.haul.lift_steps;
     let events = common::no_calls(held(&mut world, A, lift));
     assert_eq!(events, [Event::TookOut { piece: Some(1007), good: None, count: 1 }]);

@@ -1248,7 +1248,7 @@ This takes back D25's "Turned down: the buttons' own names, A and B", for a play
 
 Turned down: steps that wait for a press, which hold back a player who knows the way; a box that stops the game to explain; and lessons for the later tools, which wait until the first day's has been played.
 
-## D97. Goods turned to face the logger, seats sat on every way, and loads taken off the truck by hand
+## D105. Goods turned to face the logger, seats sat on every way, and loads taken off the truck by hand
 
 **Decided** (2026-12-13) by the designer, from a player's feedback ("Be able to rotate placeable items (planters, benches, picnic tables)", "Sit more than one direction on benches and picnic tables", "Be able to take stuff out of the truck with player character (Would especially help with fences and lampposts)"), picking the agent's recommended answer to each of four questions. Built on the branch `turning-decor`, in the sibling worktree `../clanker-logger-turning`, since another session was building seasons (D96) in the main folder at the same time.
 
