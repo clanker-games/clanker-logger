@@ -43,7 +43,7 @@ pub fn moo(clock: &Clock) -> u32 {
 
 /// Where `event`'s sound is in the world (D38), for those whose place is not
 /// the logger's: an animal's call, the crossing's bell, the church's bell and
-/// the train's whistle.
+/// the train's whistle, and a big animal's hoof (D106).
 /// Every other sound is the logger's own, or the warehouse's, or a tone of
 /// sleep, at the middle of the view or no place at all, so it has none.
 pub fn at(event: &Event) -> Option<(f32, f32)> {
@@ -53,7 +53,8 @@ pub fn at(event: &Event) -> Option<(f32, f32)> {
         | Event::Bell { x, y }
         | Event::ChurchBell { x, y }
         | Event::TrainHeld { x, y }
-        | Event::TrainCalled { x, y } => Some((x, y)),
+        | Event::TrainCalled { x, y }
+        | Event::Hoof { x, y } => Some((x, y)),
         _ => None,
     }
 }
@@ -180,6 +181,10 @@ pub fn of(event: &Event) -> Option<&'static str> {
             let calls = calls(*voice);
             calls[(*take as usize).clamp(1, calls.len()) - 1]
         }
+        Event::Footstep { ground } => ground.sound(),
+        Event::Hoof { .. } => "hoof",
+        Event::Engine { vehicle, .. } => vehicle.sound(),
+        Event::Gust => "gust",
         Event::TrainPassed { .. }
         | Event::OrderRotated { .. }
         | Event::TreeGrown { .. }

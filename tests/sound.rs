@@ -150,6 +150,15 @@ fn every_event() -> Vec<Event> {
         Event::LotRoped { item: Item::Barn, by: logger::barn::Blocker::Vehicle },
         Event::LotCleared { item: Item::Barn },
     ];
+    // Every footfall, the hoof, each engine and the gust (D106).
+    for ground in logger::ambient::Ground::ALL {
+        events.push(Event::Footstep { ground });
+    }
+    events.push(Event::Hoof { x: 0.0, y: 0.0 });
+    for vehicle in logger::ambient::Vehicle::ALL {
+        events.push(Event::Engine { vehicle, moving: true });
+    }
+    events.push(Event::Gust);
     // Every recording of every animal's call (D37).
     for voice in Voice::ALL {
         for take in 1..=sound::takes(voice) as u32 {

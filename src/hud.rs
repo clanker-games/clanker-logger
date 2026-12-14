@@ -206,6 +206,7 @@ fn keys(world: &World) -> Vec<Hint> {
                 }
                 Some(crate::folk::Listener::Board) => hints.push(key(buttons::A, "read")),
                 Some(crate::folk::Listener::Lot(_)) => hints.push(key(buttons::A, "read sign")),
+                Some(crate::folk::Listener::Door(_)) => hints.push(key(buttons::A, "leave by door")),
                 None if crate::projects::in_zone(world) && haul::hands_full(world) => hints.push(site_hint(world)),
                 None if crate::errand::at_hand(world) && haul::hands_full(world) => {
                     hints.push(if truck::full(world) { note("truck full") } else { key(buttons::A, "load truck") });

@@ -284,8 +284,8 @@ card = 4.0              # seconds the catch shows before it is let go, or Z
 # binoculars, calm and in view for `watch` seconds, by night only in a light.
 watch = 2.0
 glass_raise = 0.2       # seconds X is held before the binoculars are up
-glass_reach = [220.0, 140.0]  # the farthest the view pans from the logger through them, across and up or down
-glass_pan = 2.5         # pixels a step the view pans while an arrow is held, diagonals too
+glass_reach = [420.0, 260.0]  # the farthest the view pans from the logger through them, across and up or down
+glass_pan = 3.5         # pixels a step the view pans while an arrow is held, diagonals too
 glass_lead = 64.0       # pixels ahead the way faced the view starts when they come up
 glass_zoom = 2.0        # how much nearer the lenses bring the world
 
@@ -358,3 +358,12 @@ rain_ambient = "#d6dae6"       # the light by day under rain: a cloudy grey
 puddle_one_in = 7              # one cell of dirt in this many holds a puddle in fall, of grass four times as few
 tuft_one_in = 9                # one cell of grass in this many shows a tuft through winter's snow (D103)
 drop_one_in = 1                # one block of the air (24 by 24) in this many holds a raindrop or a snowflake at a time
+
+[ambient]
+# The world's small sounds (D106), each a short sound on a beat: the logger's
+# footfalls come with the walk's frames (`[player] walk_frame_steps`).
+idle_steps = 24         # steps between chugs of the engine at the wheel, standing
+moving_steps = 12       # the same while an arrow drives it
+walk_stride = 20        # steps between a big animal's hooves as it walks
+flee_stride = 9         # the same as it bolts
+hoof_reach = 48.0       # pixels past the view its hooves are still heard from

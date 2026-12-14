@@ -37,6 +37,7 @@
 //! in `tests/`. `cargo sim` runs it headless; `cargo play` opens its
 //! window.
 
+pub mod ambient;
 pub mod animals;
 pub mod barn;
 pub mod book;
@@ -195,6 +196,8 @@ pub struct Tuning {
     pub fishing: fishing::FishingTuning,
     /// The book and the binoculars (D101).
     pub book: book::BookTuning,
+    /// The world's small sounds (D106).
+    pub ambient: ambient::AmbientTuning,
 }
 
 impl Default for Tuning {
@@ -668,6 +671,7 @@ impl Game for World {
         // Through the trip's fade the buttons do nothing.
         let input = if town::step(self, input, events) { &Input::NONE } else { input };
         let in_town = town::here(self);
+        let walked = self.player.walk;
         // The binoculars are up while `b` is held with nothing else for it
         // (D101).
         let glassing = glass::step(self, input);
@@ -765,6 +769,8 @@ impl Game for World {
             let fresh = events[first..].to_vec();
             book::step(self, &fresh, events);
         }
+        // Footfalls, hooves, the engine and the wind (D106).
+        ambient::step(self, input, walked, events);
         tips::step(self, &events[first..]);
         lessons::step(self);
         self.camera = camera::follow(self.player.feet() + glass::offset(self), town::map(self));

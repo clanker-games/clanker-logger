@@ -3,7 +3,9 @@
 //! glass_raise` seconds. The logger stands, the view starts `glass_lead`
 //! pixels ahead the way they face, and the arrows pan it `glass_pan` pixels a
 //! step any way, diagonals too, as far as `glass_reach` from the logger, who
-//! turns to face where it looks. The lenses bring the world `glass_zoom` times
+//! turns to face where it looks. Where the camera stops at the map's edge the
+//! lenses look on off the screen's middle toward it, by `LOOK_SHIFT` at most,
+//! and the pan goes no further than that, so it never runs on out of sight. The lenses bring the world `glass_zoom` times
 //! nearer, by the engine's ring displacement (rule 34) about the middle of the
 //! two, its rim pressed a little as a lens's is. Letting `b` go lowers them
 //! and the view comes back. The hold begins with a fresh press: a `b` still
@@ -28,6 +30,11 @@ pub const LENS_RADIUS: f32 = 86.0;
 /// The middle of the view through the two lenses, on the screen, which the
 /// magnification is about.
 pub const MIDDLE: Vec2 = vec2(160.0, 82.0);
+
+/// How far the lenses' middle may move off the screen's from `MIDDLE`, each
+/// way, when the camera stops at the map's edge and cannot carry the view on:
+/// the lenses then look off-center toward the edge instead.
+pub const LOOK_SHIFT: Vec2 = vec2(100.0, 56.0);
 
 /// The largest ring the magnification is worked over, and the engine's most
 /// displacement (`MAX_DISPLACE`), which bounds it.
@@ -84,10 +91,44 @@ fn raise_steps(world: &World) -> u32 {
     (world.tuning.book.glass_raise * 60.0).round().max(1.0) as u32
 }
 
-/// `pan` held inside the reach.
+/// `pan` held inside the reach, and inside what the view can show: where the
+/// camera stops at the map's edge, as far as the lenses' middle can move off
+/// the screen's (`LOOK_SHIFT`) and no further, and from no nearer the edge
+/// than that, so every step of a pan moves what the lenses show.
 fn within(world: &World, pan: Vec2) -> Vec2 {
     let [across, down] = world.tuning.book.glass_reach;
-    vec2(pan.x.clamp(-across, across), pan.y.clamp(-down, down))
+    let feet = world.player.feet();
+    let area = crate::map_rect(town::map(world));
+    let x = along(pan.x, across, feet.x, area.x, area.w, crate::camera::VIEW_W, LOOK_SHIFT.x);
+    let y = along(pan.y, down, feet.y, area.y, area.h, crate::camera::VIEW_H, LOOK_SHIFT.y);
+    vec2(x, y)
+}
+
+/// One axis of `within`: the pan from `feet` held to `reach` and to where the
+/// view's middle can go on a map from `lo` of `size`, a view of `view` and the
+/// lenses `shift` off its middle.
+fn along(pan: f32, reach: f32, feet: f32, lo: f32, size: f32, view: f32, shift: f32) -> f32 {
+    let least = (lo + view / 2.0 - shift - feet).max(-reach);
+    let most = (lo + size - view / 2.0 + shift - feet).min(reach);
+    if least > most {
+        return (least + most) / 2.0;
+    }
+    pan.clamp(least, most)
+}
+
+/// The middle of the lenses' view on the screen: where the logger's feet and
+/// the pan put it, which is `MIDDLE` unless the camera has stopped at the
+/// map's edge, held to `LOOK_SHIFT` of it.
+pub fn look(world: &World) -> Vec2 {
+    if !up(world) {
+        return MIDDLE;
+    }
+    let half = vec2(crate::camera::VIEW_W, crate::camera::VIEW_H) / 2.0;
+    let off = world.player.feet() + offset(world) - (world.camera + half);
+    MIDDLE + vec2(
+        off.x.clamp(-LOOK_SHIFT.x, LOOK_SHIFT.x).round(),
+        off.y.clamp(-LOOK_SHIFT.y, LOOK_SHIFT.y).round(),
+    )
 }
 
 /// The way the logger faces looking along `pan`: its longer axis, the way
@@ -161,7 +202,7 @@ fn ring(world: &World) -> (f32, f32) {
 /// middle, the lenses' reach on the screen over the zoom.
 pub fn sight(world: &World) -> Rect {
     let zoom = world.tuning.book.glass_zoom.max(1.0);
-    let middle = world.camera + MIDDLE;
+    let middle = world.camera + look(world);
     let half = vec2((MIDDLE.x - LENSES[0].x + LENS_RADIUS) * 0.6, MIDDLE.y) / zoom;
     Rect::new(middle.x - half.x, middle.y - half.y, 2.0 * half.x, 2.0 * half.y)
 }
@@ -187,7 +228,7 @@ pub fn draw(world: &World, d: &mut DrawList) {
         d.layer();
         d.end_layer()
             .displace(Displace::Ring {
-                center: MIDDLE,
+                center: look(world),
                 radius,
                 width: radius,
                 amplitude,

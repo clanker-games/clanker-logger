@@ -14,12 +14,18 @@ v0.3, dated today, and commits nothing. -->
 - Benches, chairs, tables, planters, picnic tables, signposts and mailboxes now face you when you set them down, so set one down from the side to turn it. Fence posts in a column get rails too.
 - Sit on a bench or chair facing its front whichever way it faces, on either side of a picnic table, and on a stool facing back the way you came.
 - At home, hold Z at the truck or its trailer to take the last load off into your arms; a tap still gets in.
+- The world has small sounds now: your footsteps, soft on grass, crunching on gravel and snow, knocking on planks and splashing through the ford; the hooves of deer, moose and bears as they walk or bolt; the truck's and the tractor's engines while you drive; and the wind gusting through the trees on a breezy day.
+- In town, stand at someone's door facing it with what they asked for and press Z to leave it there for them, even when they are out.
 
 ## Controls
 
 ## Interface
 
 ## Fixes
+
+- The binoculars no longer stick near the edge of the map: they look on toward the edge as far as they can, and turn back the moment you press the other way. They also see much farther.
+- The truck turns round at the far west end of town even with its trailer behind it.
+- Short logs on the truck and its trailer lie end to end along the bed in a low load, instead of one to a row in a tall stair.
 
 # v0.15 · 2026-12-14
 

@@ -601,6 +601,10 @@ pub enum Listener {
     Folk(Who),
     Board,
     Lot(Project),
+    /// The door of the home of `who`, the logger before it facing it with
+    /// what an ask of theirs taken wants in their hands: it is left there for
+    /// them, as the truck's bed is unloaded at it, whether they are in or out.
+    Door(Who),
 }
 
 /// What someone says in the talk box.
@@ -620,6 +624,8 @@ pub enum Say {
     /// What the sign on a lot of the town's reads (D99): no one's words, the
     /// box's `who` the one who speaks for it.
     Sign(Project),
+    /// What of an ask was left by its giver's door, the box's `who`.
+    Left(Quest),
 }
 
 /// The talk box, while it is open: who, and what they said.
@@ -634,6 +640,7 @@ impl Talk {
     pub fn title(self) -> &'static str {
         match self.say {
             Say::Sign(_) => "Sign",
+            Say::Left(_) => "By the door",
             _ => self.who.name(),
         }
     }
@@ -668,6 +675,13 @@ impl Talk {
             }
             Say::Framed(project) => project.thanks().to_string(),
             Say::Sign(project) => projects::sign(world, project).join(" "),
+            Say::Left(quest) if quests::done(world, quest) => {
+                format!("Left for {}, the last of it. The pay was under the mat.", self.who.name())
+            }
+            Say::Left(quest) => {
+                let (given, count) = (quests::given(world, quest), quest.wants().1);
+                format!("Left for {}: that's {given} of {count}.", self.who.name())
+            }
         }
     }
 }
@@ -883,10 +897,29 @@ pub fn ahead(world: &World) -> Option<Listener> {
     if world.player.facing == Facing::Up && front.contains(world.player.body.rect().center()) {
         return Some(Listener::Board);
     }
+    if let Some(who) = door(world) {
+        return Some(Listener::Door(who));
+    }
     let lot = projects::lot_at(world)?;
     let brings = crate::haul::hands_full(world) && projects::taken(world, lot);
     let busy = brings || crate::errand::at_hand(world) || crate::truck::driving(world);
     (!busy).then_some(Listener::Lot(lot))
+}
+
+/// Whose door the logger stands before facing it, holding what an ask of
+/// theirs taken wants (D59): the front of their home, as `town::before` names
+/// it, facing up to it.
+fn door(world: &World) -> Option<Who> {
+    if world.player.facing != Facing::Up || !crate::haul::hands_full(world) {
+        return None;
+    }
+    let (map, feet) = (&world.town.map, world.player.body.rect().center());
+    let home = (0..town::HOMES + 2).find(|&home| town::home_front(map, home).contains(feet))?;
+    (Who::ALL.into_iter()).find(|&who| {
+        who.home() == home
+            && projects::moved_in(world, who)
+            && quests::due(world, who).is_some_and(|quest| quests::ready(world, quest))
+    })
 }
 
 /// Whether the talk box is open.
@@ -925,6 +958,14 @@ pub fn press(world: &mut World, input: &Input, events: &mut Vec<Event>) -> bool 
                 store: Store::Board,
                 work: 0,
             });
+            world.player.walk = 0;
+            world.player.idle = 0;
+            return true;
+        }
+        Listener::Door(who) => {
+            let Some(quest) = quests::due(world, who) else { return false };
+            quests::give(world, quest, events);
+            world.town.talk = Some(Talk { who, say: Say::Left(quest) });
             world.player.walk = 0;
             world.player.idle = 0;
             return true;

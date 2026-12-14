@@ -235,6 +235,40 @@ fn pressed_the_other_way_the_truck_turns_round_where_it_stands() {
 }
 
 #[test]
+fn at_the_street_s_west_end_the_truck_turns_round_with_its_trailer_and_without() {
+    for trailer in [false, true] {
+        let mut world = World::new(1, priced("town_truck"));
+        if trailer {
+            world.bought.push(Item::TruckTrailer);
+        }
+        // As far west as the street goes.
+        held(&mut world, LEFT, 2000);
+        let end = *errand::errand(&world).unwrap();
+        assert_eq!(end.facing, Facing::Left);
+        held(&mut world, LEFT, 10);
+        assert_eq!(errand::errand(&world).unwrap().at, end.at, "no further west");
+        // Right turns it round: with the trailer, which has no room straight
+        // behind it there, it pulls forward east as it turns.
+        held(&mut world, RIGHT, 1);
+        assert!(errand::turning(&world), "trailer {trailer}: turning");
+        let steps = world.tuning.truck.town_turn_steps;
+        held(&mut world, Input::NONE, steps);
+        let it = *errand::errand(&world).unwrap();
+        assert_eq!((it.facing, it.turn, it.at.1), (Facing::Right, None, end.at.1), "trailer {trailer}");
+        if trailer {
+            let behind = logger::truck_trailer::town_rect(&world).expect("the trailer behind");
+            assert!(logger::truck::fits(&world.town.map, behind), "the trailer on the street");
+            assert!(it.at.0 > end.at.0, "pulled forward");
+        } else {
+            assert_eq!(it.at, end.at, "on the spot");
+        }
+        // And it drives east.
+        held(&mut world, RIGHT, 10);
+        assert!(errand::errand(&world).unwrap().at.0 > it.at.0 + 10);
+    }
+}
+
+#[test]
 fn down_at_the_lane_s_head_the_truck_turns_down_it_and_up_again() {
     let mut world = World::new(1, priced("town_truck"));
     let turn = errand::lane_turn(&world.town.map);

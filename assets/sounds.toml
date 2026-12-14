@@ -657,3 +657,223 @@ kind = "modes"
 hz = 760
 modes = [[1.0, 0.5, 0.25], [2.76, 0.3, 0.15], [5.4, 0.12, 0.08]]
 level = 0.25
+
+# The world's small sounds (D106), each short and quiet, played over and over
+# on a beat: a footfall as each of the logger's feet comes down, by what is
+# under it; a big animal's hoof; a chug of the engine at the wheel; and a gust.
+
+# A boot on grass or dirt: a soft, dull pat, no wood in it.
+[step_soft]
+energy = -44
+vary = 1.0
+
+[[step_soft.layer]]
+kind = "noise"
+filter = "low"
+hz = 520
+attack = 0.004
+decay = 0.022
+seconds = 0.12
+
+[[step_soft.layer]]
+kind = "thump"
+hz = [140, 100]
+decay = 0.015
+level = 0.025
+
+# A boot on gravel: stones grinding under it, a short crunch.
+[step_gravel]
+energy = -42
+vary = 1.0
+
+[[step_gravel.layer]]
+kind = "grains"
+over = 0.07
+hz = [1400, 4200]
+count = 14
+decay = 0.003
+each = [0.4, 1.0]
+
+[[step_gravel.layer]]
+kind = "noise"
+filter = "band"
+hz = 900
+q = 0.7
+attack = 0.003
+decay = 0.02
+level = 0.4
+
+# A boot on stone or brick: a hard, short heel click.
+[step_stone]
+energy = -44
+vary = 1.0
+
+[[step_stone.layer]]
+kind = "noise"
+filter = "band"
+hz = 2200
+q = 1.2
+decay = 0.006
+seconds = 0.06
+
+[[step_stone.layer]]
+kind = "thump"
+hz = [190, 130]
+decay = 0.012
+level = 0.04
+
+# A boot on planks: a hollow knock of a deck.
+[step_wood]
+energy = -42
+vary = 1.0
+
+[[step_wood.layer]]
+preset = "knock"
+pitch = 0.8
+stretch = 0.7
+
+# A boot in the ford: water pushed aside and falling back.
+[step_water]
+energy = -40
+vary = 1.0
+
+[[step_water.layer]]
+kind = "noise"
+filter = "band"
+hz = [1400, 700]
+sweep = 0.06
+q = 0.8
+attack = 0.01
+decay = 0.07
+seconds = 0.35
+
+[[step_water.layer]]
+kind = "grains"
+over = 0.18
+hz = [1800, 5000]
+count = 10
+each = [0.2, 0.6]
+
+# A boot in snow: packed crystals squeaking and crunching.
+[step_snow]
+energy = -43
+vary = 1.0
+
+[[step_snow.layer]]
+kind = "grains"
+over = 0.09
+hz = [900, 2600]
+count = 18
+decay = 0.004
+each = [0.3, 0.8]
+
+[[step_snow.layer]]
+kind = "noise"
+filter = "low"
+hz = 400
+attack = 0.006
+decay = 0.03
+level = 0.5
+
+# A deer's, a moose's or a bear's foot on the ground: a dull thud with a
+# scuff of earth, heard from where it is.
+[hoof]
+energy = -40
+vary = 1.0
+
+[[hoof.layer]]
+kind = "thump"
+hz = [150, 90]
+decay = 0.025
+level = 0.4
+
+[[hoof.layer]]
+kind = "noise"
+filter = "band"
+hz = 650
+q = 0.8
+attack = 0.003
+decay = 0.022
+level = 1.6
+
+# The truck's engine at the wheel: a low chug of a petrol six, the next one
+# over its tail, so on a beat they run into a hum.
+[truck_hum]
+energy = -40
+vary = 0.6
+
+[[truck_hum.layer]]
+kind = "thump"
+hz = [100, 86]
+decay = 0.06
+seconds = 0.3
+level = 0.25
+
+[[truck_hum.layer]]
+kind = "noise"
+filter = "band"
+hz = 320
+q = 1.2
+rise = 0.03
+hold = 0.08
+decay = 0.08
+seconds = 0.35
+level = 2.0
+
+# The tractor's diesel, and the riding mower's: lower and knockier.
+[tractor_hum]
+energy = -39
+vary = 0.6
+
+[[tractor_hum.layer]]
+kind = "thump"
+hz = [74, 58]
+decay = 0.07
+seconds = 0.35
+level = 0.25
+
+[[tractor_hum.layer]]
+kind = "noise"
+filter = "band"
+hz = 240
+q = 1.2
+rise = 0.02
+hold = 0.06
+decay = 0.1
+seconds = 0.4
+level = 2.0
+
+[[tractor_hum.layer]]
+kind = "noise"
+filter = "band"
+hz = 900
+q = 1.5
+decay = 0.005
+level = 0.15
+
+# A gust of the wind running by: air swelling through the trees and dying away.
+[gust]
+energy = -36
+vary = 1.0
+
+[[gust.layer]]
+kind = "noise"
+filter = "band"
+hz = [380, 620]
+sweep = 0.8
+glide = "line"
+q = 0.6
+rise = 0.6
+hold = 0.25
+decay = 0.25
+seconds = 1.9
+
+[[gust.layer]]
+kind = "noise"
+filter = "high"
+hz = 2400
+rise = 0.7
+hold = 0.2
+decay = 0.2
+seconds = 1.8
+level = 0.06

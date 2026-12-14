@@ -770,13 +770,19 @@ pub const TRUCK_BED: Bed = Bed {
 };
 
 /// The loads of `truck` on `bed`, its middle at `middle`: from the side, each
-/// piece lying along it, two pixels high, stacked from the floor; from the
+/// piece lying along it, two pixels high, end to end in rows from the floor
+/// (`packed`); from the
 /// front or behind, their cut ends, three to a row. Then the goods, a load at
 /// a time along the bed.
 pub fn draw_bed(truck: &Truck, middle: Vec2, bed: &Bed, d: &mut DrawList) {
     draw_pieces(truck, middle, bed, d);
-    let (_, floor, _) = bed.side;
-    let top = middle.y + floor - 2.0 * truck.load.len() as f32 + 1.0;
+    let (_, floor, long) = bed.side;
+    let rows = if truck.facing.is_across() {
+        packed(&truck.load, long).iter().map(|&(row, _)| row + 1).max().unwrap_or(0)
+    } else {
+        truck.load.len() as u32
+    };
+    let top = middle.y + floor - 2.0 * rows as f32 + 1.0;
     let back = if truck.facing == Facing::Left { 1.0 } else { -1.0 };
     for (k, load) in truck.goods.iter().enumerate() {
         let along = if truck.facing.is_across() { back * (bed.goods_from + bed.goods_step * k as f32) } else { 0.0 };
@@ -786,13 +792,46 @@ pub fn draw_bed(truck: &Truck, middle: Vec2, bed: &Bed, d: &mut DrawList) {
     }
 }
 
+/// A piece's length on a bed `long` pixels long, seen from the side.
+fn side_len(piece: &Piece, long: f32) -> f32 {
+    ((piece.half_meters * PX_PER_M / 2) as f32).min(long).max(1.0)
+}
+
+/// Where each of `pieces` lies on a bed `long` pixels long seen from the
+/// side: its row up from the floor, and how far it lies from the cab's end.
+/// Each goes on the lowest row with room for it, end to end after the ones
+/// already there, so short logs lie in a low, even load and not one to a
+/// row in a stair of them.
+pub fn packed(pieces: &[Piece], long: f32) -> Vec<(u32, f32)> {
+    let mut used: Vec<f32> = Vec::new();
+    (pieces.iter())
+        .map(|piece| {
+            let len = side_len(piece, long);
+            let row = match used.iter().position(|&taken| taken + len <= long) {
+                Some(row) => row,
+                None => {
+                    used.push(0.0);
+                    used.len() - 1
+                }
+            };
+            let from = used[row];
+            used[row] += len;
+            (row as u32, from)
+        })
+        .collect()
+}
+
 fn draw_pieces(truck: &Truck, middle: Vec2, bed: &Bed, d: &mut DrawList) {
     if truck.facing.is_across() {
         let (left, floor, long) = bed.side;
-        for (k, piece) in truck.load.iter().enumerate() {
-            let len = ((piece.half_meters * PX_PER_M / 2) as f32).min(long);
-            let x = if truck.facing == Facing::Right { middle.x + left + long - len } else { middle.x - left - long };
-            let y = middle.y + floor - 2.0 * k as f32;
+        for (piece, (row, from)) in truck.load.iter().zip(packed(&truck.load, long)) {
+            let len = side_len(piece, long);
+            let x = if truck.facing == Facing::Right {
+                middle.x + left + long - from - len
+            } else {
+                middle.x - left - long + from
+            };
+            let y = middle.y + floor - 2.0 * row as f32;
             let tag = (bed.tag, piece.id);
             let [bark_light, bark_dark, cut_light, _] = piece.species.colors();
             d.rect(Rect::new(x, y - 1.0, len, 1.0), bark_light).tag(tag.0, tag.1);

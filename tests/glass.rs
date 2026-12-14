@@ -74,13 +74,24 @@ fn b_held_raises_them_and_the_arrows_pan_the_view_any_way_while_the_logger_stand
     let step = book.glass_pan / 2f32.sqrt();
     assert!((at.x - world.camera.x - 20.0 * step).abs() < 1.0 && (world.camera.y - at.y - 20.0 * step).abs() < 1.0);
     assert_eq!(world.player.facing, Facing::Right, "still more right than down");
-    // The camera stops at the map's edge; the pan, at its reach.
+    // Held on, the pan stops where the view can go no further, at its reach
+    // or where the lenses can look no nearer the map's edge, and a step back
+    // moves the view at once: none of it runs on out of sight.
     hold(&mut world, both(B, both(LEFT, DOWN)), 400);
-    assert_eq!(glass::offset(&world), vec2(-across, down));
-    assert_eq!(world.player.facing, Facing::Left);
+    let far = glass::offset(&world);
+    assert!(far.x < 0.0 && far.x >= -across && far.y > 0.0 && far.y <= down, "{far:?}");
+    hold(&mut world, both(B, both(LEFT, DOWN)), 1);
+    assert_eq!(glass::offset(&world), far, "no further than it goes");
+    let (look, camera_far) = (glass::look(&world), world.camera);
+    let facing = if far.x.abs() >= far.y.abs() { Facing::Left } else { Facing::Down };
+    assert_eq!(world.player.facing, facing, "facing the longer way of {far:?}");
+    hold(&mut world, both(B, RIGHT), 1);
+    assert!(world.camera.x > camera_far.x || glass::look(&world).x > look.x, "a step back shows at once");
     // Back to the middle across, more down than across: facing down; then up.
-    hold(&mut world, both(B, RIGHT), (across / book.glass_pan).round() as u32);
-    assert_eq!(glass::offset(&world), vec2(0.0, down));
+    hold(&mut world, both(B, RIGHT), 400);
+    let back = (glass::offset(&world).x / book.glass_pan).round() as u32;
+    hold(&mut world, both(B, LEFT), back);
+    assert!(glass::offset(&world).x.abs() < book.glass_pan, "{:?}", glass::offset(&world));
     assert_eq!(world.player.facing, Facing::Down);
     hold(&mut world, both(B, UP), 400);
     assert_eq!(world.player.facing, Facing::Up);
@@ -90,6 +101,45 @@ fn b_held_raises_them_and_the_arrows_pan_the_view_any_way_while_the_logger_stand
     assert!(world.glass.is_none() && !glass::up(&world));
     assert_eq!(world.camera, camera);
     assert_eq!(bar(&world), "");
+}
+
+#[test]
+fn at_the_maps_edge_the_lenses_look_on_toward_it_and_come_straight_back() {
+    let mut world = world_at("glass");
+    // The logger a few cells in from the map's west and north edges.
+    let area = world.map_rect();
+    world.player = logger::player::Player::standing_at((area.x as i32 + 40, area.y as i32 + 40));
+    world.player.facing = Facing::Left;
+    hold(&mut world, Input::NONE, 1);
+    let camera = world.camera;
+    assert_eq!(camera, vec2(area.x, area.y), "the camera stops at the corner");
+    let steps = raise(&world);
+    hold(&mut world, B, steps);
+    hold(&mut world, both(B, both(LEFT, UP)), 200);
+    assert!(glass::up(&world));
+    // The camera can go no further, so the lenses look off their middle
+    // toward the edge, as far as `LOOK_SHIFT`, and see it.
+    assert_eq!(world.camera, camera);
+    let look = glass::look(&world);
+    assert_eq!(look, glass::MIDDLE - glass::LOOK_SHIFT, "{look:?}");
+    let sight = book::sight(&world);
+    assert!(sight.x - area.x < 40.0 && sight.y - area.y < 40.0, "the edge in sight: {sight:?}");
+    // The pan went no further than that, so a step back moves the lenses.
+    hold(&mut world, both(B, RIGHT), 1);
+    assert!(glass::look(&world).x > look.x, "{:?} from {look:?}", glass::look(&world));
+    // And the ring the world is magnified by is about where they look.
+    let list = draw_list(&world);
+    let center = (list.commands().iter())
+        .filter(|command| command.tag.is_some_and(|tag| tag.kind == GLASS_TAG))
+        .find_map(|command| match &command.op {
+            Op::EndLayer { effects } => effects.iter().find_map(|effect| match effect {
+                Effect::Displace(Displace::Ring { center, .. }) => Some(*center),
+                _ => None,
+            }),
+            _ => None,
+        })
+        .expect("a ring displacement over the lenses");
+    assert_eq!(center, glass::look(&world));
 }
 
 #[test]
@@ -233,7 +283,8 @@ fn a_wary_animal_past_the_views_edge_is_watched_through_them() {
     let pan = ((230.0 - book.glass_lead) / book.glass_pan).ceil() as u32;
     let steps = raise(&world);
     let mut events = held(&mut world, B, steps);
-    events.extend(held(&mut world, both(B, RIGHT), pan + 30 + (book.watch * 60.0) as u32));
+    events.extend(held(&mut world, both(B, RIGHT), pan));
+    events.extend(held(&mut world, B, 30 + (book.watch * 60.0) as u32));
     assert!(glass::up(&world) && book::watching(&world));
     assert!(book::sight(&world).contains(at));
     assert!(events.contains(&Event::Discovered { entry: Entry::Animal(Kind::Moose) }), "{events:?}");

@@ -256,6 +256,52 @@ fn an_ask_for_logs_takes_them_a_piece_at_a_time_and_thanks_for_each() {
 }
 
 #[test]
+fn an_ask_is_left_by_its_givers_door_when_they_are_out() {
+    let mut world = with_done(world_at("square"), &[Quest::PondStool]);
+    world.quests.taken.push(Quest::Jetty);
+    // Hank is out by the pond; the logger stands before his home's door,
+    // facing it, a log of what he asked for in their arms.
+    assert!(world.town.folk[Who::Hank as usize].about());
+    let front = town::home_front(&world.town.map, Who::Hank.home());
+    let feet = front.center();
+    world.player = Player::standing_at((feet.x as i32, feet.y as i32));
+    world.player.facing = Facing::Up;
+    world.carry = Some(piece(&mut world, Species::Pine, 6));
+    assert_eq!(folk::ahead(&world), Some(folk::Listener::Door(Who::Hank)));
+    assert_eq!(bar(&world), "Hank's  Z leave by door");
+    assert_eq!(no_calls(press(&mut world, A)), [Event::Given { quest: Quest::Jetty, count: 1, given: 1 }]);
+    assert_eq!(world.carry, None);
+    let talk = world.town.talk.expect("a note of it");
+    assert_eq!((talk.title(), talk.text(&world).as_str()), ("By the door", "Left for Hank: that's 1 of 4."));
+    press(&mut world, A);
+    // Facing away, or with the wrong length, the door takes nothing.
+    world.carry = Some(piece(&mut world, Species::Pine, 7));
+    assert_eq!(folk::ahead(&world), None);
+    world.carry = Some(piece(&mut world, Species::Pine, 6));
+    world.player.facing = Facing::Down;
+    assert_eq!(folk::ahead(&world), None);
+    world.player.facing = Facing::Up;
+    // The rest left, the last of it pays.
+    for given in 2..=3 {
+        assert_eq!(no_calls(press(&mut world, A)), [Event::Given { quest: Quest::Jetty, count: 1, given }]);
+        press(&mut world, A);
+        world.carry = Some(piece(&mut world, Species::Pine, 6));
+    }
+    let money = world.money;
+    assert_eq!(no_calls(press(&mut world, A)), [Event::QuestDone { quest: Quest::Jetty, pay: 180, money: money + 180 }]);
+    assert!(quests::done(&world, Quest::Jetty));
+    let talk = world.town.talk.expect("a note of it");
+    assert!(talk.text(&world).contains("the last of it"), "{}", talk.text(&world));
+    for row in talk.lines(&world) {
+        assert!(row.chars().count() <= folk::BOX_COLUMNS, "{row}");
+    }
+    // With empty hands it is only Hank's.
+    press(&mut world, A);
+    assert_eq!(folk::ahead(&world), None);
+    assert_eq!(bar(&world), "Hank's");
+}
+
+#[test]
 fn otto_s_clock_takes_its_post_and_money_toward_its_face() {
     let mut world = with_done(world_at("square"), &[Quest::Garden]);
     world.quests.taken.push(Quest::Clock);

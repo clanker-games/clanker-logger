@@ -601,3 +601,18 @@ fn the_truck_is_drawn_among_the_figures_with_its_shadow_under_them() {
         assert!(index_of(&list, TRUCK_LOAD_TAG, piece.id) > body);
     }
 }
+
+#[test]
+fn short_logs_lie_end_to_end_on_the_bed_and_not_one_to_a_row() {
+    let piece = |half_meters: u32| Piece { id: half_meters, tree: 0, species: logger::Species::Pine, half_meters, crown: false };
+    let long = truck::TRUCK_BED.side.2;
+    // Four of 1 m and two of 2 m: two rows, each as long as the bed.
+    let load = [piece(2), piece(2), piece(4), piece(2), piece(2), piece(4)];
+    let rows = truck::packed(&load, long);
+    assert_eq!(rows, [(0, 0.0), (0, 4.0), (0, 8.0), (1, 0.0), (1, 4.0), (1, 8.0)]);
+    // A 3 m log leaves no room for another; a 1 m one goes beside it.
+    let rows = truck::packed(&[piece(6), piece(6), piece(2)], long);
+    assert_eq!(rows, [(0, 0.0), (1, 0.0), (0, 12.0)]);
+    // A log longer than the bed lies on it alone.
+    assert_eq!(truck::packed(&[piece(22), piece(2)], long), [(0, 0.0), (1, 0.0)]);
+}

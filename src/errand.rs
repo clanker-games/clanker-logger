@@ -173,6 +173,11 @@ impl Stop {
 pub struct Turn {
     pub to: Facing,
     pub left: u32,
+    /// Pixels the truck has still to pull forward the way it turns to, over
+    /// the turn's steps left: where its trailer has no room straight behind
+    /// it turned, at the street's end, it swings round ahead of it.
+    #[serde(default)]
+    pub pull: i32,
 }
 
 /// The truck in town.
@@ -729,6 +734,35 @@ fn room(world: &World, at: (i32, i32), facing: Facing, trailer: bool) -> bool {
         && behind.is_none_or(|rect| !someone_in(world, rect) && (!trailer || truck::fits(&world.town.map, rect)))
 }
 
+/// The most pixels a U-turn pulls the truck forward to find room for its
+/// trailer behind it: the trailer's gap and length.
+const MOST_PULL: i32 = 48;
+
+/// Where a U-turn at `at` to face `to` ends: the pixels the truck pulls
+/// forward the way it turns to, the fewest from none to `MOST_PULL` with room
+/// for it and its trailer straight behind it there, and for the truck all the
+/// way along, on the street or between the lane's ends; none if there is no
+/// such place.
+fn turn_room(world: &World, at: (i32, i32), to: Facing) -> Option<i32> {
+    let (dx, dy) = to.delta();
+    let most = if crate::truck_trailer::owned(world) { MOST_PULL } else { 0 };
+    let (head, end) = (lane_turn(&world.town.map).1, stop_at(&world.town.map, Stop::Church).1);
+    for pull in 0..=most {
+        // Down the lane, no further up than the street nor down past its end.
+        let y = at.1 + dy * pull;
+        if pull > 0 && (y < head || y > end) {
+            return None;
+        }
+        if !room(world, (at.0 + dx * pull, y), to, false) {
+            return None;
+        }
+        if room(world, (at.0 + dx * pull, y), to, true) {
+            return Some(pull);
+        }
+    }
+    None
+}
+
 /// The truck rolls a step's whole pixels toward `want`, at its speed on its
 /// beat: down from the street, along it to the lane's line first, facing as it
 /// was; no further up the lane than the street, nor down it past the church's
@@ -779,7 +813,10 @@ pub fn step(world: &mut World, input: &Input, events: &mut Vec<Event>) {
     let Some(mut errand) = errand(world).copied() else { return };
     world.player.idle = world.player.idle.saturating_add(1);
     if let Some(turn) = errand.turn {
-        errand.turn = (turn.left > 1).then_some(Turn { left: turn.left - 1, ..turn });
+        let now = (turn.pull + turn.left as i32 - 1) / (turn.left.max(1) as i32);
+        let (dx, dy) = turn.to.delta();
+        errand.at = (errand.at.0 + dx * now, errand.at.1 + dy * now);
+        errand.turn = (turn.left > 1).then_some(Turn { left: turn.left - 1, pull: turn.pull - now, ..turn });
         if errand.turn.is_none() {
             (errand.facing, errand.beat) = (turn.to, BEAT_START);
         }
@@ -790,9 +827,9 @@ pub fn step(world: &mut World, input: &Input, events: &mut Vec<Event>) {
         match way(&world.town.map, &errand, input) {
             None => errand.beat = BEAT_START,
             Some(Way::Round(to)) => {
-                if room(world, errand.at, to, true) {
+                if let Some(pull) = turn_room(world, errand.at, to) {
                     let left = world.tuning.truck.town_turn_steps.max(1);
-                    errand.turn = Some(Turn { to, left });
+                    errand.turn = Some(Turn { to, left, pull });
                 }
                 errand.beat = BEAT_START;
             }

@@ -364,4 +364,13 @@ pub enum Event {
         x: f32,
         y: f32,
     },
+    /// A foot of the logger's came down on `ground` (D106).
+    Footstep { ground: crate::ambient::Ground },
+    /// A big animal's hoof came down at `x`, `y` as it walked or bolted.
+    Hoof { x: f32, y: f32 },
+    /// A chug of the engine of the `vehicle` the logger drives, `moving` while
+    /// an arrow drives it.
+    Engine { vehicle: crate::ambient::Vehicle, moving: bool },
+    /// A front of the wind ran by on a breezy day.
+    Gust,
 }
