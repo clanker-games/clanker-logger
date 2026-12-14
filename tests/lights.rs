@@ -231,7 +231,7 @@ fn tractor_between_lamps(lamps: bool) -> World {
         let here = world.map.cell_at(middle).expect("on the map");
         for (index, (dc, dr)) in [(-3_i32, -5_i32), (3, -5), (-3, 1), (3, 1)].into_iter().enumerate() {
             let cell = Cell::new((here.col as i32 + dc) as _, (here.row as i32 + dr) as _);
-            let mut lamp = Decor { id: 900 + index as u32, good: Good::Lamp, cell, under: vec![] };
+            let mut lamp = Decor { id: 900 + index as u32, good: Good::Lamp, cell, under: vec![], facing: logger::Facing::Down };
             lamp.under = vec![Ground::Grass; lamp.cells().len()];
             world.yard.placed.push(lamp);
         }

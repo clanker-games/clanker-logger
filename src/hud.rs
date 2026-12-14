@@ -426,7 +426,7 @@ fn keys(world: &World) -> Vec<Hint> {
         }
     }
     if let Some(index) = crate::decor::faced(world) {
-        if world.yard.placed[index].good.seats() > 0 {
+        if !crate::decor::seats(&world.map, &world.yard.placed[index]).is_empty() {
             hints.push(key(buttons::A, "sit"));
         }
         hints.push(key("hold {a}", "pick up"));
@@ -437,6 +437,10 @@ fn keys(world: &World) -> Vec<Hint> {
         hints.push(key(buttons::A, "push mower"));
     } else if truck::held_by_lead(world) || crate::tractor::held_by_lead(world) {
         hints.push(note("let go of cow to drive"));
+    }
+    // A held `a` takes the truck's last load off (D105).
+    if truck::can_take(world) {
+        hints.push(key("hold {a}", "take off"));
     }
     match cow::offer(world) {
         Some(cow::Offer::Take) => hints.push(key(buttons::A, "lead cow")),

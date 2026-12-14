@@ -3,7 +3,8 @@
 //! axes at once, turns only where it fits, and never gets stuck; carrying a piece, `a` at it loads the bed, and
 //! driven into the drop zone, `a` unloads the bed into stock. Trees do not fall
 //! on it, saplings are not planted round it, the closed track keeps it off and
-//! the train waits for it, and a save keeps what is on its bed.
+//! the train waits for it, and a save keeps what is on its bed. At home a held
+//! `a` at it takes its last load off into the arms (D105).
 
 mod common;
 
@@ -159,6 +160,63 @@ fn a_at_the_truck_gets_in_and_b_gets_out_beside_it_facing_it() {
     assert_eq!(world.player.body.rect().y, rect.bottom());
     assert_eq!(world.player.facing, Facing::Up);
     assert_eq!(bar(&world), "Z drive");
+}
+
+/// A pine piece of `half_meters`, for the bed.
+fn pine(id: u32, half_meters: u32) -> Piece {
+    Piece { id, species: logger::Species::Pine, tree: 0, half_meters, crown: false }
+}
+
+#[test]
+fn held_a_at_the_truck_takes_its_last_load_off_and_a_tap_still_gets_in() {
+    let mut world = world_at("truck_owned");
+    world.bought.push(Item::Workshop);
+    below_the_truck(&mut world);
+    let lift = world.tuning.haul.lift_steps;
+    {
+        let truck = world.truck.as_mut().expect("a truck");
+        truck.load = vec![pine(900, 4), pine(901, 6), pine(902, 22)];
+        truck.goods = vec![logger::Armful { good: logger::Good::Lamp, count: 1 }];
+    }
+    world.check_invariants().unwrap();
+    assert_eq!(bar(&world), "Z drive  hold Z take off");
+    // A tap gets in, once it is let go.
+    let events = common::no_calls(press(&mut world, A));
+    assert_eq!(events, [Event::Boarded]);
+    common::no_calls(press(&mut world, B));
+    // Held, the goods come off first, the last armful.
+    let events = common::no_calls(held(&mut world, A, lift));
+    assert_eq!(events, [Event::TookOut { piece: None, good: Some(logger::Good::Lamp), count: 1 }]);
+    assert_eq!(World::sound(&events[0]), Some("lift"));
+    assert_eq!(world.arms, Some(logger::Armful { good: logger::Good::Lamp, count: 1 }));
+    assert!(!truck::driving(&world));
+    world.check_invariants().unwrap();
+    // With full hands, `a` loads them back on.
+    common::no_calls(held(&mut world, Input::NONE, 1));
+    let events = common::no_calls(press(&mut world, A));
+    assert!(matches!(events[..], [Event::GoodsLoaded { .. }]), "{events:?}");
+    the_truck(&world).goods.clone().pop().expect("back on the bed");
+    world.truck.as_mut().unwrap().goods.clear();
+    // Then the last piece light enough to lift: the 11 m piece is passed over.
+    let events = common::no_calls(held(&mut world, A, lift));
+    assert_eq!(events, [Event::TookOut { piece: Some(901), good: None, count: 1 }]);
+    assert_eq!(world.carry.as_ref().map(|piece| piece.id), Some(901));
+    world.carry = None;
+    common::no_calls(held(&mut world, Input::NONE, 1));
+    let events = common::no_calls(held(&mut world, A, lift));
+    assert_eq!(events, [Event::TookOut { piece: Some(900), good: None, count: 1 }]);
+    world.carry = None;
+    common::no_calls(held(&mut world, Input::NONE, 1));
+    // Only a piece too heavy to lift left: refused, and it stays.
+    let events = common::no_calls(held(&mut world, A, lift));
+    assert!(matches!(events[..], [Event::TakeRefused { why: warehouse::TakeRefusal::TooHeavy(_) }]), "{events:?}");
+    assert_eq!(the_truck(&world).load.len(), 1);
+    assert!(world.carry.is_none());
+    // An empty bed: a press gets in at once, as it always did.
+    world.truck.as_mut().unwrap().load.clear();
+    common::no_calls(held(&mut world, Input::NONE, 1));
+    assert_eq!(bar(&world), "Z drive");
+    assert_eq!(common::no_calls(held(&mut world, A, 1)), [Event::Boarded]);
 }
 
 #[test]

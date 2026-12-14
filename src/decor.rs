@@ -19,9 +19,17 @@
 //! its trail, the truck, the tractor and its trailer, and an animal on it
 //! refuse it.
 //!
+//! A good with a front (a bench, a chair, a table, a planter, a picnic table,
+//! a signpost or a mailbox) is set down facing the logger (D105): its front
+//! toward where they stand, so the way it faces is picked by the side it is
+//! set down from. One turned to face left or right takes its cells across and
+//! down swapped and is drawn from the side; one facing up is drawn from behind.
+//!
 //! Small touches: a tap of `a` at a seat (a stool, a chair, a bench or a
-//! picnic table) sits the logger on it, facing out, and any button gets them
-//! up; sitting still, they startle no animal. A bird visits a birdhouse by
+//! picnic table) sits the logger on it and any button gets them up. They sit
+//! facing a bench's or a chair's front, whichever way it was turned; on a
+//! picnic table, on the bench on their side, facing across it; on a stool,
+//! turned round, facing back the way they came (D105); sitting still, they startle no animal. A bird visits a birdhouse by
 //! day, now and then, and flies off when the logger comes near. A lamp post
 //! is lit from dusk to dawn as the town's lamps are (`clock`).
 //!
@@ -50,8 +58,11 @@ pub const GHOST_TAG: &str = "decor_ghost";
 pub const PERCH_TAG: &str = "perch";
 pub const LAMP_LIGHT_TAG: &str = "decor_lamp";
 
-/// The logger's frame sitting, facing down (D70), as the townsfolk's (D54).
+/// The logger's frame sitting, facing down (D70), as the townsfolk's (D54);
+/// facing up, seen from behind, and facing right, flipped to face left (D105).
 pub const SIT_FRAME: u32 = 18;
+pub const SIT_UP_FRAME: u32 = 19;
+pub const SIT_SIDE_FRAME: u32 = 20;
 
 /// How far a decoration's shadow falls from it, as the warehouse's does.
 pub const SHADOW: Vec2 = vec2(3.0, 2.0);
@@ -146,13 +157,50 @@ pub struct Decor {
     pub cell: Cell,
     /// The ground under each of its cells, in reading order.
     pub under: Vec<Ground>,
+    /// The way its front faces (D105): toward the logger who set it down, for
+    /// a good that `turns`; down for the rest. Older saves had none, and every
+    /// good faced down.
+    #[serde(default = "facing_down")]
+    pub facing: Facing,
+}
+
+fn facing_down() -> Facing {
+    Facing::Down
 }
 
 impl Decor {
     /// Its cells, in reading order.
     pub fn cells(&self) -> Vec<Cell> {
-        cells_from(self.cell, self.good.size())
+        cells_from(self.cell, self.size())
     }
+
+    /// The cells it takes, across and down, turned the way it faces.
+    pub fn size(&self) -> (u32, u32) {
+        size_facing(self.good, self.facing)
+    }
+}
+
+/// Whether `good` is set down facing the logger, with a sprite for each way
+/// (D105): the goods with a front.
+pub fn turns(good: Good) -> bool {
+    matches!(
+        good,
+        Good::Bench | Good::Chair | Good::Table | Good::Planter | Good::Picnic | Good::Signpost | Good::Mailbox
+    )
+}
+
+/// The way `good` faces set down by a logger facing `facing`: toward them if
+/// it `turns`, else down.
+pub fn facing_for(good: Good, facing: Facing) -> Facing {
+    if turns(good) { facing.back() } else { Facing::Down }
+}
+
+/// The cells `good` takes facing `facing`, across and down (D105): its `size`
+/// facing up or down, and that turned, across and down swapped, facing left or
+/// right.
+pub fn size_facing(good: Good, facing: Facing) -> (u32, u32) {
+    let (w, h) = good.size();
+    if facing.is_across() { (h, w) } else { (w, h) }
 }
 
 /// Where the logger sits: the decoration's id and which of its seats, from
@@ -202,12 +250,13 @@ pub enum Refusal {
     Animal,
 }
 
-/// The cells ahead where the armful's good would stand, its bottom-left, and
-/// why it may not, if it may not.
+/// The cells ahead where the armful's good would stand, its bottom-left, the
+/// way it would face, and why it may not, if it may not.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Spot {
     pub corner: Cell,
     pub cells: Vec<Cell>,
+    pub facing: Facing,
     pub refused: Option<Refusal>,
 }
 
@@ -254,17 +303,20 @@ pub fn spot(world: &World) -> Option<Spot> {
         return None;
     }
     let ahead = planting::ahead(&world.player, &world.map)?;
-    let size = arms.good.size();
+    // A good with a front faces the logger (D105).
+    let facing = facing_for(arms.good, world.player.facing);
+    let size = size_facing(arms.good, facing);
     let Some(corner) = corner_from(ahead, world.player.facing, size) else {
         return Some(Spot {
             corner: ahead,
             cells: vec![ahead],
+            facing,
             refused: Some(Refusal::Ground),
         });
     };
     let cells = cells_from(corner, size);
     let refused = refusal(world, &cells);
-    Some(Spot { corner, cells, refused })
+    Some(Spot { corner, cells, facing, refused })
 }
 
 /// The boxes kept clear of decorations: the drop zone, the barn's lot and
@@ -417,6 +469,7 @@ pub fn place(world: &mut World, spot: &Spot, events: &mut Vec<Event>) {
         good: arms.good,
         cell: spot.corner,
         under,
+        facing: spot.facing,
     });
     crate::haul::drop_from_arms(world, 1);
     events.push(Event::Placed {
@@ -463,7 +516,7 @@ pub fn press(world: &mut World, input: &Input, events: &mut Vec<Event>) -> bool 
             world.yard.press = None;
             if steps < lift
                 && let Some(index) = faced_any(world)
-                && world.yard.placed[index].good.seats() > 0
+                && !seats(&world.map, &world.yard.placed[index]).is_empty()
             {
                 sit(world, index, events);
             }
@@ -502,13 +555,19 @@ pub fn press_flat(world: &mut World, input: &Input) -> bool {
     start_press(world, input, faced_flat(world).is_some())
 }
 
-/// Sits the logger on decoration `index`, on its seat nearest them.
+/// Sits the logger on decoration `index`, on its seat nearest them: on a
+/// picnic table, on the bench on their side; of seats as near, the one facing
+/// back the way they came, which picks a stool's way (D105).
 pub fn sit(world: &mut World, index: usize, events: &mut Vec<Event>) {
     let decor = &world.yard.placed[index];
-    let feet = world.player.feet().x;
-    let place = (0..decor.good.seats())
-        .min_by_key(|&place| (sit_feet(&world.map, decor, place).x - feet).abs() as i32)
-        .unwrap_or(0);
+    let (feet, back) = (world.player.feet(), world.player.facing.back());
+    let spots = seats(&world.map, decor);
+    let place = (0..spots.len())
+        .min_by_key(|&place| {
+            let spot = &spots[place];
+            (spot.feet.distance(feet).round() as i32, spot.facing != back)
+        })
+        .unwrap_or(0) as u32;
     world.yard.seat = Some(Seat { decor: decor.id, place });
     world.player.walk = 0;
     world.player.idle = 0;
@@ -538,34 +597,59 @@ pub fn base(map: &Map, decor: &Decor) -> Vec2 {
     vec2(rect.x, rect.bottom())
 }
 
-/// Where the logger's feet are drawn sitting on seat `place` of `decor`, from
-/// the left, and the y it is sorted by among the figures: over a stool, a
-/// chair or a bench, and behind a picnic table, on its far bench.
-pub fn sit_feet(map: &Map, decor: &Decor, place: u32) -> Vec2 {
+/// A place to sit on a decoration (D105): where the logger's feet are drawn,
+/// the way they face, and the y they are sorted by among the figures.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SeatSpot {
+    pub feet: Vec2,
+    pub facing: Facing,
+    pub foot: i32,
+}
+
+/// The places to sit on `decor`, none for what is not a seat: a stool's one
+/// each way; a chair's and a bench's facing its front, drawn behind it seen
+/// from behind; a picnic table's on both its benches, facing across, behind
+/// it on its far bench.
+pub fn seats(map: &Map, decor: &Decor) -> Vec<SeatSpot> {
     let base = base(map, decor);
-    let x = base.x + 4.0 + 8.0 * place as f32;
-    match decor.good {
-        Good::Bench => vec2(x, base.y - 3.0),
-        Good::Picnic => vec2(x, base.y - 11.0),
-        _ => vec2(x, base.y - 2.0),
+    let foot = base.y as i32;
+    let spot = |x: f32, up: f32, facing: Facing, behind: bool| SeatSpot {
+        feet: vec2(base.x + x, base.y - up),
+        facing,
+        foot: if behind { foot - 1 } else { foot + 1 },
+    };
+    // Across a cell from its west edge, facing right; mirrored facing left.
+    let side = |facing: Facing, x: f32| if facing == Facing::Left { 8.0 - x } else { x };
+    let facing = decor.facing;
+    match (decor.good, facing.is_across()) {
+        (Good::Stool, _) => Facing::ALL.into_iter().map(|way| spot(4.0, 2.0, way, way == Facing::Up)).collect(),
+        // Seen from behind, the logger sits up on the seat, over its back.
+        (Good::Chair, false) if facing == Facing::Up => vec![spot(4.0, 6.0, facing, true)],
+        (Good::Chair, false) => vec![spot(4.0, 2.0, facing, false)],
+        (Good::Chair, true) => vec![spot(side(facing, 3.0), 2.0, facing, false)],
+        (Good::Bench, false) => {
+            (0..2).map(|place| spot(4.0 + 8.0 * place as f32, 3.0, facing, facing == Facing::Up)).collect()
+        }
+        (Good::Bench, true) => (0..2).map(|place| spot(side(facing, 4.0), 4.0 + 7.0 * place as f32, facing, false)).collect(),
+        (Good::Picnic, false) => {
+            let far = (0..3).map(|place| spot(4.0 + 8.0 * place as f32, 11.0, Facing::Down, true));
+            let near = (0..3).map(|place| spot(4.0 + 8.0 * place as f32, 3.0, Facing::Up, false));
+            far.chain(near).collect()
+        }
+        (Good::Picnic, true) => {
+            let west = (0..3).map(|place| spot(2.0, 5.0 + 6.0 * place as f32, Facing::Right, false));
+            let east = (0..3).map(|place| spot(14.0, 5.0 + 6.0 * place as f32, Facing::Left, false));
+            west.chain(east).collect()
+        }
+        _ => Vec::new(),
     }
 }
 
-/// The y the logger sitting is sorted by among the figures.
-pub fn sit_foot(map: &Map, decor: &Decor) -> i32 {
-    let foot = base(map, decor).y as i32;
-    match decor.good {
-        Good::Picnic => foot - 1,
-        _ => foot + 1,
-    }
-}
-
-/// The seat the logger sits on, with where their feet are drawn and the y
-/// they are sorted by.
-pub fn sitting(world: &World) -> Option<(Vec2, i32)> {
+/// The place the logger sits on, if they sit.
+pub fn sitting(world: &World) -> Option<SeatSpot> {
     let seat = world.yard.seat?;
     let decor = world.yard.placed.iter().find(|decor| decor.id == seat.decor)?;
-    Some((sit_feet(&world.map, decor, seat.place), sit_foot(&world.map, decor)))
+    seats(&world.map, decor).get(seat.place as usize).copied()
 }
 
 /// The visit of the day now: birds come and go on birdhouses visit by visit.
@@ -628,9 +712,45 @@ pub fn may_show(map: &Map, decor: &Decor, view: Rect) -> bool {
     Rect::new(base.x - 8.0, base.y - 32.0, 48.0, 40.0).overlaps(view)
 }
 
-/// The sprite of a good set down, and where its origin goes from the base.
-fn sprite(good: Good) -> (&'static str, Vec2) {
-    match good {
+/// A sprite of a decoration: its name, where its origin goes from the base,
+/// and whether it is flipped.
+pub type Look = (&'static str, Vec2, bool);
+
+/// The sprite of a good with a front, turned to face `facing` (D105): from in
+/// front, from behind, or from the side facing right, which mirrored about its
+/// origin faces left, the origin then its width east of the base so it keeps
+/// to its cells.
+fn turned(good: Good, facing: Facing) -> Option<Look> {
+    let names = match good {
+        Good::Bench => ["bench", "bench_up", "bench_side"],
+        Good::Chair => ["chair", "chair_up", "chair_side"],
+        Good::Table => ["table", "table", "table_side"],
+        Good::Planter => ["planter", "planter", "planter_side"],
+        Good::Picnic => ["picnic", "picnic", "picnic_side"],
+        Good::Signpost => ["signpost", "signpost", "signpost_side"],
+        Good::Mailbox => ["mailbox", "mailbox", "mailbox_side"],
+        _ => return None,
+    };
+    // Each but the mailbox reads the same from either side.
+    let mirrored = matches!(good, Good::Bench | Good::Chair | Good::Mailbox);
+    let width = 8.0 * size_facing(good, facing).0 as f32;
+    let flip = |name| if mirrored { (name, vec2(width, 0.0), true) } else { (name, Vec2::ZERO, false) };
+    Some(match facing {
+        Facing::Down => (names[0], Vec2::ZERO, false),
+        Facing::Up if good == Good::Mailbox => flip(names[1]),
+        Facing::Up => (names[1], Vec2::ZERO, false),
+        Facing::Right => (names[2], Vec2::ZERO, false),
+        Facing::Left => flip(names[2]),
+    })
+}
+
+/// The sprite of a good set down facing `facing`, where its origin goes from
+/// the base, and whether it is flipped.
+pub fn sprite(good: Good, facing: Facing) -> Look {
+    if let Some(look) = turned(good, facing) {
+        return look;
+    }
+    let (name, at) = match good {
         Good::Birdhouse => ("birdhouse_post", Vec2::ZERO),
         Good::Stool => ("stool", Vec2::ZERO),
         Good::Posts => ("fence_post", Vec2::ZERO),
@@ -656,7 +776,8 @@ fn sprite(good: Good) -> (&'static str, Vec2) {
         Good::SaltLick => ("salt_lick", Vec2::ZERO),
         Good::CornTrough => ("corn_trough", Vec2::ZERO),
         Good::StonePath | Good::BrickPath | Good::GravelPath => (crate::garden::WARE, Vec2::ZERO),
-    }
+    };
+    (name, at, false)
 }
 
 /// The frame a decoration shows now: the fountain's water runs (D90).
@@ -674,34 +795,45 @@ fn posts_in(world: &World, cell: Cell) -> bool {
 }
 
 /// A decoration, among the figures: its sprite, the rails to the fence posts
-/// east of fence posts, and a bird on a birdhouse it visits.
+/// east of fence posts and to those south of them (D105), and a bird on a
+/// birdhouse it visits.
 pub fn draw(world: &World, index: usize, d: &mut DrawList) {
     let decor = &world.yard.placed[index];
     if crate::garden::flat(decor.good) {
         return;
     }
     let base = base(&world.map, decor);
-    let (name, at) = sprite(decor.good);
-    d.sprite(name, base + at).frame(frame(world, decor.good)).tag(DECOR_TAG, decor.id);
+    let (name, at, flip) = sprite(decor.good, decor.facing);
+    d.sprite(name, base + at).frame(frame(world, decor.good)).flip_x(flip).tag(DECOR_TAG, decor.id);
     if decor.good == Good::Posts && posts_in(world, Cell::new(decor.cell.col + 1, decor.cell.row)) {
         d.sprite("fence_rail", base).tag(DECOR_TAG, decor.id);
+    }
+    if decor.good == Good::Posts && posts_in(world, Cell::new(decor.cell.col, decor.cell.row + 1)) {
+        d.sprite("fence_rail_down", base).tag(DECOR_TAG, decor.id);
     }
     if perched(world, decor) {
         d.sprite("bird", perch_at(&world.map, decor)).tag(PERCH_TAG, decor.id);
     }
 }
 
-/// The logger sitting, facing down, at `feet`.
-pub fn draw_sitting(feet: Vec2, d: &mut DrawList) {
-    d.sprite("logger", feet).frame(SIT_FRAME).tag(crate::PLAYER_TAG, 0);
+/// The logger sitting at `feet`, facing `facing`: from in front, from behind
+/// or from the side (D105).
+pub fn draw_sitting(feet: Vec2, facing: Facing, d: &mut DrawList) {
+    let frame = match facing {
+        Facing::Down => SIT_FRAME,
+        Facing::Up => SIT_UP_FRAME,
+        Facing::Left | Facing::Right => SIT_SIDE_FRAME,
+    };
+    d.sprite("logger", feet).frame(frame).flip_x(facing == Facing::Left).tag(crate::PLAYER_TAG, 0);
 }
 
 /// The decorations' shadows in `view`, drawn with the other shadows.
 pub fn draw_shadows(world: &World, view: Rect, d: &mut DrawList) {
     let shown = world.yard.placed.iter().filter(|decor| may_show(&world.map, decor, view));
     for decor in shown.filter(|decor| !crate::garden::flat(decor.good)) {
-        let (name, at) = sprite(decor.good);
+        let (name, at, flip) = sprite(decor.good, decor.facing);
         d.sprite(name, base(&world.map, decor) + at + SHADOW)
+            .flip_x(flip)
             .blend(Blend::Darker)
             .tag(DECOR_SHADOW_TAG, decor.id);
     }
@@ -782,7 +914,7 @@ pub fn check(world: &World) -> Result<(), String> {
         let Some(decor) = world.yard.placed.iter().find(|decor| decor.id == seat.decor) else {
             return Err(format!("sitting on decoration {}, which is not there", seat.decor));
         };
-        if seat.place >= decor.good.seats() {
+        if seat.place as usize >= seats(map, decor).len() {
             return Err(format!("sitting on seat {} of a {:?}", seat.place, decor.good));
         }
         if crate::haul::hands_full(world) || town::here(world) {

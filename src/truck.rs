@@ -5,6 +5,10 @@
 //! the drop zone, `a` unloads the bed into stock, as much as the stock holds.
 //! Whole logs stay the cow's.
 //!
+//! At home a held `a` at it, or at its small trailer, takes its last load off
+//! into the arms (D105): the last armful of goods, else the last piece light
+//! enough to lift; a tap still gets in.
+//!
 //! Its bed takes the workshop's goods too (D59): an armful loaded by hand is
 //! one load of `capacity`, and unloaded in the drop zone they go back on the
 //! warehouse's shelf. Driven out the west road's end it goes to town, where it
@@ -80,6 +84,11 @@ pub struct Truck {
     pub errand: Option<crate::errand::Errand>,
     /// Whether the logger is in it, driving.
     pub driven: bool,
+    /// Steps `a` has been held at it with empty hands and something on the
+    /// bed, until let go as a tap, which gets in, or held `lift_steps`, which
+    /// takes its last load off (D105).
+    #[serde(default)]
+    pub press: Option<u32>,
     /// How far toward the next pixel it has gone, in sixtieths of a pixel, as
     /// the logger's walk keeps its beat.
     pub beat: u32,
@@ -95,6 +104,7 @@ impl Truck {
             goods: Vec::new(),
             errand: None,
             driven: false,
+            press: None,
             beat: BEAT_START,
         }
     }
@@ -251,14 +261,112 @@ pub fn arrive_at(world: &mut World, spawn: &str) {
     world.truck = Some(Truck::standing_at((center.x as i32, center.y as i32)));
 }
 
+/// What a held `a` at the truck takes off its bed (D105).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Takes {
+    /// The armful of goods at this place of `goods`.
+    Goods(usize),
+    /// The piece at this place of `load`.
+    Piece(usize),
+    /// Nothing it may lift: the last load weighs this many kilograms.
+    TooHeavy(u32),
+}
+
+/// What a held `a` would take off the truck's bed: the last armful of goods
+/// but an oak beam (D87), else the last piece light enough to lift, else
+/// nothing, too heavy. None with nothing on it.
+pub fn takes(world: &World) -> Option<Takes> {
+    let truck = world.truck.as_ref()?;
+    if let Some(index) = truck.goods.iter().rposition(|load| !load.good.heavy()) {
+        return Some(Takes::Goods(index));
+    }
+    let tuning = &world.tuning.haul;
+    let kg = |piece: &Piece| tuning.kg(piece.species, piece.half_meters);
+    if let Some(index) = truck.load.iter().rposition(|piece| kg(piece) <= tuning.limit_kg) {
+        return Some(Takes::Piece(index));
+    }
+    if let Some(piece) = truck.load.last() {
+        return Some(Takes::TooHeavy(kg(piece)));
+    }
+    (!truck.goods.is_empty()).then(|| Takes::TooHeavy(crate::shed::beam_kg(world)))
+}
+
+/// Whether a held `a` would take a load off the truck (D105): at home, at the
+/// truck or its small trailer, idle, with something on the bed.
+pub fn can_take(world: &World) -> bool {
+    !crate::town::here(world)
+        && (at_hand(world) || crate::truck_trailer::at_hand(world))
+        && idle(world)
+        && world.truck.as_ref().is_some_and(|truck| !truck.empty() && truck.errand.is_none())
+}
+
 /// The truck's part of a step with empty hands, after felling and lifting have
-/// had the buttons: a fresh `a` at it gets in. Returns whether it used `a`.
+/// had the buttons. A fresh `a` at it gets in, but with something on the bed it
+/// starts a press (D105): let go before `lift_steps` it gets in, and held that
+/// long it takes the last load off into the arms. Returns whether it used `a`.
 pub fn press(world: &mut World, input: &Input, events: &mut Vec<Event>) -> bool {
-    if !input.newly_pressed(&world.prev_input).a || !can_board(world) {
+    let lift = world.tuning.haul.lift_steps;
+    if let Some(steps) = world.truck.as_ref().and_then(|truck| truck.press) {
+        let steps = steps.saturating_add(1);
+        let done = !input.a || steps >= lift;
+        if let Some(truck) = world.truck.as_mut() {
+            truck.press = (!done).then_some(steps);
+        }
+        if !input.a {
+            if can_board(world) {
+                board(world, events);
+            }
+        } else if done {
+            take(world, events);
+        }
+        return true;
+    }
+    if !input.newly_pressed(&world.prev_input).a {
+        return false;
+    }
+    if can_take(world) {
+        if let Some(truck) = world.truck.as_mut() {
+            truck.press = Some(1);
+        }
+        world.player.walk = 0;
+        world.player.idle = 0;
+        return true;
+    }
+    if !can_board(world) {
         return false;
     }
     board(world, events);
     true
+}
+
+/// Takes the truck's last load it may lift off into the arms (D105), or refuses
+/// it too heavy.
+pub fn take(world: &mut World, events: &mut Vec<Event>) {
+    let Some(takes) = takes(world) else { return };
+    let Some(truck) = world.truck.as_mut() else { return };
+    match takes {
+        Takes::Goods(index) => {
+            let goods = truck.goods.remove(index);
+            events.push(Event::TookOut {
+                piece: None,
+                good: Some(goods.good),
+                count: goods.count,
+            });
+            world.arms = Some(goods);
+        }
+        Takes::Piece(index) => {
+            let piece = truck.load.remove(index);
+            events.push(Event::TookOut {
+                piece: Some(piece.id),
+                good: None,
+                count: 1,
+            });
+            world.carry = Some(piece);
+        }
+        Takes::TooHeavy(kg) => events.push(Event::TakeRefused {
+            why: warehouse::TakeRefusal::TooHeavy(kg),
+        }),
+    }
 }
 
 /// Gets the logger into the truck: they sit at its middle.
@@ -725,6 +833,9 @@ pub fn check(world: &World) -> Result<(), String> {
     let capacity = capacity(world);
     if loads(truck) > capacity {
         return Err(format!("{} loads on the truck, over its {capacity}", loads(truck)));
+    }
+    if truck.press.is_some() && (truck.driven || haul::hands_full(world)) {
+        return Err("a press at the truck while driving it or with full hands".to_string());
     }
     if let Some(load) = truck.goods.iter().find(|load| load.count == 0 || load.count > load.good.armful()) {
         return Err(format!("a load of {} {:?} on the truck, an armful being {}", load.count, load.good, load.good.armful()));

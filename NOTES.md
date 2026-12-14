@@ -11,6 +11,10 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- Benches, chairs, tables, planters, picnic tables, signposts and mailboxes now face you when you set them down, so set one down from the side to turn it. Fence posts in a column get rails too.
+- Sit on a bench or chair facing its front whichever way it faces, on either side of a picnic table, and on a stool facing back the way you came.
+- At home, hold Z at the truck or its trailer to take the last load off into your arms; a tap still gets in.
+
 ## Controls
 
 ## Interface

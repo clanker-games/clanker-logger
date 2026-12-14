@@ -2,7 +2,8 @@
 # outline, its origin between its feet. Frames 0 to 5 face down (idle, idle,
 # then a walk of four), 6 to 11 face up, 12 to 17 face right; the game flips
 # the right-facing frames to face left. Frame 18 sits, facing down (D70), as
-# the townsfolk's does (D54).
+# the townsfolk's does (D54); 19 sits facing up, seen from behind, and 20
+# facing right, flipped to face left (D87).
 sprite logger
 origin 4 14
 shade topleft
@@ -88,6 +89,16 @@ part legs_sit
 .CCCCCC.
 .kk..kk.
 
+# Seated, from behind (D87): the seat under them, the legs out of sight.
+part legs_sit_back
+.CCCCCC.
+
+# Seated, from the side (D87): the thigh out ahead, the shin and foot down.
+part side_sit
+..CCCCCC
+......CC
+.....kkk
+
 # Down: idle, idle a breath lower, then the walk.
 pose legs_stand 0 11 body_front 0 6 head_front 0 0
 pose legs_stand 0 11 body_front 0 7 head_front 0 1
@@ -114,6 +125,10 @@ pose side_pass 0 11 body_side 0 6 head_side 0 0
 
 # Sitting, facing down (D70).
 pose legs_sit 0 11 body_front 0 6 head_front 0 0
+
+# Sitting, facing up and facing right (D87).
+pose legs_sit_back 0 11 body_back 0 6 head_back 0 0
+pose side_sit 0 11 body_side 0 6 head_side 0 0
 
 # The logger's cap alone, drawn over a tree that hides them, so they are never
 # lost in the woods. Frame 0 faces down or up, frame 1 right. Its origin is the
