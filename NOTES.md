@@ -11,6 +11,16 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+## Controls
+
+## Interface
+
+## Fixes
+
+# v0.14 · 2026-12-14
+
+## Gameplay
+
 - A book of animals and fish. Press Enter for the map, then right for its two new pages: 18 animals and 12 fish, each a "???" with a hint of where to look until you find it.
 - Animals go in the book when you watch them: sit on a bench, a stool or any seat, and whatever stays calm in view for a couple of seconds is written down. At night it has to stand in your lantern's light or a lamp post's. Listen for the owl.
 - Fishing. The hardware store sells a rod for $60. Face water with empty hands and press Z to cast, then Z again when the bobber dips. Every fish goes back in the water. What bites depends on the pond or the river, the season, the time of day and the rain, and you can watch for animals while you wait.
@@ -22,14 +32,10 @@ v0.3, dated today, and commits nothing. -->
 - A building is no longer refused when something is on its lot. You pay for it, its lot is roped off, and it starts building by itself the moment the lot is clear: fell the tree, chop out the sapling, carry off the log, pick up what you set down, or move the truck. The hint bar says what is in the way. This covers the lean-to, the barn, the big kiln, the saw shed, the rail station and its flatcars, and the mill.
 - Nothing can be planted, set down or put down inside a roped-off lot.
 
-## Controls
-
 ## Interface
 
 - The map screen now lists the town project you have taken, above the asks: how many parts are brought, and each part it still wants. When the list is longer than its room, Up and Down scroll it.
 - Every building lot in town has a sign to read: stand before the lot and press Z. It says what the lot is kept for, who wants it once it is posted on the notice board, and what is still to bring once you have taken it.
-
-## Fixes
 
 # v0.13 · 2026-12-13
 
