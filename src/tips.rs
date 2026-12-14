@@ -94,6 +94,8 @@ pub enum Note {
     Season(crate::seasons::Season),
     /// Something new went in the book (D101).
     Found(crate::book::Entry),
+    /// A building was bought with its lot not clear, and is roped off (D100).
+    Roped(Item),
 }
 
 impl Note {
@@ -105,6 +107,7 @@ impl Note {
             Note::Tip(tip) => tip.line(),
             Note::Season(season) => vec![note(season.notice())],
             Note::Found(entry) => vec![note(&format!("New in the book: {}", entry.name()))],
+            Note::Roped(item) => vec![note(&format!("Clear the {}'s lot and it builds", crate::roped::name(*item)))],
             Note::New(items) => {
                 let Some(&first) = items.first() else { return Vec::new() };
                 let place = shop::seller(world, first).map_or("", crate::Store::sign);
@@ -208,6 +211,9 @@ pub fn step(world: &mut World, events: &[Event]) {
             && let Some(season) = crate::seasons::begins(&world.tuning.seasons, *day)
         {
             world.tips.queue.push(Note::Season(season));
+        }
+        if let Event::LotRoped { item, .. } = event {
+            world.tips.queue.push(Note::Roped(*item));
         }
         if let Event::Bought { item, .. } = event {
             match item {

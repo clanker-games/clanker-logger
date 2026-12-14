@@ -344,7 +344,17 @@ impl Quest {
 /// 3m", and Otto's post with its fee, "Pine 5m +$200".
 pub fn wanted(quest: Quest) -> String {
     let (want, count) = quest.wants();
-    let what = match want {
+    let what = want_name(want, count);
+    match quest.fee() {
+        0 => format!("{count} {what}"),
+        fee => format!("{what} +${fee}"),
+    }
+}
+
+/// What `count` of `want` are called: "Fence posts", "Bench", "Benches",
+/// "Pine 3m", "Oak 3m+".
+pub fn want_name(want: Want, count: u32) -> String {
+    match want {
         Want::Goods(good) => {
             let name = good.name();
             let plural = match () {
@@ -356,10 +366,6 @@ pub fn wanted(quest: Quest) -> String {
         }
         Want::Logs(species, half_meters) => format!("{} {}m", species.name(), meters(half_meters)),
         Want::Longer(species, half_meters) => format!("{} {}m+", species.name(), meters(half_meters)),
-    };
-    match quest.fee() {
-        0 => format!("{count} {what}"),
-        fee => format!("{what} +${fee}"),
     }
 }
 

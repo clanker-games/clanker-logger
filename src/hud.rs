@@ -74,8 +74,15 @@ pub fn hints(world: &World) -> Vec<Hint> {
         return Vec::new();
     }
     if let Some(open) = world.overview {
-        // The book's pages (D101) are picked from, the map only turned.
-        let mut hints = vec![key("{start}/{b}", "close"), key("<>", "page")];
+        // The asks' list moves where it holds more than fits (D99); the
+        // book's pages (D101) are picked from.
+        let more = crate::overview::more(world);
+        let mut hints = Vec::new();
+        if open.page == crate::overview::Page::Map && (more.0 || more.1) {
+            hints.push(key("^v", "more asks"));
+        }
+        hints.push(key("{start}/{b}", "close"));
+        hints.push(key("<>", "page"));
         if open.page != crate::overview::Page::Map {
             hints.push(key("^v", "pick"));
         }
@@ -118,11 +125,11 @@ fn keys(world: &World) -> Vec<Hint> {
                 let length = crate::bucking::meters_text(half);
                 note(&format!("need {short} more {length} m pine"))
             }
-            Offer::LotBlocked if menu::picked_item(world) == Some(crate::Item::Workshop) => {
-                note("lean-to spot not clear")
-            }
-            Offer::LotBlocked if menu::picked_item(world) == Some(crate::Item::Shed) => note("shed lot not clear"),
-            Offer::LotBlocked => note("barn lot not clear"),
+            // Bought, its lot roped off: what to clear first (D100).
+            Offer::Roped => match menu::picked_item(world) {
+                Some(item) => note(&crate::roped::hint(world, item)),
+                None => note("lot roped off"),
+            },
             Offer::Owned => note("owned"),
             Offer::Sleep => key(buttons::A, "sleep"),
             Offer::NotTired => note("not till dusk"),
@@ -199,6 +206,7 @@ fn keys(world: &World) -> Vec<Hint> {
                     hints.push(key(buttons::A, if give { "give" } else { "talk" }));
                 }
                 Some(crate::folk::Listener::Board) => hints.push(key(buttons::A, "read")),
+                Some(crate::folk::Listener::Lot(_)) => hints.push(key(buttons::A, "read sign")),
                 None if crate::projects::in_zone(world) && haul::hands_full(world) => hints.push(site_hint(world)),
                 None if crate::errand::at_hand(world) && haul::hands_full(world) => {
                     hints.push(if truck::full(world) { note("truck full") } else { key(buttons::A, "load truck") });
@@ -455,6 +463,7 @@ fn keys(world: &World) -> Vec<Hint> {
     match station::offer(world) {
         Some(station::Offer::Buy(price)) => hints.push(key(buttons::A, &format!("buy {at_sign} ${price}"))),
         Some(station::Offer::Poor(short)) => hints.push(note(&format!("{at_sign}: short ${short}"))),
+        Some(station::Offer::Roped(item)) => hints.push(note(&crate::roped::hint(world, item))),
         None => {}
     }
     if station::in_zone(world) && hints.is_empty() && cow::led_load(world).is_none() {
@@ -473,6 +482,7 @@ fn keys(world: &World) -> Vec<Hint> {
     match mill::offer(world) {
         Some(station::Offer::Buy(price)) => hints.push(key(buttons::A, &format!("buy mill ${price}"))),
         Some(station::Offer::Poor(short)) => hints.push(note(&format!("mill: short ${short}"))),
+        Some(station::Offer::Roped(item)) => hints.push(note(&crate::roped::hint(world, item))),
         None => {}
     }
     if mill::in_zone(world) && hints.is_empty() && cow::led_load(world).is_none() {
@@ -539,6 +549,7 @@ fn keys(world: &World) -> Vec<Hint> {
             Some(Refusal::FarBank) => note("maple: on the far bank"),
             Some(Refusal::Standing) => note("step back to plant"),
             Some(Refusal::Ground) => note("plant on grass"),
+            Some(Refusal::Roped) => note("roped off for a building"),
             Some(Refusal::Taken { .. }) => note("cell taken"),
             Some(Refusal::Trunk { .. }) => note("wood in the way"),
             Some(Refusal::Cow) => note("cow in the way"),
@@ -561,6 +572,12 @@ fn keys(world: &World) -> Vec<Hint> {
     }
     if let Some((_, clear)) = crate::jinker::roll_spot(world) {
         hints.push(if clear { key(buttons::B, "roll off giant") } else { note("no room to roll off") });
+    }
+    // At a lot roped off for a building bought (D100): what to clear first.
+    if hints.is_empty()
+        && let Some(item) = crate::roped::near(world)
+    {
+        hints.push(note(&crate::roped::hint(world, item)));
     }
     planter_hints(world, &mut hints);
     road(world, &mut hints);

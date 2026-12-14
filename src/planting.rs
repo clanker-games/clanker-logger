@@ -171,6 +171,8 @@ pub enum Refusal {
     FarBank,
     /// The logger stands where an acorn's trunk would be (D87).
     Standing,
+    /// It is in a lot roped off for a building (D100).
+    Roped,
 }
 
 /// The cell ahead, what would be planted there and, if it takes none, why.
@@ -230,6 +232,9 @@ pub fn refusal(world: &World, cell: Cell) -> Option<Refusal> {
     }
     if map.kind(cell) != Some(GROUND_KIND) {
         return Some(Refusal::Ground);
+    }
+    if crate::roped::on_cell(world, cell) {
+        return Some(Refusal::Roped);
     }
     if let Some(trunk) = (world.trunks.iter()).find(|trunk| trunk.cells(map).contains(&cell)) {
         return Some(Refusal::Trunk { trunk: trunk.id });

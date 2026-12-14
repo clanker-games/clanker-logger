@@ -589,12 +589,14 @@ pub fn for_sale(world: &World, store: Store) -> Vec<Item> {
 }
 
 /// Buys `item`, taking its price from the money, or refuses for want of it.
+/// A building with something on its lot is bought all the same, its lot roped
+/// off until it is clear (D100).
 /// Nothing happens to one already owned or not on sale. Saplings go into the logger's hands,
 /// the others into what is owned; the cow and the truck stand at the west
 /// road's end (D46), and the bridge is repaired (D47). Returns whether it was
 /// bought.
 pub fn buy(world: &mut World, item: Item, events: &mut Vec<Event>) -> bool {
-    if owned(world, item) || !on_sale(world, item) {
+    if owned(world, item) || crate::roped::waiting(world, item) || !on_sale(world, item) {
         return false;
     }
     let price = item.price(&world.tuning.shop);
@@ -617,10 +619,6 @@ pub fn buy(world: &mut World, item: Item, events: &mut Vec<Event>) -> bool {
             events.push(Event::TimberShort { item, have, need });
             return false;
         }
-        if let Some(by) = crate::barn::blocker(world) {
-            events.push(Event::LotBlocked { item, by });
-            return false;
-        }
     }
     if item == Item::Shed {
         let (need, have) = (crate::shed::timber(world).0, crate::shed::have(world));
@@ -628,42 +626,27 @@ pub fn buy(world: &mut World, item: Item, events: &mut Vec<Event>) -> bool {
             events.push(Event::TimberShort { item, have, need });
             return false;
         }
-        if let Some(by) = crate::shed::blocker(world) {
-            events.push(Event::LotBlocked { item, by });
-            return false;
-        }
-    }
-    if item == Item::Station
-        && let Some(by) = crate::station::blocker(world)
-    {
-        events.push(Event::LotBlocked { item, by });
-        return false;
-    }
-    if let Some(index) = [Item::StationCar2, Item::StationCar3].iter().position(|&car| car == item)
-        && let Some(by) = crate::station::car_blocker(world, index + 1)
-    {
-        events.push(Event::LotBlocked { item, by });
-        return false;
-    }
-    if item == Item::Mill
-        && let Some(by) = crate::mill::blocker(world)
-    {
-        events.push(Event::LotBlocked { item, by });
-        return false;
-    }
-    if item == Item::Workshop
-        && let Some(by) = crate::workshop::blocker(world)
-    {
-        events.push(Event::LotBlocked { item, by });
-        return false;
-    }
-    if item == Item::Kiln
-        && let Some(by) = crate::kiln::blocker(world)
-    {
-        events.push(Event::LotBlocked { item, by });
-        return false;
     }
     world.money -= price;
+    // A building (D100): its timber leaves the stock with the money, and it
+    // begins on a clear lot, or its lot is roped off until it is.
+    if crate::roped::building(item) {
+        match item {
+            Item::Barn => crate::barn::take_timber(world),
+            Item::Shed => crate::shed::take_timber(world),
+            _ => {}
+        }
+        events.push(Event::Bought {
+            item,
+            price,
+            money: world.money,
+        });
+        match crate::roped::blocker(world, item) {
+            None => crate::roped::begin(world, item),
+            Some(by) => crate::roped::rope(world, item, by, events),
+        }
+        return true;
+    }
     if item.once() {
         world.bought.push(item);
     } else if let Item::Garden(good) = item {
@@ -694,13 +677,6 @@ pub fn buy(world: &mut World, item: Item, events: &mut Vec<Event>) -> bool {
         Item::Cow => crate::cow::arrive_at(world, town::COW_ROAD),
         Item::Truck => crate::truck::arrive_at(world, town::TRUCK_ROAD),
         Item::Bridge => crate::river::repair(world),
-        Item::Station => crate::station::build(world),
-        Item::StationCar2 | Item::StationCar3 => crate::station::couple(world),
-        Item::Mill => crate::mill::build(world),
-        Item::Barn => crate::barn::start(world),
-        Item::Shed => crate::shed::start(world),
-        Item::Workshop => crate::workshop::raise(world),
-        Item::Kiln => crate::kiln::raise(world),
         Item::Tractor => crate::tractor::arrive_at_road(world),
         Item::PushMower | Item::RidingMower => crate::mower::arrive(world),
         _ => {}

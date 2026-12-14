@@ -111,7 +111,7 @@ fn the_zone_at_the_bench_is_drawn_and_opens_nothing_before_the_workshop() {
 }
 
 #[test]
-fn the_lean_to_is_refused_with_its_spot_not_clear() {
+fn the_lean_to_bought_with_its_spot_not_clear_is_roped_off_until_it_is() {
     let mut world = World::new(1, priced("at_warehouse"));
     world.money = 500;
     let cell = workshop::cells(&world)[4];
@@ -119,12 +119,24 @@ fn the_lean_to_is_refused_with_its_spot_not_clear() {
     world.player = logger::Player::standing_at((middle.x as i32, middle.y as i32 + 3));
     assert_eq!(workshop::blocker(&world), Some(logger::barn::Blocker::Logger));
     let mut events = Vec::new();
-    assert!(!logger::shop::buy(&mut world, Item::Workshop, &mut events));
-    let refused = Event::LotBlocked { item: Item::Workshop, by: logger::barn::Blocker::Logger };
-    assert_eq!(events, [refused]);
+    // Bought all the same (D100): paid for, and not there yet.
+    assert!(logger::shop::buy(&mut world, Item::Workshop, &mut events));
+    let roped = Event::LotRoped { item: Item::Workshop, by: logger::barn::Blocker::Logger };
+    assert_eq!(events, [Event::Bought { item: Item::Workshop, price: 500, money: 0 }, roped]);
     assert!(!workshop::owned(&world));
-    assert_eq!(world.money, 500);
+    assert_eq!((world.money, &world.roped[..]), (0, &[Item::Workshop][..]));
     assert_eq!(world.map.kind(cell), Some("dirt"));
+    world.check_invariants().unwrap();
+    // The logger off its cells, it stands at once.
+    let events = no_calls(press(&mut world, Input::NONE));
+    assert!(events.is_empty() && !workshop::owned(&world), "{events:?}");
+    let zone = warehouse::drop_zone(&world.map, world.warehouse).center();
+    world.player = logger::Player::standing_at((zone.x as i32, zone.y as i32));
+    let events = no_calls(press(&mut world, Input::NONE));
+    assert_eq!(events, [Event::LotCleared { item: Item::Workshop }]);
+    assert!(workshop::owned(&world) && world.roped.is_empty());
+    assert_eq!(world.map.kind(cell), Some("building"));
+    world.check_invariants().unwrap();
 }
 
 #[test]

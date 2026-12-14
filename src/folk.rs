@@ -593,12 +593,14 @@ fn body_at(feet: (i32, i32)) -> Rect {
     )
 }
 
-/// What the logger talks to: a person, or the notice board.
+/// What the logger talks to: a person, the notice board, or the sign on a lot
+/// of the town's (D99).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Listener {
     Folk(Who),
     Board,
+    Lot(Project),
 }
 
 /// What someone says in the talk box.
@@ -615,6 +617,9 @@ pub enum Say {
     Given(Quest),
     /// Their thanks, the last part of a project of the town brought (D88).
     Framed(Project),
+    /// What the sign on a lot of the town's reads (D99): no one's words, the
+    /// box's `who` the one who speaks for it.
+    Sign(Project),
 }
 
 /// The talk box, while it is open: who, and what they said.
@@ -627,7 +632,25 @@ pub struct Talk {
 impl Talk {
     /// The name at the top of the box.
     pub fn title(self) -> &'static str {
-        self.who.name()
+        match self.say {
+            Say::Sign(_) => "Sign",
+            _ => self.who.name(),
+        }
+    }
+
+    /// Whether someone is saying it, and so stands and faces the logger: not
+    /// a sign's words.
+    pub fn spoken(self) -> bool {
+        !matches!(self.say, Say::Sign(_))
+    }
+
+    /// What is said, in the box's lines: a sign's as it packs them, anything
+    /// else wrapped at spaces.
+    pub fn lines(self, world: &World) -> Vec<String> {
+        match self.say {
+            Say::Sign(project) => projects::sign(world, project),
+            _ => wrap(&self.text(world), BOX_COLUMNS),
+        }
     }
 
     /// What is said.
@@ -644,6 +667,7 @@ impl Talk {
                 format!("Thank you! That's {given} of {count}. The rest when you can.")
             }
             Say::Framed(project) => project.thanks().to_string(),
+            Say::Sign(project) => projects::sign(world, project).join(" "),
         }
     }
 }
@@ -837,7 +861,9 @@ pub fn board_front(map: &Map) -> Rect {
 }
 
 /// What a fresh `a` would talk to in town, if anything: the nearest person
-/// out of doors ahead of the logger, or the board they face.
+/// out of doors ahead of the logger, or the board they face, or else the sign
+/// of the lot in whose zone they stand (D99), unless `a` there is the parked
+/// truck's or would bring what they hold to the project taken.
 pub fn ahead(world: &World) -> Option<Listener> {
     if !town::here(world) || town::traveling(world) {
         return None;
@@ -854,7 +880,13 @@ pub fn ahead(world: &World) -> Option<Listener> {
         return Some(Listener::Folk(folk.who));
     }
     let front = board_front(&world.town.map);
-    (world.player.facing == Facing::Up && front.contains(world.player.body.rect().center())).then_some(Listener::Board)
+    if world.player.facing == Facing::Up && front.contains(world.player.body.rect().center()) {
+        return Some(Listener::Board);
+    }
+    let lot = projects::lot_at(world)?;
+    let brings = crate::haul::hands_full(world) && projects::taken(world, lot);
+    let busy = brings || crate::errand::at_hand(world) || crate::truck::driving(world);
+    (!busy).then_some(Listener::Lot(lot))
 }
 
 /// Whether the talk box is open.
@@ -892,6 +924,16 @@ pub fn press(world: &mut World, input: &Input, events: &mut Vec<Event>) -> bool 
                 row: 0,
                 store: Store::Board,
                 work: 0,
+            });
+            world.player.walk = 0;
+            world.player.idle = 0;
+            return true;
+        }
+        Listener::Lot(project) => {
+            events.push(Event::ReadSign { project });
+            world.town.talk = Some(Talk {
+                who: project.speaker(),
+                say: Say::Sign(project),
             });
             world.player.walk = 0;
             world.player.idle = 0;
@@ -966,7 +1008,7 @@ pub fn step(world: &mut World) {
     // its trailer (D67).
     let truck = crate::errand::rect(world).into_iter().chain(crate::truck_trailer::town_rect(world));
     let blockers: Vec<Rect> = logger.into_iter().chain(truck).collect();
-    let listening = world.town.talk.map(|talk| talk.who);
+    let listening = world.town.talk.filter(|talk| talk.spoken()).map(|talk| talk.who);
     let me = world.player.feet();
     let map = &world.town.map;
     for folk in &mut world.town.folk {
@@ -1146,7 +1188,7 @@ pub fn draw_talk(world: &World, d: &mut DrawList) {
     d.rect_outline(BOX, TEXT_COLOR).tag(HUD_TAG, TALK_ID);
     let left = BOX.x + 6.0;
     d.text(vec2(left, BOX.y + 4.0), talk.title(), KEY_COLOR).tag(HUD_TAG, TALK_ID);
-    for (index, line) in wrap(&talk.text(world), BOX_COLUMNS).iter().enumerate() {
+    for (index, line) in talk.lines(world).iter().enumerate() {
         d.text(vec2(left, BOX.y + 16.0 + 10.0 * index as f32), line, TEXT_COLOR).tag(HUD_TAG, TALK_ID);
     }
 }
@@ -1183,7 +1225,7 @@ pub fn check(world: &World) -> Result<(), String> {
         if !town::here(world) {
             return Err("the talk box is open with the logger at home".to_string());
         }
-        if (world.town.folk.iter()).any(|folk| folk.who == talk.who && folk.inside) {
+        if talk.spoken() && (world.town.folk.iter()).any(|folk| folk.who == talk.who && folk.inside) {
             return Err(format!("talking to {:?}, who is at home", talk.who));
         }
     }

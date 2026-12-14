@@ -358,7 +358,7 @@ fn every_entry_has_its_own_name_and_fits_its_page() {
     world.check_invariants().expect("sound");
     for page in [Page::Animals, Page::Fish] {
         for row in 0..page.entries().len() as u32 {
-            world.overview = Some(logger::overview::Overview { steps: 0, page, row });
+            world.overview = Some(logger::overview::Overview { steps: 0, page, row, scroll: 0 });
             let list = draw_list(&world);
             let mut texts = 0;
             for command in list.commands().iter().filter(|c| c.tag.is_some_and(|tag| tag.kind == HUD_TAG && tag.id == BOOK_ID)) {

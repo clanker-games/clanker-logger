@@ -19,10 +19,15 @@ v0.3, dated today, and commits nothing. -->
 - New animals: squirrels in the woods, ducks on the water, herons at its edge, bears in the hills of the giant oaks and moose over the river. Ducks, herons and bears are away in winter. Moose, bears and one rarer animal run from much farther off than a deer does.
 - Each season has an animal you will see at no other time of year: one in the snow, one in the spring woods, one sunning at the water's edge in summer and one on the water in fall.
 - The hardware store sells binoculars for $150. At home, with empty hands, hold X to look far ahead the way you face, and use the arrows to look round. What you watch through them goes in the book, so they are the easy way to see the shy ones.
+- A building is no longer refused when something is on its lot. You pay for it, its lot is roped off, and it starts building by itself the moment the lot is clear: fell the tree, chop out the sapling, carry off the log, pick up what you set down, or move the truck. The hint bar says what is in the way. This covers the lean-to, the barn, the big kiln, the saw shed, the rail station and its flatcars, and the mill.
+- Nothing can be planted, set down or put down inside a roped-off lot.
 
 ## Controls
 
 ## Interface
+
+- The map screen now lists the town project you have taken, above the asks: how many parts are brought, and each part it still wants. When the list is longer than its room, Up and Down scroll it.
+- Every building lot in town has a sign to read: stand before the lot and press Z. It says what the lot is kept for, who wants it once it is posted on the notice board, and what is still to bring once you have taken it.
 
 ## Fixes
 

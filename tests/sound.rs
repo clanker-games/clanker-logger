@@ -93,6 +93,7 @@ fn every_event() -> Vec<Event> {
         Event::TripRefused { why: Burden::Mower },
         Event::Talked { who: logger::folk::Who::Mabel, line: 0 },
         Event::ReadBoard,
+        Event::ReadSign { project: logger::projects::Project::Stage },
         Event::QuestTaken { quest: logger::quests::Quest::Fence },
         Event::QuestRefused { quest: logger::quests::Quest::Fence },
         Event::Reminded { who: logger::folk::Who::Mabel, quest: logger::quests::Quest::Fence },
@@ -146,7 +147,8 @@ fn every_event() -> Vec<Event> {
         Event::Discovered { entry: logger::book::Entry::Owl },
         Event::Landed { pieces: 1, landing: 1 },
         Event::TimberShort { item: Item::Barn, have: 2, need: 8 },
-        Event::LotBlocked { item: Item::Barn, by: logger::barn::Blocker::Vehicle },
+        Event::LotRoped { item: Item::Barn, by: logger::barn::Blocker::Vehicle },
+        Event::LotCleared { item: Item::Barn },
     ];
     // Every recording of every animal's call (D37).
     for voice in Voice::ALL {
@@ -177,10 +179,11 @@ fn every_sound_an_event_names_is_in_the_assets_and_every_sound_is_played() {
     // heard under the morning's chime, the truck parked in town (D59),
     // heard as the logger gets out, getting up from a seat (D70), a kiln's
     // charcoal made at morning (D86) and a project of the town standing at
-    // morning (D88), under its chime, and a line reeled in with nothing on
-    // it (D101) are silent.
+    // morning (D88), under its chime, a lot roped off (D100), heard as the
+    // purchase it comes with, and a line reeled in with nothing on it (D101)
+    // are silent.
     let silent: Vec<&Event> = events.iter().filter(|e| World::sound(e).is_none()).collect();
-    assert_eq!(silent.len(), 11, "{silent:?}");
+    assert_eq!(silent.len(), 12, "{silent:?}");
 }
 
 #[test]

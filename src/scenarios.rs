@@ -12,7 +12,7 @@ use crate::{
 };
 
 /// Every start there is.
-pub const STARTS: [&str; 106] = [
+pub const STARTS: [&str; 107] = [
     "clearing",
     "by_tree",
     "behind_tree",
@@ -88,6 +88,7 @@ pub const STARTS: [&str; 106] = [
     "church",
     "church_built",
     "barn_ready",
+    "roped",
     "barn",
     "tractor",
     "trailer",
@@ -422,6 +423,21 @@ pub fn build(world: &mut World, name: &str) {
                 });
             }
             world.money = Item::Barn.price(&world.tuning.shop);
+        }
+        // `barn_ready` with a young pine planted on the barn's lot and the
+        // barn bought (D100): its timber and its price gone, the lot roped
+        // off until the sapling is chopped out.
+        "roped" => {
+            build(world, "barn_ready");
+            let cell = (barn::cells(world).into_iter())
+                .find(|&cell| planting::refusal(world, cell).is_none())
+                .expect("a cell of the barn's lot takes a sapling");
+            world.saplings += 1;
+            planting::plant(world, cell, &mut Vec::new());
+            if let Some(young) = world.planted.last_mut() {
+                young.stage = world.tuning.planting.grow_mornings.saturating_sub(1);
+            }
+            crate::shop::buy(world, Item::Barn, &mut Vec::new());
         }
         // The clearing with the barn built and the tractor bought, standing on
         // the barn's apron (D56).
@@ -1354,7 +1370,7 @@ pub fn build(world: &mut World, name: &str) {
                 let cm = if let crate::book::Entry::Fish(fish) = entry { fish.cm()[0] + 3 } else { 0 };
                 world.book.found.push(crate::book::Found { entry, day: world.clock.day, count: 1 + index as u32, best: cm });
             }
-            world.overview = Some(crate::overview::Overview { steps: 0, page: crate::overview::Page::Animals, row: 0 });
+            world.overview = Some(crate::overview::Overview { steps: 0, page: crate::overview::Page::Animals, row: 0, scroll: 0 });
         }
         other => panic!(
             "no start `{other}`; the starts are {}",

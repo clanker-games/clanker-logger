@@ -11,7 +11,7 @@ mod common;
 use common::{A, DOWN, draw_list, held, no_calls, press, priced, world_at};
 use engine::prelude::*;
 use logger::errand::{self, Dest, Stop};
-use logger::folk::{self, BOX_COLUMNS, Say, Spot, Who};
+use logger::folk::{self, BOX_COLUMNS, Listener, Say, Spot, Who};
 use logger::hud::{hints, line};
 use logger::menu::{self, Offer, Tab};
 use logger::projects::{self, Project};
@@ -261,5 +261,127 @@ fn what_is_taken_brought_and_standing_is_kept_in_a_save() {
     assert_eq!(loaded.projects, built.projects);
     for cell in loaded.town.map.spawns_of(projects::BENCH) {
         assert!(loaded.town.map.is_solid(cell), "bench cell {cell:?} after a load");
+    }
+}
+
+/// The logger in the zone before `project`'s lot, with empty hands, facing it.
+fn at_lot(world: &mut World, project: Project) {
+    let zone = projects::zone(&world.town.map, project);
+    world.player = logger::Player::standing_at((zone.center().x as i32, zone.bottom() as i32 - 1));
+    world.player.facing = Facing::Up;
+    world.carry = None;
+    world.arms = None;
+}
+
+/// A fresh `a` at a lot's sign: what it reads, and the box closed again.
+fn read_sign(world: &mut World, project: Project) -> String {
+    assert_eq!(folk::ahead(world), Some(Listener::Lot(project)));
+    assert_eq!(bar(world), "Z read sign");
+    assert_eq!(no_calls(press(world, A)), [Event::ReadSign { project }]);
+    let talk = world.town.talk.expect("the sign's box");
+    assert_eq!((talk.title(), talk.say), ("Sign", Say::Sign(project)));
+    assert_eq!(bar(world), "Z ok");
+    world.check_invariants().unwrap();
+    let text = talk.text(world);
+    press(world, A);
+    assert_eq!(world.town.talk, None);
+    text
+}
+
+#[test]
+fn a_lots_sign_says_what_it_is_kept_for_who_wants_it_and_what_is_still_to_bring() {
+    // A new game's town (D99): the lot is kept for a stage, nothing posted.
+    let mut world = world_at("square");
+    at_lot(&mut world, Project::Stage);
+    assert_eq!(read_sign(&mut world, Project::Stage), "Town lot, kept for a stage. Watch the notice board.");
+    // June, who speaks for it, is not held by a sign's words.
+    press(&mut world, A);
+    let talk = world.town.talk.unwrap();
+    assert!(!talk.spoken() && talk.who == Who::June);
+    press(&mut world, A);
+    // Posted: who wants it, and where to take it up.
+    world.bought.push(Item::Workshop);
+    assert_eq!(read_sign(&mut world, Project::Stage), "June wants a stage here. Take it up at the notice board.");
+    // Taken: every part still to bring.
+    world.projects.taken = Some(Project::Stage);
+    assert_eq!(read_sign(&mut world, Project::Stage), "To bring: 8 pine 3m, 6 pine 2m, 2 benches.");
+    // Another lot's sign while the stage is taken.
+    at_lot(&mut world, Project::Church);
+    assert_eq!(read_sign(&mut world, Project::Church), "Town lot, kept for a church. Watch the notice board.");
+    // Only what is left of it.
+    at_lot(&mut world, Project::Stage);
+    all_but_one(&mut world);
+    assert_eq!(read_sign(&mut world, Project::Stage), "To bring: 1 pine 3m.");
+    // A part of it in the hands, `a` brings it and reads nothing.
+    world.carry = Some(pine(&mut world, 6));
+    assert_eq!(folk::ahead(&world), None);
+    assert_eq!(bar(&world), "Z build stage");
+    let events = no_calls(press(&mut world, A));
+    assert!(matches!(events[..], [Event::SiteGiven { .. }, Event::ProjectFramed { .. }]), "{events:?}");
+    press(&mut world, A);
+    // Framed, it says so; standing, it has no sign.
+    assert_eq!(read_sign(&mut world, Project::Stage), "Every part is here. It stands by morning.");
+    world.projects.framed = None;
+    world.projects.built.push((Project::Stage, world.clock.day));
+    assert_eq!(projects::lot_at(&world), None);
+}
+
+#[test]
+fn every_sign_fits_the_talk_box_whatever_its_lot_is_at() {
+    let fits = |world: &World, project: Project| {
+        let lines = projects::sign(world, project);
+        assert!((1..=2).contains(&lines.len()), "{project:?}: {lines:?}");
+        assert!(lines.iter().all(|line| line.len() <= BOX_COLUMNS), "{project:?}: {lines:?}");
+        lines.join(" ")
+    };
+    // With and without the saw shed, whose oak beams the church asks for.
+    for shed in [false, true] {
+        let mut world = world_at("square");
+        if shed {
+            world.shed = Some(logger::Shed { built: true, cradle: None, beams: 0 });
+        }
+        for project in Project::ALL {
+            assert!(fits(&world, project).starts_with("Town lot, kept for a "));
+        }
+        world.bought.push(Item::Workshop);
+        world.known.extend([Species::Maple, Species::Oak]);
+        for project in Project::ALL {
+            assert!(projects::posted(&world, project), "{project:?} is posted in its turn");
+            let who = project.speaker().name();
+            assert!(fits(&world, project).starts_with(&format!("{who} wants a ")));
+            world.projects.taken = Some(project);
+            let text = fits(&world, project);
+            assert!(text.starts_with("To bring: ") && text.ends_with('.'), "{text}");
+            // Every part whole on one line or the other.
+            let lines = projects::sign(&world, project);
+            for part in projects::parts_left(&world) {
+                assert!(lines.iter().any(|line| line.contains(&part.to_lowercase())), "{part} in {lines:?}");
+            }
+            world.projects.taken = None;
+            world.projects.framed = Some(project);
+            fits(&world, project);
+            world.projects.framed = None;
+            world.projects.built.push((project, world.clock.day));
+        }
+        let church = [Project::Church].map(|project| {
+            world.projects.built.retain(|&(held, _)| held != project);
+            world.projects.taken = Some(project);
+            fits(&world, project)
+        });
+        let beams = if shed { "2 oak beams" } else { "2 maple 6m+" };
+        assert_eq!(church[0], format!("To bring: 24 pine 4m, 8 maple 3m, 4 benches, {beams}, $1000 bell."));
+    }
+}
+
+#[test]
+fn every_lots_zone_is_stood_in_and_its_sign_read_there() {
+    for project in Project::ALL {
+        let mut world = world_at("square");
+        at_lot(&mut world, project);
+        world.check_invariants().unwrap();
+        assert_eq!(projects::lot_at(&world), Some(project));
+        read_sign(&mut world, project);
+        // The lot's own stop: the parked truck's `a` comes first.
+        assert!(!errand::at_hand(&world));
     }
 }

@@ -68,6 +68,7 @@ pub mod lights;
 pub mod menu;
 pub mod orders;
 pub mod overview;
+pub mod roped;
 pub mod planter;
 pub mod planting;
 pub mod player;
@@ -295,6 +296,10 @@ pub struct World {
     /// The map screen, while it is open (D52); the world stands still.
     #[serde(default)]
     pub overview: Option<Overview>,
+    /// The buildings bought whose lots are roped off, waiting to be clear
+    /// (D100), in the order they were bought.
+    #[serde(default)]
+    pub roped: Vec<Item>,
     /// The tips seen and the line shown above the hint bar (D89).
     #[serde(default)]
     pub tips: tips::Tips,
@@ -591,6 +596,7 @@ impl Game for World {
             yard: decor::Yard::default(),
             menu: None,
             overview: None,
+            roped: Vec::new(),
             tips: tips::Tips::default(),
             lessons: Lessons::default(),
             cow: None,
@@ -740,6 +746,8 @@ impl Game for World {
         // The line keeps to the clock, which stands still through sleep's fade.
         if !asleep {
             decor::step(self, events);
+            // A lot roped off begins once it is clear (D100).
+            roped::step(self, events);
             rail::step(self, events);
             mill::step(self, events);
             // The church's bell at dawn and dusk (D88, M18d).
@@ -788,6 +796,7 @@ impl Game for World {
         quests::check(self)?;
         menu::check(self)?;
         overview::check(self)?;
+        roped::check(self)?;
         tips::check(self)?;
         lessons::check(self)?;
         cow::check(self)?;

@@ -154,11 +154,10 @@ pub fn of(event: &Event) -> Option<&'static str> {
         | Event::SaleRefused { .. }
         | Event::MakeRefused { .. }
         | Event::TripRefused { .. }
-        | Event::TimberShort { .. }
-        | Event::LotBlocked { .. } => "refused",
+        | Event::TimberShort { .. } => "refused",
         Event::OrderFilled { .. } | Event::GoodSold { .. } => "coin",
         Event::ScrapSold { .. } => "scrap",
-        Event::Bought { .. } => "bought",
+        Event::Bought { .. } | Event::LotCleared { .. } => "bought",
         Event::LeadTaken { moo } => MOOS[(*moo as usize).clamp(1, MOOS.len()) - 1],
         Event::LeadDropped => "let_go",
         Event::TrainDue { .. } | Event::Bell { .. } => "bell",
@@ -166,7 +165,7 @@ pub fn of(event: &Event) -> Option<&'static str> {
         Event::TrainHeld { .. } | Event::TrainCalled { .. } => "whistle",
         Event::Slept { .. } => "sleep",
         Event::Talked { .. } => "talk",
-        Event::ReadBoard | Event::QuestTaken { .. } => "paper",
+        Event::ReadBoard | Event::ReadSign { .. } | Event::QuestTaken { .. } => "paper",
         Event::Reminded { .. } | Event::Given { .. } => "talk",
         Event::QuestDone { .. } => "bought",
         Event::QuestRefused { .. } => "refused",
@@ -185,6 +184,7 @@ pub fn of(event: &Event) -> Option<&'static str> {
         | Event::OrderRotated { .. }
         | Event::TreeGrown { .. }
         | Event::BarnBuilt
+        | Event::LotRoped { .. }
         | Event::ProjectStood { .. }
         | Event::ShedBuilt
         | Event::CharcoalMade { .. }
