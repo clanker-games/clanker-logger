@@ -82,6 +82,18 @@ pub fn lot(world: &World) -> Rect {
     rect_of(world, &cells(world))
 }
 
+/// Whether the logger is within a cell of the lot of a barn bought and not
+/// yet standing: the hint bar then says it stands by morning.
+pub fn near_site(world: &World) -> bool {
+    if world.barn.is_none() || built(world) {
+        return false;
+    }
+    let (w, h) = world.map.cell_size();
+    let (w, h) = (w as f32, h as f32);
+    let lot = lot(world);
+    Rect::new(lot.x - w, lot.y - h, lot.w + 2.0 * w, lot.h + 2.0 * h).overlaps(world.player.body.rect())
+}
+
 /// The box round `cells`, a block of them in reading order.
 pub fn rect_of(world: &World, cells: &[Cell]) -> Rect {
     let first = world.map.cell_rect(cells[0]);

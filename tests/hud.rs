@@ -53,8 +53,8 @@ fn a_tree_in_reach_says_chop_or_that_its_way_is_blocked() {
 
 #[test]
 fn a_piece_at_hand_says_tap_to_cut_and_hold_to_lift() {
-    assert_eq!(bar(&world_at("pieces")), "Z cut  hold Z lift");
-    assert_eq!(bar(&world_at("by_trunk")), "Z cut  too heavy to lift");
+    assert_eq!(bar(&world_at("pieces")), "Z cut  hold Z lift 2 m");
+    assert_eq!(bar(&world_at("by_trunk")), "Z cut  11 m too heavy to lift");
 }
 
 #[test]
@@ -94,10 +94,10 @@ fn carrying_names_putting_down_and_in_the_zone_delivering() {
 #[test]
 fn the_bar_is_drawn_along_the_bottom_with_the_keys_apart() {
     let world = world_at("pieces");
-    assert_eq!(drawn(&world), ["Z", "cut", "hold Z", "lift"]);
+    assert_eq!(drawn(&world), ["Z", "cut", "hold Z", "lift 2 m"]);
     // On a pad the window names the same buttons A, and nothing moves (D94).
-    assert_eq!(drawn_for(&world, Device::Pad), ["A", "cut", "hold A", "lift"]);
-    assert_eq!(logger::hud::BAR.line(&hints(&world), Device::Pad), "A cut  hold A lift");
+    assert_eq!(drawn_for(&world, Device::Pad), ["A", "cut", "hold A", "lift 2 m"]);
+    assert_eq!(logger::hud::BAR.line(&hints(&world), Device::Pad), "A cut  hold A lift 2 m");
     let list = draw_list(&world);
     for command in list.tagged(HUD_TAG) {
         if let Op::Text { pos, .. } = &command.op {

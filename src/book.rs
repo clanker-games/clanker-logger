@@ -55,10 +55,16 @@ pub struct BookTuning {
     pub watch: f32,
     /// Seconds `b` is held before the binoculars are up.
     pub glass_raise: f32,
-    /// Pixels the view looks ahead through them, across and up or down.
+    /// The farthest the view swings from the logger through them, across and
+    /// up or down, in pixels.
     pub glass_reach: [f32; 2],
-    /// Pixels a step the view swings there.
+    /// Pixels a step the view pans while an arrow is held, any way, diagonals
+    /// too.
     pub glass_pan: f32,
+    /// Pixels ahead the way faced the view starts when they come up.
+    pub glass_lead: f32,
+    /// How much nearer the lenses bring the world: 2 shows it twice as big.
+    pub glass_zoom: f32,
 }
 
 /// Something the book has a place for.
@@ -215,6 +221,9 @@ pub fn watching(world: &World) -> bool {
 
 /// The part of the world in which an animal counts as in view.
 pub fn sight(world: &World) -> Rect {
+    if glass::up(world) {
+        return glass::sight(world);
+    }
     let view = camera::view(world.camera);
     Rect::new(view.x + INSET, view.y + INSET, view.w - 2.0 * INSET, view.h - INSET - FOOT)
 }

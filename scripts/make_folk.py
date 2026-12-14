@@ -42,9 +42,12 @@ HEADS = {
     ),
 }
 
+# The shirt's folds, V, are a collar at the neck and a hem at the waist: never
+# two marks across the chest, which read as something else on a figure this
+# small.
 BODY = {
-    "front": [".TTTTTT.", "TTVTTVTT", "TTTTTTTT", "STTTTTTS", ".LLLLLL."],
-    "back": [".TTTTTT.", "TTTTTTTT", "TTVTTVTT", "STTTTTTS", ".LLLLLL."],
+    "front": [".TTVVTT.", "TTTTTTTT", "TTTTTTTT", "SVVVVVVS", ".LLLLLL."],
+    "back": [".TTTTTT.", "TTTTTTTT", "TTTTTTTT", "SVVVVVVS", ".LLLLLL."],
     "side": ["..TTTT..", "..TTTT..", "..TSTT..", "..TTTT..", "..LLLL.."],
 }
 

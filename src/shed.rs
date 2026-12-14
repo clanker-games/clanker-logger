@@ -178,6 +178,23 @@ pub fn rack_cells(world: &World) -> Vec<Cell> {
     block(Cell::new(corner.col + SIZE.0 + CRADLE.0, corner.row), RACK_CELLS)
 }
 
+/// The cells the shed makes solid: its own, and the rack's bottom row, where
+/// its trestles stand. The cradle and the row above the rack stay open ground,
+/// walked over like any log lying there.
+pub fn solid_cells(world: &World) -> Vec<Cell> {
+    let mut cells = shed_cells(world);
+    let rack = rack_cells(world);
+    let bottom = rack.iter().map(|cell| cell.row).max();
+    cells.extend(rack.into_iter().filter(|cell| Some(cell.row) == bottom));
+    cells
+}
+
+/// Whether `cell` is one of a bought shed's cradle's, where nothing is put
+/// down but the giant the jinker lays in.
+pub fn on_cradle(world: &World, cell: Cell) -> bool {
+    world.shed.is_some() && cradle_cells(world).contains(&cell)
+}
+
 /// Every cell of the lot, the shed's, the cradle's and the rack's.
 pub fn cells(world: &World) -> Vec<Cell> {
     let mut cells = shed_cells(world);
@@ -325,11 +342,13 @@ pub fn blocker(world: &World) -> Option<Blocker> {
 }
 
 /// Raises the shed on its lot: the old trees, stumps and saplings there taken
-/// away as the log deck's are, then every cell building.
+/// away as the log deck's are, the grass dirt, then the shed's and the rack's
+/// trestles' cells building.
 pub fn raise(world: &mut World) {
     let cells = cells(world);
     crate::log_deck::clear(world, &cells);
-    crate::barn::raise_on(world, &cells);
+    let solid = solid_cells(world);
+    crate::barn::raise_on(world, &solid);
 }
 
 /// Takes the shed's timber from stock, the first pieces of it that came, and
@@ -391,9 +410,10 @@ pub fn in_bay(world: &World) -> bool {
 pub const NEAR_BAY: f32 = 24.0;
 
 /// Whether the tractor's loaded jinker is near the shed's bay but not lined
-/// up in it (D89): the hint bar then says to line up along the cradle.
+/// up in it (D89): the hint bar then says to line up along the cradle, or
+/// with the shed still a site, that it stands by morning.
 pub fn near_bay(world: &World) -> bool {
-    if !built(world) || !crate::tractor::driving(world) || in_bay(world) {
+    if world.shed.is_none() || !crate::tractor::driving(world) || in_bay(world) {
         return false;
     }
     let Some(jinker) = &world.jinker else { return false };
@@ -424,6 +444,20 @@ pub fn lay_in(world: &mut World, events: &mut Vec<Event>) {
     if let Some(shed) = world.shed.as_mut() {
         shed.cradle = Some(log);
     }
+}
+
+/// Whether the logger is within a cell of the lot of a shed bought and not
+/// yet standing: the hint bar then says it stands by morning.
+pub fn near_site(world: &World) -> bool {
+    if world.shed.is_none() || built(world) {
+        return false;
+    }
+    let (w, h) = world.map.cell_size();
+    let (w, h) = (w as f32, h as f32);
+    let body = world.player.body.rect();
+    [shed_rect(world), cradle_rect(world), rack_rect(world)]
+        .iter()
+        .any(|lot| Rect::new(lot.x - w, lot.y - h, lot.w + 2.0 * w, lot.h + 2.0 * h).overlaps(body))
 }
 
 /// Whether the logger stands in the zone at the shed's door.
@@ -605,12 +639,9 @@ pub fn draw(world: &World, d: &mut DrawList) {
 }
 
 /// The cradle's skids, and the giant on them if there is one, among the
-/// figures.
+/// figures; on the site too, so the yard it keeps shows from the purchase.
 pub fn draw_cradle(world: &World, d: &mut DrawList) {
     let Some(shed) = &world.shed else { return };
-    if !shed.built {
-        return;
-    }
     let rect = cradle_rect(world);
     let mut x = rect.x + SKID_EVERY / 2.0;
     let mut id = 0;
@@ -650,8 +681,8 @@ fn draw_rack(world: &World, beams: u32, d: &mut DrawList) {
     }
 }
 
-/// A shed there is has been bought, and one bought is there; its lot is
-/// building through and through; a giant in the cradle is a giant's log with
+/// A shed there is has been bought, and one bought is there; its shed and
+/// its rack's trestles are building, and its cradle open ground; a giant in the cradle is a giant's log with
 /// some length left, in a shed built; the rack holds no more than it can, and
 /// beams only once built; and the head saw, at work, works on a cut and is
 /// not past its last step.
@@ -660,9 +691,10 @@ pub fn check(world: &World) -> Result<(), String> {
         return Err(format!("the saw shed is {:?} but bought {}", world.shed.is_some(), owned(world)));
     }
     let raised = world.shed.is_some();
+    let solid = solid_cells(world);
     for cell in cells(world) {
         let kind = world.map.kind(cell);
-        if raised && kind != Some(BUILDING_KIND) {
+        if raised && (kind == Some(BUILDING_KIND)) != solid.contains(&cell) {
             return Err(format!("the saw shed's cell ({}, {}) is {kind:?}", cell.col, cell.row));
         }
     }

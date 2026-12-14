@@ -267,6 +267,8 @@ pub fn put_blocker(world: &World, trunk: &Trunk) -> Option<Blocker> {
         .or_else(|| crate::mower::in_the_way(world, &cells).map(|cell| Blocker::Tractor { cell }))
         // Nothing more goes into a lot roped off for a building (D100).
         .or_else(|| cells.iter().copied().find(|&cell| crate::roped::on_cell(world, cell)).map(|cell| Blocker::Solid { cell }))
+        // Nor into the saw shed's cradle, kept for the giant the jinker lays in.
+        .or_else(|| cells.iter().copied().find(|&cell| crate::shed::on_cradle(world, cell)).map(|cell| Blocker::Solid { cell }))
 }
 
 /// Puts the piece carried, or else the sled's log, down at `put_spot`, or

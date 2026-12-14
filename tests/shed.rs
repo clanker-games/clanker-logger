@@ -44,6 +44,11 @@ fn bar(world: &World) -> String {
     line(&hints(world))
 }
 
+/// A line of hints as text.
+fn line_of(hints: &[Hint]) -> String {
+    line(hints)
+}
+
 /// Opens the shed's menu with a fresh `a`.
 fn open(world: &mut World) {
     press(world, A);
@@ -293,10 +298,53 @@ fn the_shed_and_its_cradle_are_drawn() {
     for kind in [shed::SHED_TAG, shed::SHED_SHADOW_TAG, shed::SKID_TAG, shed::CRADLE_LOG_TAG, shed::ZONE_TAG] {
         assert!(has(kind), "{kind} is drawn");
     }
-    // The site, the day it is bought, has no cradle yet.
+    // The site, the day it is bought, shows its cradle's skids and the rack,
+    // so the yard it keeps is plain, and no zone at its door yet.
     let mut site = world_at("saw_shed");
-    site.shed.as_mut().unwrap().built = false;
+    let shed = site.shed.as_mut().unwrap();
+    shed.built = false;
+    shed.cradle = None;
     let list = common::draw_list(&site);
     let has = |kind: &str| list.commands().iter().any(|command| command.tag.is_some_and(|tag| tag.kind == kind));
-    assert!(has(shed::SHED_TAG) && !has(shed::SKID_TAG) && !has(shed::CRADLE_LOG_TAG));
+    assert!(has(shed::SHED_TAG) && has(shed::SKID_TAG) && has(shed::RACK_TAG));
+    assert!(!has(shed::CRADLE_LOG_TAG) && !has(shed::ZONE_TAG));
+}
+
+#[test]
+fn the_site_says_it_stands_by_morning_and_its_cradle_is_walked_over() {
+    let mut world = world_at("shed_ready");
+    let mut events = Vec::new();
+    assert!(shop::buy(&mut world, Item::Shed, &mut events));
+    logger::tips::step(&mut world, &events);
+    let shown = logger::tips::shown(&world).map(|line| line_of(&line));
+    assert_eq!(shown.as_deref(), Some("The shed stands by tomorrow morning"));
+    // Only the shed and the rack's trestles are solid; the cradle and the
+    // row over the rack are open ground, empty or not.
+    let solid = shed::solid_cells(&world);
+    for cell in shed::cells(&world) {
+        assert_eq!(world.map.is_solid(cell), solid.contains(&cell), "({}, {})", cell.col, cell.row);
+    }
+    for cell in shed::cradle_cells(&world) {
+        assert!(!world.map.is_solid(cell));
+    }
+    // The logger walks east along the cradle, and by the site the hint bar
+    // says when it stands.
+    let cradle = shed::cradle_rect(&world);
+    world.player = logger::Player::standing_at((cradle.x as i32 + 4, cradle.bottom() as i32 - 2));
+    let from = world.player.feet();
+    common::hold(&mut world, common::RIGHT, 60);
+    assert!(world.player.feet().x >= from.x + 48.0, "walked {:?} from {from:?}", world.player.feet());
+    assert_eq!(bar(&world), "shed stands by morning");
+    logger::clock::morning(&mut world, true, &mut Vec::new());
+    assert!(shed::built(&world));
+    assert_ne!(bar(&world), "shed stands by morning");
+}
+
+#[test]
+fn nothing_but_the_giant_is_put_down_in_the_cradle() {
+    let world = world_at("saw_shed");
+    let log = shed::in_cradle(&world).cloned().expect("a giant in the cradle");
+    let mut world = world;
+    world.shed.as_mut().unwrap().cradle = None;
+    assert!(logger::haul::put_blocker(&world, &log).is_some(), "the cradle is kept for the jinker");
 }

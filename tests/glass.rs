@@ -1,13 +1,14 @@
 //! The binoculars (D101): sold at the hardware store, `b` held raising them
-//! after a moment and only from a fresh press, the view swung ahead the way
-//! the logger faces while they stand, the arrows turning them, let go and
-//! the view back, never in town, at a wheel, on a seat or with full hands,
+//! after a moment and only from a fresh press, the view starting ahead the
+//! way the logger faces while they stand, the arrows panning it any way as
+//! far as its reach and turning the logger, the lenses bringing the world
+//! nearer, let go and the view back, never in town, at a wheel, on a seat or with full hands,
 //! their dark surround drawn over the world, and a wary animal past the
 //! view's edge watched through them into the book.
 
 mod common;
 
-use common::{A, B, DOWN, LEFT, UP, draw_list, held, hold, index_of, tuning_at, world_at};
+use common::{A, B, DOWN, LEFT, RIGHT, UP, draw_list, held, hold, index_of, tuning_at, world_at};
 use engine::prelude::*;
 use logger::animals::{self, Doing, Kind};
 use logger::book::{self, Entry};
@@ -41,43 +42,87 @@ fn the_hardware_store_sells_them_and_without_them_b_raises_nothing() {
 }
 
 #[test]
-fn b_held_raises_them_and_the_view_swings_ahead_while_the_logger_stands() {
+fn b_held_raises_them_and_the_arrows_pan_the_view_any_way_while_the_logger_stands() {
     let mut world = world_at("glass");
     world.player.facing = Facing::Right;
     hold(&mut world, Input::NONE, 1);
     let (feet, camera) = (world.player.feet(), world.camera);
     let steps = raise(&world);
-    // Not at once.
+    let book = world.tuning.book.clone();
+    // Not at once; up, the view starts its lead ahead the way faced.
     hold(&mut world, B, steps - 1);
     assert!(!glass::up(&world) && world.camera == camera);
     hold(&mut world, B, 1);
     assert!(glass::up(&world));
     assert_eq!(bar(&world), "binoculars  arrows look round");
-    // The view swings out to its reach, a few pixels a step, and stays.
-    let [across, down] = world.tuning.book.glass_reach;
-    let swing = (across / world.tuning.book.glass_pan).ceil() as u32;
-    hold(&mut world, B, 2);
-    assert!(world.camera.x > camera.x && world.camera.x < camera.x + across, "on its way: {:?}", world.camera);
-    hold(&mut world, B, swing);
-    assert_eq!(world.camera, camera + vec2(across, 0.0));
-    hold(&mut world, B, 60);
-    assert_eq!(world.camera, camera + vec2(across, 0.0));
+    assert_eq!(world.camera, camera + vec2(book.glass_lead, 0.0));
+    // With no arrow held it stays.
+    hold(&mut world, B, 30);
+    assert_eq!(world.camera, camera + vec2(book.glass_lead, 0.0));
     assert_eq!(world.player.feet(), feet);
-    // The arrows turn the logger, who stands, and the view follows.
-    hold(&mut world, both(B, DOWN), swing + 30);
+    // An arrow pans it a little a step, not in a jump, as far as the reach.
+    hold(&mut world, both(B, RIGHT), 4);
+    let moved = world.camera.x - camera.x - book.glass_lead;
+    assert!((moved - 4.0 * book.glass_pan).abs() < 1.0, "panned {moved}");
+    let [across, down] = book.glass_reach;
+    hold(&mut world, both(B, RIGHT), (across / book.glass_pan) as u32 + 10);
+    assert_eq!(world.camera, camera + vec2(across, 0.0));
+    // Two arrows pan on a diagonal, the logger turned to its longer way.
+    let at = world.camera;
+    hold(&mut world, both(B, both(LEFT, DOWN)), 20);
+    assert!(world.camera.x < at.x && world.camera.y > at.y, "{:?} from {at:?}", world.camera);
+    let step = book.glass_pan / 2f32.sqrt();
+    assert!((at.x - world.camera.x - 20.0 * step).abs() < 1.0 && (world.camera.y - at.y - 20.0 * step).abs() < 1.0);
+    assert_eq!(world.player.facing, Facing::Right, "still more right than down");
+    // The camera stops at the map's edge; the pan, at its reach.
+    hold(&mut world, both(B, both(LEFT, DOWN)), 400);
+    assert_eq!(glass::offset(&world), vec2(-across, down));
+    assert_eq!(world.player.facing, Facing::Left);
+    // Back to the middle across, more down than across: facing down; then up.
+    hold(&mut world, both(B, RIGHT), (across / book.glass_pan).round() as u32);
+    assert_eq!(glass::offset(&world), vec2(0.0, down));
     assert_eq!(world.player.facing, Facing::Down);
-    assert_eq!(world.player.feet(), feet);
-    assert_eq!(world.camera, camera + vec2(0.0, down));
-    hold(&mut world, both(B, LEFT), 2 * swing + 30);
-    assert_eq!((world.player.facing, world.player.feet()), (Facing::Left, feet));
-    assert!(world.camera.x < camera.x && world.camera.y == camera.y, "{:?} from {camera:?}", world.camera);
-    hold(&mut world, both(B, UP), 5);
+    hold(&mut world, both(B, UP), 400);
     assert_eq!(world.player.facing, Facing::Up);
+    assert_eq!(world.player.feet(), feet);
     // Let go, they are down and the view is back on the logger.
     hold(&mut world, Input::NONE, 1);
     assert!(world.glass.is_none() && !glass::up(&world));
     assert_eq!(world.camera, camera);
     assert_eq!(bar(&world), "");
+}
+
+#[test]
+fn the_lenses_bring_the_world_nearer() {
+    let mut world = world_at("glass");
+    let steps = raise(&world);
+    hold(&mut world, B, steps);
+    let list = draw_list(&world);
+    let zoom = world.tuning.book.glass_zoom;
+    let ring = (list.commands().iter())
+        .filter(|command| command.tag.is_some_and(|tag| tag.kind == GLASS_TAG))
+        .find_map(|command| match &command.op {
+            Op::EndLayer { effects } => effects.iter().find_map(|effect| match effect {
+                Effect::Displace(Displace::Ring { center, radius, width, amplitude }) => Some((*center, *radius, *width, *amplitude)),
+                _ => None,
+            }),
+            _ => None,
+        })
+        .expect("a ring displacement over the lenses");
+    let (center, radius, width, amplitude) = ring;
+    assert_eq!(center, glass::MIDDLE);
+    // Inside the ring each pixel reads from its distance over the zoom.
+    assert_eq!(width, radius);
+    assert!((amplitude / radius - (1.0 - 1.0 / zoom)).abs() < 1e-4);
+    assert!(radius >= LENSES[1].x - glass::MIDDLE.x, "the lenses' middles are magnified evenly");
+    assert!(amplitude <= engine::MAX_DISPLACE);
+    // What counts as in view is what the lenses show: smaller than the screen.
+    let sight = book::sight(&world);
+    assert!(sight.w < 320.0 / zoom && sight.h <= 180.0 / zoom, "{sight:?}");
+    // Down, none.
+    hold(&mut world, Input::NONE, 1);
+    let list = draw_list(&world);
+    assert!(!list.commands().iter().any(|command| command.tag.is_some_and(|tag| tag.kind == GLASS_TAG)));
 }
 
 #[test]
@@ -182,9 +227,13 @@ fn a_wary_animal_past_the_views_edge_is_watched_through_them() {
     // Standing there finds nothing.
     let events = held(&mut world, Input::NONE, 300);
     assert!(!events.iter().any(|event| matches!(event, Event::Discovered { .. })));
-    // Through the binoculars, it is in view and goes in the book.
-    let need = raise(&world) + 30 + (world.tuning.book.watch * 60.0) as u32;
-    let events = held(&mut world, B, need);
+    // Through the binoculars, panned east to it, it is in view and goes in
+    // the book.
+    let book = world.tuning.book.clone();
+    let pan = ((230.0 - book.glass_lead) / book.glass_pan).ceil() as u32;
+    let steps = raise(&world);
+    let mut events = held(&mut world, B, steps);
+    events.extend(held(&mut world, both(B, RIGHT), pan + 30 + (book.watch * 60.0) as u32));
     assert!(glass::up(&world) && book::watching(&world));
     assert!(book::sight(&world).contains(at));
     assert!(events.contains(&Event::Discovered { entry: Entry::Animal(Kind::Moose) }), "{events:?}");

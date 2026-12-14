@@ -11,11 +11,21 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- The chainsaw costs $1,500 and the truck $1,200.
+
 ## Controls
+
+- The binoculars look twice as near, and the arrows pan them smoothly any way, diagonals too.
 
 ## Interface
 
+- A note says when the barn or the saw shed will stand, and the hint bar says so beside its site.
+- The townsfolk's shirts have a collar and a hem.
+- Facing a log, the hint bar says how long it is: "hold Z lift 3 m", "load sled 11 m" or "11 m too heavy to lift".
+
 ## Fixes
+
+- The saw shed's cradle and the ground beside its rack can be walked on; nothing invisible blocks them.
 
 # v0.14 · 2026-12-14
 

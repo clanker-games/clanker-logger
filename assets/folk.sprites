@@ -34,17 +34,17 @@ part head_side
 ...zzz..
 
 part body_front
-.vvvvvv.
-vvuvvuvv
+.vvuuvv.
 vvvvvvvv
-zvvvvvvz
+vvvvvvvv
+zuuuuuuz
 .vvvvvv.
 
 part body_back
 .vvvvvv.
 vvvvvvvv
-vvuvvuvv
-zvvvvvvz
+vvvvvvvv
+zuuuuuuz
 .vvvvvv.
 
 part body_side
@@ -138,17 +138,17 @@ part head_side
 ...www..
 
 part body_front
-.CCCCCC.
-CCBCCBCC
+.CCBBCC.
 CCCCCCCC
-ACCCCCCA
+CCCCCCCC
+ABBBBBBA
 .iiiiii.
 
 part body_back
 .CCCCCC.
 CCCCCCCC
-CCBCCBCC
-ACCCCCCA
+CCCCCCCC
+ABBBBBBA
 .iiiiii.
 
 part body_side
@@ -242,17 +242,17 @@ EE.AAzA.
 E...AA..
 
 part body_front
-.gggggg.
-ggfggfgg
+.ggffgg.
 gggggggg
-AggggggA
+gggggggg
+AffffffA
 .CCCCCC.
 
 part body_back
 .gggggg.
 gggggggg
-ggfggfgg
-AggggggA
+gggggggg
+AffffffA
 .CCCCCC.
 
 part body_side
@@ -346,17 +346,17 @@ part head_side
 ...iii..
 
 part body_front
-.FFFFFF.
-FFEFFEFF
+.FFEEFF.
 FFFFFFFF
-zFFFFFFz
+FFFFFFFF
+zEEEEEEz
 .BBBBBB.
 
 part body_back
 .FFFFFF.
 FFFFFFFF
-FFEFFEFF
-zFFFFFFz
+FFFFFFFF
+zEEEEEEz
 .BBBBBB.
 
 part body_side
@@ -450,17 +450,17 @@ hh.yyyy.
 h...yy..
 
 part body_front
-.tttttt.
-ttsttstt
+.ttsstt.
 tttttttt
-ytttttty
+tttttttt
+yssssssy
 .uuuuuu.
 
 part body_back
 .tttttt.
 tttttttt
-ttsttstt
-ytttttty
+tttttttt
+yssssssy
 .uuuuuu.
 
 part body_side
@@ -554,17 +554,17 @@ part head_side
 ...zzz..
 
 part body_front
-.xxxxxx.
-xxvxxvxx
+.xxvvxx.
 xxxxxxxx
-zxxxxxxz
+xxxxxxxx
+zvvvvvvz
 .CCCCCC.
 
 part body_back
 .xxxxxx.
 xxxxxxxx
-xxvxxvxx
-zxxxxxxz
+xxxxxxxx
+zvvvvvvz
 .CCCCCC.
 
 part body_side
@@ -658,17 +658,17 @@ part head_side
 ...yyy..
 
 part body_front
-.nnnnnn.
-nnmnnmnn
+.nnmmnn.
 nnnnnnnn
-ynnnnnny
+nnnnnnnn
+ymmmmmmy
 .BBBBBB.
 
 part body_back
 .nnnnnn.
 nnnnnnnn
-nnmnnmnn
-ynnnnnny
+nnnnnnnn
+ymmmmmmy
 .BBBBBB.
 
 part body_side

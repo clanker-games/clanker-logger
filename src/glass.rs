@@ -1,9 +1,13 @@
 //! The binoculars (D101): once bought, `b` held on foot at home with empty
 //! hands, and nothing else for `b` to do, raises them after `[book]
-//! glass_raise` seconds. The logger stands, the view swings `glass_reach`
-//! pixels ahead the way they face, and the arrows turn them to look round.
-//! Letting `b` go lowers them and the view comes back. The hold begins with
-//! a fresh press: a `b` still held from putting something down raises nothing.
+//! glass_raise` seconds. The logger stands, the view starts `glass_lead`
+//! pixels ahead the way they face, and the arrows pan it `glass_pan` pixels a
+//! step any way, diagonals too, as far as `glass_reach` from the logger, who
+//! turns to face where it looks. The lenses bring the world `glass_zoom` times
+//! nearer, by the engine's ring displacement (rule 34) about the middle of the
+//! two, its rim pressed a little as a lens's is. Letting `b` go lowers them
+//! and the view comes back. The hold begins with a fresh press: a `b` still
+//! held from putting something down raises nothing.
 //!
 //! Through them the logger sees an animal from farther off than it is shy,
 //! which is the only way to watch the wary ones (`animals::Kind::wary`), and
@@ -20,6 +24,14 @@ pub const GLASS_TAG: &str = "glass";
 /// The middle of each lens on the screen and its radius.
 pub const LENSES: [Vec2; 2] = [vec2(104.0, 82.0), vec2(216.0, 82.0)];
 pub const LENS_RADIUS: f32 = 86.0;
+
+/// The middle of the view through the two lenses, on the screen, which the
+/// magnification is about.
+pub const MIDDLE: Vec2 = vec2(160.0, 82.0);
+
+/// The largest ring the magnification is worked over, and the engine's most
+/// displacement (`MAX_DISPLACE`), which bounds it.
+const MOST_RADIUS: f32 = 160.0;
 
 /// The surround's color, ink.
 const SURROUND: Color = Color::hex(0x1a1c2c);
@@ -72,14 +84,29 @@ fn raise_steps(world: &World) -> u32 {
     (world.tuning.book.glass_raise * 60.0).round().max(1.0) as u32
 }
 
-/// `from` moved toward `to` by at most `by`.
-fn toward(from: f32, to: f32, by: f32) -> f32 {
-    if (to - from).abs() <= by { to } else { from + by * (to - from).signum() }
+/// `pan` held inside the reach.
+fn within(world: &World, pan: Vec2) -> Vec2 {
+    let [across, down] = world.tuning.book.glass_reach;
+    vec2(pan.x.clamp(-across, across), pan.y.clamp(-down, down))
 }
 
-/// One step of the binoculars: `b` held counts up to raising them, and up,
-/// the arrows turn the logger and the view swings ahead. Returns whether they
-/// are up, when the logger stands still.
+/// The way the logger faces looking along `pan`: its longer axis, the way
+/// they face kept when it is too short to tell.
+fn facing_along(pan: Vec2, now: crate::Facing) -> crate::Facing {
+    if pan.length() < 4.0 {
+        return now;
+    }
+    if pan.x.abs() >= pan.y.abs() {
+        player::facing_for(pan.x, 0.0, now)
+    } else {
+        player::facing_for(0.0, pan.y, now)
+    }
+}
+
+/// One step of the binoculars: `b` held counts up to raising them; as they
+/// come up the view starts ahead the way faced, and up, the arrows pan it and
+/// the logger turns to face it. Returns whether they are up, when the logger
+/// stands still.
 pub fn step(world: &mut World, input: &Input) -> bool {
     // A hold begins with a fresh press, so the `b` that put something down
     // and is still held raises nothing.
@@ -92,17 +119,19 @@ pub fn step(world: &mut World, input: &Input) -> bool {
     glass.held = glass.held.saturating_add(1);
     let up = glass.held >= raise_steps(world);
     if up {
+        let book = &world.tuning.book;
+        if glass.held == raise_steps(world) {
+            let (dx, dy) = world.player.facing.delta();
+            glass.pan = within(world, vec2(dx as f32, dy as f32) * book.glass_lead);
+        }
         let x = i32::from(input.right) - i32::from(input.left);
         let y = i32::from(input.down) - i32::from(input.up);
         if (x, y) != (0, 0) {
-            world.player.facing = player::facing_for(x as f32, y as f32, world.player.facing);
+            let way = vec2(x as f32, y as f32).normalized();
+            glass.pan = within(world, glass.pan + way * book.glass_pan.max(0.0));
         }
+        world.player.facing = facing_along(glass.pan, world.player.facing);
         world.player.walk = 0;
-        let (dx, dy) = world.player.facing.delta();
-        let [across, down] = world.tuning.book.glass_reach;
-        let to = vec2(dx as f32 * across, dy as f32 * down);
-        let by = world.tuning.book.glass_pan.max(1.0);
-        glass.pan = vec2(toward(glass.pan.x, to.x, by), toward(glass.pan.y, to.y, by));
     }
     world.glass = Some(glass);
     up
@@ -114,6 +143,27 @@ pub fn offset(world: &World) -> Vec2 {
         Some(glass) if up(world) => glass.pan,
         _ => Vec2::ZERO,
     }
+}
+
+/// The ring the magnification is worked over: its radius, inside which the
+/// world shows `glass_zoom` times bigger, and the displacement at its edge.
+fn ring(world: &World) -> (f32, f32) {
+    let zoom = world.tuning.book.glass_zoom.max(1.0);
+    let shrink = 1.0 - 1.0 / zoom;
+    if shrink <= 0.0 {
+        return (MOST_RADIUS, 0.0);
+    }
+    let radius = (engine::MAX_DISPLACE / shrink).min(MOST_RADIUS);
+    (radius, radius * shrink)
+}
+
+/// The part of the world seen through the lenses, up: round the view's
+/// middle, the lenses' reach on the screen over the zoom.
+pub fn sight(world: &World) -> Rect {
+    let zoom = world.tuning.book.glass_zoom.max(1.0);
+    let middle = world.camera + MIDDLE;
+    let half = vec2((MIDDLE.x - LENSES[0].x + LENS_RADIUS) * 0.6, MIDDLE.y) / zoom;
+    Rect::new(middle.x - half.x, middle.y - half.y, 2.0 * half.x, 2.0 * half.y)
 }
 
 /// The span of row `y` inside a lens at `middle`, if the row crosses it.
@@ -128,6 +178,21 @@ fn span(middle: Vec2, y: f32) -> Option<(f32, f32)> {
 pub fn draw(world: &World, d: &mut DrawList) {
     if !up(world) {
         return;
+    }
+    // The world through the lenses, nearer: each pixel inside the ring read
+    // from nearer the middle, by the engine's displacement (rule 34), which
+    // works on the frame drawn so far whatever the layer itself draws.
+    let (radius, amplitude) = ring(world);
+    if amplitude > 0.0 {
+        d.layer();
+        d.end_layer()
+            .displace(Displace::Ring {
+                center: MIDDLE,
+                radius,
+                width: radius,
+                amplitude,
+            })
+            .tag(GLASS_TAG, 1);
     }
     let w = CANVAS_W as f32;
     let mut dark = |x: f32, y: f32, to: f32| {

@@ -175,7 +175,7 @@ fn an_empty_sled_costs_no_speed_and_a_loaded_one_halves_it() {
 fn held_at_a_log_too_heavy_to_lift_a_puts_it_on_the_sled() {
     let mut world = world_at("leading");
     let trunk = world.trunks[0].clone();
-    assert_eq!(bar(&world), "Z cut  hold Z load sled  X let go");
+    assert_eq!(bar(&world), "Z cut  hold Z load sled 11 m  X let go");
     let events = held(&mut world, A, 18);
     assert_eq!(events, [Event::Loaded { trunk: trunk.id, kg: 220 }]);
     assert!(world.trunks.is_empty() && world.carry.is_none());
@@ -202,14 +202,14 @@ fn a_full_sled_and_a_cow_not_led_take_nothing() {
     held(&mut world, RIGHT, 50);
     held(&mut world, common::UP, 1);
     // Facing it, the sled's log has no room to be put down either.
-    assert_eq!(bar(&world), "Z cut  too heavy to lift");
+    assert_eq!(bar(&world), "Z cut  6 m too heavy to lift");
     assert_eq!(held(&mut world, A, 18), [Event::LiftRefused { trunk: tip, kg: 120 }]);
     assert_eq!(world.trunks.len(), 1);
     // The lead let go, nothing is loaded.
     let mut world = world_at("leading");
     let trunk = world.trunks[0].id;
     assert_eq!(press(&mut world, B), [Event::LeadDropped]);
-    assert_eq!(bar(&world), "Z cut  too heavy to lift");
+    assert_eq!(bar(&world), "Z cut  11 m too heavy to lift");
     assert_eq!(held(&mut world, A, 18), [Event::LiftRefused { trunk, kg: 220 }]);
     assert!(the_cow(&world).load.is_none());
 }
@@ -219,7 +219,7 @@ fn a_piece_the_logger_can_lift_goes_in_their_arms_not_on_the_sled() {
     let mut world = world_at("leading");
     bucking::buck(&mut world, 0, 6);
     let butt = world.trunks[0].id;
-    assert_eq!(bar(&world), "Z cut  hold Z lift  X let go");
+    assert_eq!(bar(&world), "Z cut  hold Z lift 3 m  X let go");
     assert_eq!(held(&mut world, A, 18), [Event::Lifted { trunk: butt, kg: 60 }]);
     assert!(world.carry.is_some() && the_cow(&world).load.is_none());
     // Their hands full, `b` puts the piece down and keeps the lead.
@@ -473,5 +473,5 @@ fn a_cow_let_go_on_the_pieces_is_led_again_facing_it() {
     assert_eq!(press(&mut world, B), [Event::LeadDropped]);
     held(&mut world, RIGHT, 1);
     assert!(!cow::faced(&world));
-    assert_eq!(bar(&world), "Z cut  too heavy to lift");
+    assert_eq!(bar(&world), "Z cut  11 m too heavy to lift");
 }

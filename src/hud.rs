@@ -411,12 +411,16 @@ fn keys(world: &World) -> Vec<Hint> {
                 }
                 hints.push(note(Refusal::Jinker.hint()));
             }
-        } else if tuning.kg(trunk.species, trunk.half_meters) <= tuning.limit_kg {
-            hints.push(key("hold {a}", "lift"));
-        } else if cow::can_load(world) {
-            hints.push(key("hold {a}", "load sled"));
         } else {
-            hints.push(note("too heavy to lift"));
+            // Each with the log's length, so it is never guessed (D102).
+            let meters = crate::bucking::meters_text(trunk.half_meters);
+            if tuning.kg(trunk.species, trunk.half_meters) <= tuning.limit_kg {
+                hints.push(key("hold {a}", &format!("lift {meters} m")));
+            } else if cow::can_load(world) {
+                hints.push(key("hold {a}", &format!("load sled {meters} m")));
+            } else {
+                hints.push(note(&format!("{meters} m too heavy to lift")));
+            }
         }
     }
     if let Some(index) = crate::decor::faced(world) {
@@ -578,6 +582,13 @@ fn keys(world: &World) -> Vec<Hint> {
         && let Some(item) = crate::roped::near(world)
     {
         hints.push(note(&crate::roped::hint(world, item)));
+    }
+    // By a building's site, bought and still going up: when it stands.
+    if hints.is_empty() && crate::shed::near_site(world) {
+        hints.push(note("shed stands by morning"));
+    }
+    if hints.is_empty() && crate::barn::near_site(world) {
+        hints.push(note("barn stands by morning"));
     }
     planter_hints(world, &mut hints);
     road(world, &mut hints);
@@ -766,6 +777,9 @@ fn jinker_hints(world: &World, end: crate::tractor::End, hints: &mut Vec<Hint>) 
         (Some(_), None) => hints.push(key(end.hold(), "winch giant")),
         // Near the bay but not lined up in it, or near a giant's log but not
         // at its butt (D89).
+        (None, Some(_)) if crate::shed::near_bay(world) && !crate::shed::built(world) => {
+            hints.push(note("shed stands by morning"));
+        }
         (None, Some(_)) if crate::shed::near_bay(world) => hints.push(note("line up along the cradle")),
         (None, Some(meters)) => hints.push(note(&format!("giant {meters} m"))),
         (None, None) if crate::jinker::near_log(world) => hints.push(note("back up to its butt")),

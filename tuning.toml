@@ -75,8 +75,8 @@ acorns_a_week = 3       #   the farm's shelf, full again 7 mornings after the we
 maple_sapling_price = 100 # a maple sapling (D87), at the farm once Hank's ask for maple is done
 maple_saplings_a_week = 8 #   the farm's shelf, as the acorns'
 bow_saw_price = 300     # the bow saw, which cuts at the mark in half the axe's time (D34)
-chainsaw_price = 1200   # the chainsaw, on sale once the bow saw is owned: fells and cuts fastest
-truck_price = 1000       # the small truck (D39): between the bow saw and the chainsaw (D14)
+chainsaw_price = 1500   # the chainsaw, on sale once the bow saw is owned: fells and cuts fastest
+truck_price = 1200       # the small truck (D39): between the bow saw and the chainsaw (D14)
 bridge_price = 2000   # the bridge's repair (D47), paid at its sign: after the chainsaw
 grinder_price = 1000    # the stump grinder (D49), at the hardware store: tidiness, a money sink
 workshop_price = 500    # the workshop (D53), a lean-to on the warehouse that makes goods
@@ -283,8 +283,10 @@ card = 4.0              # seconds the catch shows before it is let go, or Z
 # binoculars, calm and in view for `watch` seconds, by night only in a light.
 watch = 2.0
 glass_raise = 0.2       # seconds X is held before the binoculars are up
-glass_reach = [150.0, 80.0]  # pixels the view looks ahead through them, across and up or down
-glass_pan = 10.0        # pixels a step the view swings there
+glass_reach = [220.0, 140.0]  # the farthest the view pans from the logger through them, across and up or down
+glass_pan = 2.5         # pixels a step the view pans while an arrow is held, diagonals too
+glass_lead = 64.0       # pixels ahead the way faced the view starts when they come up
+glass_zoom = 2.0        # how much nearer the lenses bring the world
 
 [hud]
 hints = true            # the bar along the bottom naming what the keys do now (D25)
