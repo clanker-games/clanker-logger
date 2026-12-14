@@ -1,7 +1,10 @@
 # The goods set down on the homestead (D70) that the town has none of: a
 # birdhouse on a post, fence posts and their rails, a table, a planter, a
 # picnic table, a signpost and a mailbox. The stool, the chair, the bench and
-# the lamp post are the town's (town.sprites).
+# the lamp post are the town's (town.sprites). Each good with a front is also
+# drawn turned (D87): seen from behind (`_up`) and from the side facing right
+# (`_side`), which the game flips to face left; a turned good takes its cells
+# across and down swapped.
 
 # A birdhouse on a post, set down on the homestead (D70): the birdhouse of a
 # town wall on a pine post, 8 by 14 from the bottom-left of its cell. A bird
@@ -141,6 +144,224 @@ outline ramp k
 .qppppqx
 .qppppqx
 .qppppq.
+.oooooo.
+....i...
+....i...
+....i...
+....i...
+...hih..
+...hhh..
+
+# Fence rails from a post to the next south (D87), drawn with the post, 8 by
+# 17 from its bottom-left: the rails seen end on, running down to the post
+# below, which is drawn over their foot.
+sprite fence_rail_down
+origin 0 9
+shade topleft
+........
+........
+........
+...jh...
+...jh...
+...jh...
+...jh...
+...jh...
+...jh...
+...jh...
+...jh...
+...jh...
+...jh...
+...jh...
+...jh...
+........
+........
+
+# The town's bench seen from behind (D87): its back near, the seat showing
+# between its planks, 16 by 7 from the bottom-left of its two cells.
+sprite bench_up
+origin 0 7
+shade topleft
+outline ramp k
+jjjjjjjjjjjjjjjj
+iiiiiiiiiiiiiiii
+.hjjjjjjjjjjjjh.
+iiiiiiiiiiiiiiii
+hhhhhhhhhhhhhhhh
+.h............h.
+.h............h.
+
+# The bench turned to face right (D87): its back along the west, the seat's
+# planks running down, 8 by 16 from the bottom-left of its two cells, one
+# above the other.
+sprite bench_side
+origin 0 16
+shade topleft
+outline ramp k
+.jj.....
+.ji.....
+.ji.....
+.jijjij.
+.jijjij.
+.jijjij.
+.jijjij.
+.jijjij.
+.jijjij.
+.jijjij.
+.jijjij.
+.jijjij.
+.jijjij.
+.jiiiii.
+.h.h..h.
+.h.h..h.
+
+# The maple chair seen from behind (D87), 8 by 12: its back near, the seat
+# showing at its sides.
+sprite chair_up
+origin 0 12
+shade topleft
+outline ramp k
+.mnnnnm.
+.mmmmmm.
+.mnnnnm.
+.mmmmmm.
+.mmmmmm.
+.mnnnnm.
+nmmmmmmn
+mmmmmmmm
+.l....l.
+.l....l.
+.l....l.
+.l....l.
+
+# The maple chair facing right (D87), 8 by 12: its back on the west.
+sprite chair_side
+origin 0 12
+shade topleft
+outline ramp k
+.n......
+.m......
+.m......
+.m......
+.m......
+.m......
+.mnnnnn.
+.mmmmmm.
+.l....l.
+.l....l.
+.l....l.
+.l....l.
+
+# The maple table turned (D87), 8 by 16 from the bottom-left of its two cells,
+# one above the other.
+sprite table_side
+origin 0 16
+shade topleft
+outline ramp k
+nnnnnnnn
+nnnnnnnn
+nnnnnnnn
+nnnnnnnn
+nnnnnnnn
+nnnnnnnn
+nnnnnnnn
+nnnnnnnn
+nnnnnnnn
+nnnnnnnn
+mmmmmmmm
+.l....l.
+.l....l.
+.l....l.
+.l....l.
+.l....l.
+
+# The planter turned (D87): the box running down, flowers along it, 8 by 16
+# from the bottom-left of its two cells, one above the other.
+sprite planter_side
+origin 0 16
+shade topleft
+outline ramp k
+..E..x..
+.EgExgx.
+jgdggdgj
+jgwgggdj
+jwgwgEgj
+jgwgEgEj
+jgdggEgj
+jgxggdgj
+jxgxgdgj
+jgxgwggj
+jggwgwgj
+jgdgwggj
+jjjjjjjj
+iiiiiiii
+ihiiihii
+hhhhhhhh
+
+# The picnic table turned (D87): a bench down each side of the table, 16 by 24
+# from the bottom-left of its two by three cells. The logger sits on either
+# bench, facing across.
+sprite picnic_side
+origin 0 24
+shade topleft
+outline ramp k
+....jjijjijj....
+....jjijjijj....
+....jjijjijj....
+jij.jjijjijj.jij
+jij.jjijjijj.jij
+jij.jjijjijj.jij
+jij.jjijjijj.jij
+jij.jjijjijj.jij
+jij.jjijjijj.jij
+jij.jjijjijj.jij
+jij.jjijjijj.jij
+jij.jjijjijj.jij
+jij.jjijjijj.jij
+jij.jjijjijj.jij
+jij.jjijjijj.jij
+jij.jjijjijj.jij
+jij.jjijjijj.jij
+jij.jjijjijj.jij
+jij.iiiiiiii.jij
+jij..h....h..jij
+jij..h....h..jij
+iii..h....h..iii
+.h...h....h...h.
+.h...h....h...h.
+
+# The signpost seen from the side (D87): its boards end on, 8 by 16, the post
+# mid-cell.
+sprite signpost_side
+origin 0 16
+shade topleft
+outline ramp k
+...hh...
+...ji...
+..jjjj..
+..hhhh..
+..iiii..
+...ji...
+..jjjj..
+..hhhh..
+..iiii..
+...ji...
+...ji...
+...ji...
+...ji...
+...ji...
+..hjih..
+..hhhh..
+
+# The mailbox from the side, its door facing right and its flag up at the back
+# (D87), 8 by 11.
+sprite mailbox_side
+origin 0 11
+shade topleft
+outline ramp k
+.x......
+.xqqqqq.
+.qpppppq
+.qpppppq
 .oooooo.
 ....i...
 ....i...

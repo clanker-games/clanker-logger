@@ -32,6 +32,9 @@ v0.3, dated today, and commits nothing. -->
 - The morning the church stands, Mabel and Otto renew their vows at its door with the whole town in the yard. The bell rings at dawn and dusk, and the town gathers there one morning a week.
 - The farm and the hardware store sell garden things that only make the place your own: paths of gravel, stone or brick, beds of tulips, daisies and bluebells, shrubs, a garden gnome, a bird bath and a $6,000 fountain. They wait in the warehouse's Stock tab; set them down with X and lift them again by holding Z. Paths are walked on.
 - The hardware store sells a push mower for $350, and the garage a riding mower for $2,500 once you own it. Both wait by the west road. Mown grass shows neat stripes for a week.
+- Benches, chairs, tables, planters, picnic tables, signposts and mailboxes now face you when you set them down, so set one down from the side to turn it. Fence posts in a column get rails too.
+- Sit on a bench or chair facing its front whichever way it faces, on either side of a picnic table, and on a stool facing back the way you came.
+- At home, hold Z at the truck or its trailer to take the last load off into your arms; a tap still gets in.
 
 ## Controls
 

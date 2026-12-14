@@ -15,7 +15,7 @@ use logger::decor::{
 };
 use logger::hud::{hints, line};
 use logger::scenarios::YARD;
-use logger::{Armful, Event, Good, Tab, World, animals, clock, menu, save, workshop};
+use logger::{Armful, Event, Facing, Good, Tab, World, animals, clock, menu, save, workshop};
 
 fn bar(world: &World) -> String {
     line(&hints(world))
@@ -337,4 +337,224 @@ fn nothing_stands_on_the_station_or_under_the_trucks_trailer() {
     assert!(!clear.iter().any(|keep| keep.overlaps(world.map.cell_rect(cell))), "{cell:?} is kept clear anyway");
     assert!(!logger::truck::near_cell(&world, cell), "{cell:?} is by the truck itself");
     assert_eq!(refusal(&world, &[cell]), Some(Refusal::Truck));
+}
+
+/// The sprite name, flip and frame of the first command tagged `kind:id`.
+fn sprite_of(world: &World, kind: &str, id: u32) -> (&'static str, bool, u32) {
+    let list = draw_list(world);
+    let command = &list.commands()[index_of(&list, kind, id)];
+    match command.op {
+        engine::Op::Sprite { name, flip_x, frame, .. } => (name, flip_x, frame),
+        _ => panic!("{kind}:{id} is not a sprite"),
+    }
+}
+
+/// The decoration of `good` facing `facing` in `world`.
+fn turned(world: &World, good: Good, facing: Facing) -> decor::Decor {
+    (world.yard.placed.iter().find(|decor| decor.good == good && decor.facing == facing).cloned())
+        .unwrap_or_else(|| panic!("no {good:?} facing {facing:?}"))
+}
+
+#[test]
+fn a_good_with_a_front_is_set_down_facing_the_logger_its_cells_turned() {
+    let mut world = world_at("decorating");
+    // Facing up at the spot, the bench faces down at them, two cells across.
+    let spot = decor::spot(&world).expect("a spot ahead");
+    assert_eq!((spot.facing, spot.cells.len()), (Facing::Down, 2));
+    assert_eq!(spot.cells[0].row, spot.cells[1].row);
+    // Facing right, it faces left at them, two cells down.
+    world.player.facing = Facing::Right;
+    let spot = decor::spot(&world).expect("a spot ahead");
+    assert_eq!(spot.facing, Facing::Left);
+    assert_eq!(spot.cells.len(), 2);
+    assert_eq!(spot.cells[0].col, spot.cells[1].col, "a bench turned stands one above the other");
+    assert_eq!(spot.refused, None);
+    let events = no_calls(press(&mut world, B));
+    assert!(matches!(events[..], [Event::Placed { good: Good::Bench, .. }]), "{events:?}");
+    let bench = placed(&world, Good::Bench);
+    assert_eq!((bench.facing, bench.size(), bench.cells()), (Facing::Left, (1, 2), spot.cells));
+    world.check_invariants().expect("the turned bench is sound");
+    // Drawn from the side, mirrored to face left.
+    assert_eq!(sprite_of(&world, DECOR_TAG, bench.id), ("bench_side", true, 0));
+    // Picked up and set down from below, it faces down again.
+    let lift = world.tuning.haul.lift_steps;
+    world.player.facing = Facing::Right;
+    held(&mut world, A, lift);
+    assert_eq!(world.arms, Some(Armful { good: Good::Bench, count: 1 }));
+    world.player.facing = Facing::Up;
+    assert_eq!(decor::spot(&world).map(|spot| spot.facing), Some(Facing::Down));
+}
+
+#[test]
+fn a_good_without_a_front_faces_down_whichever_way_it_is_set_down() {
+    for good in [Good::Stool, Good::Birdhouse, Good::Posts, Good::Lamp, Good::Fountain] {
+        assert!(!decor::turns(good), "{good:?}");
+        for facing in Facing::ALL {
+            assert_eq!(decor::facing_for(good, facing), Facing::Down, "{good:?}");
+            assert_eq!(decor::size_facing(good, decor::facing_for(good, facing)), good.size());
+        }
+    }
+    for good in [Good::Bench, Good::Chair, Good::Table, Good::Planter, Good::Picnic, Good::Signpost, Good::Mailbox] {
+        assert!(decor::turns(good), "{good:?}");
+        let (w, h) = good.size();
+        assert_eq!(decor::size_facing(good, Facing::Left), (h, w));
+        assert_eq!(decor::size_facing(good, Facing::Up), (w, h));
+    }
+}
+
+#[test]
+fn the_turned_yard_stands_each_good_on_its_cells_drawn_each_way() {
+    let world = world_at("yard_turned");
+    world.check_invariants().expect("the turned yard is sound");
+    assert_eq!(world.yard.placed.len(), logger::scenarios::YARD_TURNED.len());
+    let picnic = turned(&world, Good::Picnic, Facing::Right);
+    assert_eq!(picnic.size(), (2, 3));
+    assert_eq!(picnic.cells().len(), 6);
+    for decor in &world.yard.placed {
+        for cell in decor.cells() {
+            assert!(world.map.is_solid(cell), "{:?} at {cell}", decor.good);
+        }
+    }
+    let cases = [
+        (Good::Picnic, Facing::Right, "picnic_side", false),
+        (Good::Bench, Facing::Right, "bench_side", false),
+        (Good::Bench, Facing::Left, "bench_side", true),
+        (Good::Bench, Facing::Up, "bench_up", false),
+        (Good::Chair, Facing::Up, "chair_up", false),
+        (Good::Chair, Facing::Right, "chair_side", false),
+        (Good::Chair, Facing::Left, "chair_side", true),
+        (Good::Planter, Facing::Right, "planter_side", false),
+        (Good::Table, Facing::Left, "table_side", false),
+        (Good::Signpost, Facing::Right, "signpost_side", false),
+        (Good::Mailbox, Facing::Up, "mailbox", true),
+        (Good::Mailbox, Facing::Right, "mailbox_side", false),
+        (Good::Mailbox, Facing::Left, "mailbox_side", true),
+    ];
+    for (good, facing, name, flip) in cases {
+        let decor = turned(&world, good, facing);
+        let (drawn, flipped, _) = sprite_of(&world, DECOR_TAG, decor.id);
+        assert_eq!((drawn, flipped), (name, flip), "{good:?} facing {facing:?}");
+    }
+    // A mirrored good keeps to its own cells: its pixels lie in them.
+    let left = turned(&world, Good::Bench, Facing::Left);
+    let rect = world.map.cell_rect(left.cell);
+    let list = draw_list(&world);
+    let command = &list.commands()[index_of(&list, DECOR_TAG, left.id)];
+    let engine::Op::Sprite { pos, .. } = command.op else { panic!("a sprite") };
+    assert_eq!(pos.x, rect.x + 8.0, "mirrored about its origin, the origin goes its width east");
+    // Fence posts running down are joined by rails, the lowest by none.
+    let posts: Vec<_> = world.yard.placed.iter().filter(|decor| decor.good == Good::Posts).collect();
+    assert_eq!(posts.len(), 3);
+    let rails_down = list.commands().iter().filter(|command| matches!(command.op, engine::Op::Sprite { name: "fence_rail_down", .. }));
+    assert_eq!(rails_down.count(), 2);
+}
+
+/// Stands the logger with their feet at `feet`, facing `facing`.
+fn stand(world: &mut World, feet: Vec2, facing: Facing) {
+    world.player = logger::Player::standing_at((feet.x as i32, feet.y as i32));
+    world.player.facing = facing;
+}
+
+/// Sits the logger on `decor`, from where they stand, and the seat taken.
+fn sit_on(world: &mut World, decor: &decor::Decor) -> decor::SeatSpot {
+    let index = world.yard.placed.iter().position(|placed| placed.id == decor.id).expect("placed");
+    let mut events = Vec::new();
+    decor::sit(world, index, &mut events);
+    assert_eq!(events, [Event::Sat { decor: decor.id }]);
+    world.check_invariants().expect("seated");
+    decor::sitting(world).expect("sitting")
+}
+
+#[test]
+fn a_bench_or_a_chair_is_sat_on_facing_its_front_whichever_way_it_was_turned() {
+    let mut world = world_at("yard_turned");
+    for (good, facing) in [
+        (Good::Bench, Facing::Right),
+        (Good::Bench, Facing::Left),
+        (Good::Bench, Facing::Up),
+        (Good::Chair, Facing::Up),
+        (Good::Chair, Facing::Right),
+        (Good::Chair, Facing::Left),
+    ] {
+        let decor = turned(&world, good, facing);
+        // From wherever the logger stands, here the yard's middle.
+        let seat = sit_on(&mut world, &decor);
+        assert_eq!(seat.facing, facing, "{good:?} facing {facing:?}");
+        let (_, flipped, frame) = sprite_of(&world, logger::PLAYER_TAG, 0);
+        let want = match facing {
+            Facing::Down => decor::SIT_FRAME,
+            Facing::Up => decor::SIT_UP_FRAME,
+            _ => decor::SIT_SIDE_FRAME,
+        };
+        assert_eq!((frame, flipped), (want, facing == Facing::Left), "{good:?} facing {facing:?}");
+        // Seen from behind, the seat's back is drawn over them.
+        let list = draw_list(&world);
+        let (logger_at, decor_at) = (index_of(&list, logger::PLAYER_TAG, 0), index_of(&list, DECOR_TAG, decor.id));
+        assert_eq!(logger_at < decor_at, facing == Facing::Up, "{good:?} facing {facing:?}");
+        world.yard.seat = None;
+    }
+}
+
+#[test]
+fn a_picnic_table_is_sat_on_from_either_side_facing_across_it() {
+    // Turned: from the west, its west bench facing east, and from the east the
+    // other way.
+    let mut world = world_at("yard_turned");
+    let picnic = turned(&world, Good::Picnic, Facing::Right);
+    let rect = world.map.cell_rect(picnic.cell);
+    stand(&mut world, vec2(rect.x - 4.0, rect.y), Facing::Right);
+    assert_eq!(sit_on(&mut world, &picnic).facing, Facing::Right);
+    world.yard.seat = None;
+    stand(&mut world, vec2(rect.x + 20.0, rect.y), Facing::Left);
+    assert_eq!(sit_on(&mut world, &picnic).facing, Facing::Left);
+    // Facing down: from above, its far bench facing down behind the table,
+    // and from below its near bench facing up, in front of it.
+    let mut world = world_at("yard");
+    let picnic = placed(&world, Good::Picnic);
+    let rect = world.map.cell_rect(picnic.cell);
+    stand(&mut world, vec2(rect.x + 12.0, rect.bottom() + 6.0), Facing::Up);
+    let near = sit_on(&mut world, &picnic);
+    assert_eq!(near.facing, Facing::Up);
+    let list = draw_list(&world);
+    assert!(index_of(&list, logger::PLAYER_TAG, 0) > index_of(&list, DECOR_TAG, picnic.id));
+    world.yard.seat = None;
+    stand(&mut world, vec2(rect.x + 12.0, rect.y - 14.0), Facing::Down);
+    let far = sit_on(&mut world, &picnic);
+    assert_eq!(far.facing, Facing::Down);
+    let list = draw_list(&world);
+    assert!(index_of(&list, logger::PLAYER_TAG, 0) < index_of(&list, DECOR_TAG, picnic.id));
+}
+
+#[test]
+fn on_a_stool_the_logger_turns_round_and_faces_back_the_way_they_came() {
+    let mut world = world_at("yard");
+    let stool = placed(&world, Good::Stool);
+    let feet = world.player.feet();
+    for facing in Facing::ALL {
+        stand(&mut world, feet, facing);
+        assert_eq!(sit_on(&mut world, &stool).facing, facing.back(), "came facing {facing:?}");
+        world.yard.seat = None;
+    }
+}
+
+#[test]
+fn a_turned_good_keeps_its_way_in_a_save_and_an_older_one_faces_down() {
+    let world = world_at("yard_turned");
+    let kept = save::kept(&world);
+    let loaded = World::load(3, logger::Tuning::default(), &Save::of(&kept)).expect("the save loads");
+    loaded.check_invariants().expect("the loaded yard is sound");
+    assert_eq!(loaded.yard.placed, world.yard.placed);
+    // A decoration saved before it had a way faces down.
+    #[derive(serde::Serialize)]
+    struct Before {
+        id: u32,
+        good: Good,
+        cell: Cell,
+        under: Vec<Ground>,
+    }
+    let bench = placed(&world_at("yard"), Good::Bench);
+    let before = Before { id: bench.id, good: bench.good, cell: bench.cell, under: bench.under.clone() };
+    let read: decor::Decor = Save::of(&before).read().expect("an older decoration reads");
+    assert_eq!(read, bench);
+    assert_eq!(read.facing, Facing::Down);
 }

@@ -10,7 +10,7 @@ use crate::{
 };
 
 /// Every start there is.
-pub const STARTS: [&str; 94] = [
+pub const STARTS: [&str; 95] = [
     "clearing",
     "by_tree",
     "behind_tree",
@@ -69,6 +69,7 @@ pub const STARTS: [&str; 94] = [
     "workshop",
     "decorating",
     "yard",
+    "yard_turned",
     "bench",
     "rack",
     "selling",
@@ -134,6 +135,33 @@ pub const YARD: &[(Good, u32, u32)] = &[
     (Good::Posts, 3, 8),
     (Good::Posts, 4, 8),
 ];
+
+/// The goods `yard_turned` sets down in the block (D97), each with the way it
+/// faces and its bottom-left cell from the block's top-left: a picnic table
+/// turned, two benches facing each other across the logger's cell, a bench and
+/// a chair from behind, two chairs from the side, a planter, a table, a
+/// signpost and three mailboxes turned, and fence posts running down the east.
+pub const YARD_TURNED: &[(Good, Facing, u32, u32)] = &[
+    (Good::Picnic, Facing::Right, 1, 4),
+    (Good::Bench, Facing::Right, 4, 3),
+    (Good::Bench, Facing::Left, 8, 3),
+    (Good::Bench, Facing::Up, 10, 2),
+    (Good::Chair, Facing::Up, 13, 2),
+    (Good::Chair, Facing::Right, 10, 5),
+    (Good::Chair, Facing::Left, 12, 6),
+    (Good::Planter, Facing::Right, 1, 8),
+    (Good::Table, Facing::Left, 3, 8),
+    (Good::Signpost, Facing::Right, 5, 8),
+    (Good::Mailbox, Facing::Up, 7, 8),
+    (Good::Mailbox, Facing::Right, 9, 8),
+    (Good::Mailbox, Facing::Left, 11, 8),
+    (Good::Posts, Facing::Down, 13, 3),
+    (Good::Posts, Facing::Down, 13, 4),
+    (Good::Posts, Facing::Down, 13, 5),
+];
+
+/// The cell the logger stands in in `yard_turned`, between the two benches.
+pub const TURNED_STAND: (u32, u32) = (6, 5);
 
 /// The cell the logger stands in, at its top, in `decorating` and `yard`,
 /// from the block's top-left: below the bench.
@@ -375,6 +403,21 @@ pub fn build(world: &mut World, name: &str) {
                 let corner = Cell::new(block.col + col, block.row + row);
                 set_down(world, good, corner);
             }
+        }
+        // `decorating`'s block with every good of `YARD_TURNED` set down
+        // turned (D97), the arms empty, the logger between the benches facing
+        // up.
+        "yard_turned" => {
+            build(world, "decorating");
+            world.arms = None;
+            let block = yard_block(world).expect("a block of grass for the yard");
+            for &(good, facing, col, row) in YARD_TURNED {
+                let corner = Cell::new(block.col + col, block.row + row);
+                set_down_facing(world, good, facing, corner);
+            }
+            let cell = world.map.cell_rect(Cell::new(block.col + TURNED_STAND.0, block.row + TURNED_STAND.1));
+            world.player = Player::standing_at((cell.center().x as i32, cell.bottom() as i32 - 1));
+            world.player.facing = Facing::Up;
         }
         // `workshop` in the zone at the lean-to's bench (D69), facing it.
         "bench" => {
@@ -1484,11 +1527,17 @@ pub fn yard_block(world: &World) -> Option<Cell> {
 /// Sets `good` down with its bottom-left at `corner`, which must take it, as
 /// if from the arms.
 pub fn set_down(world: &mut World, good: Good, corner: Cell) {
+    set_down_facing(world, good, Facing::Down, corner);
+}
+
+/// Sets `good` down facing `facing` (D97) with its bottom-left at `corner`,
+/// which must take it, as if from the arms.
+pub fn set_down_facing(world: &mut World, good: Good, facing: Facing, corner: Cell) {
     let held = world.arms.replace(crate::Armful { good, count: 1 });
-    let cells = crate::decor::cells_from(corner, good.size());
+    let cells = crate::decor::cells_from(corner, crate::decor::size_facing(good, facing));
     let refused = crate::decor::refusal(world, &cells);
     assert!(refused.is_none(), "{good:?} at {corner}: {refused:?}");
-    let spot = crate::decor::Spot { corner, cells, refused };
+    let spot = crate::decor::Spot { corner, cells, facing, refused };
     crate::decor::place(world, &spot, &mut Vec::new());
     world.arms = held;
 }

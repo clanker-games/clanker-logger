@@ -254,8 +254,8 @@ fn things(world: &World, view: Rect) -> Vec<(i32, Thing)> {
             things.push((decor::base(&world.map, placed).y as i32, Thing::Decor(index)));
         }
     }
-    if let Some((_, foot)) = decor::sitting(world) {
-        things.push((foot, Thing::Player));
+    if let Some(seat) = decor::sitting(world) {
+        things.push((seat.foot, Thing::Player));
     } else if !truck::riding(world) {
         things.push((world.player.feet().y as i32, Thing::Player));
     }
@@ -325,8 +325,8 @@ fn figures(world: &World, things: &[(i32, Thing)], d: &mut DrawList) {
             Thing::Kiln(which) => crate::kiln::draw(world, which, d),
             Thing::Decor(index) => decor::draw(world, index, d),
             Thing::Player if decor::seated(world) => {
-                if let Some((feet, _)) = decor::sitting(world) {
-                    decor::draw_sitting(feet, d);
+                if let Some(seat) = decor::sitting(world) {
+                    decor::draw_sitting(seat.feet, seat.facing, d);
                 }
             }
             Thing::Player => {

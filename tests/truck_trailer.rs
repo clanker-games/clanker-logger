@@ -126,6 +126,35 @@ fn carrying_a_piece_a_at_the_trailer_loads_the_truck_past_its_bed() {
 }
 
 #[test]
+fn held_a_at_the_trailer_takes_the_trucks_last_load_off() {
+    let mut world = world_at("carrying");
+    world.bought.extend([Item::Truck, Item::TruckTrailer]);
+    truck::arrive(&mut world);
+    held(&mut world, Input::NONE, 1);
+    let piece = world.carry.take().expect("carrying");
+    let eight: Vec<Piece> = (0..8).map(|k| Piece { id: 1000 + k, ..piece.clone() }).collect();
+    world.truck.as_mut().unwrap().load = eight;
+    let rect = the_trailer(&world).rect();
+    let x = the_trailer(&world).at().0;
+    walk_feet(&mut world, (x, rect.bottom() as i32 + 4), &mut |_| {});
+    world.player.facing = Facing::Up;
+    assert!(truck_trailer::at_hand(&world) && !truck::at_hand(&world));
+    assert_eq!(bar(&world), "hold Z take off");
+    // The last load, which rides on the trailer, comes off (D97).
+    let lift = world.tuning.haul.lift_steps;
+    let events = common::no_calls(held(&mut world, A, lift));
+    assert_eq!(events, [Event::TookOut { piece: Some(1007), good: None, count: 1 }]);
+    assert_eq!(world.carry.as_ref().map(|piece| piece.id), Some(1007));
+    assert_eq!(world.truck.as_ref().unwrap().load.len(), 7);
+    world.check_invariants().unwrap();
+    // A tap there does nothing: the truck is got into at the truck.
+    world.carry = None;
+    held(&mut world, Input::NONE, 1);
+    assert!(common::no_calls(press(&mut world, A)).is_empty());
+    assert!(!truck::driving(&world));
+}
+
+#[test]
 fn it_follows_the_trucks_path_round_corners_and_never_snags() {
     let mut world = world_at("truck_trailer");
     let ways = [

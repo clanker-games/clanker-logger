@@ -217,7 +217,7 @@ fn no_building_is_raised_over_a_path() {
     let lot = logger::kiln::cells(&world, logger::kiln::Which::Big, logger::kiln::BIG_LOT);
     let cell = *lot.iter().find(|&&cell| world.map.kind(cell) == Some("grass")).expect("grass on the lot");
     world.map.set(cell, PATH_STONE);
-    world.yard.placed.push(decor::Decor { id: 999, good: Good::StonePath, cell, under: vec![decor::Ground::Grass] });
+    world.yard.placed.push(decor::Decor { id: 999, good: Good::StonePath, cell, under: vec![decor::Ground::Grass], facing: logger::Facing::Down });
     // The logger off the lot, at the warehouse's door.
     let start = world.map.spawns_of("start").next().expect("the start");
     world.player = logger::Player::on_cell(&world.map, start);
