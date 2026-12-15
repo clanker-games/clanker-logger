@@ -871,8 +871,12 @@ impl Game for World {
 
     /// A phone's controller has a Shift button above A (the engine's A156),
     /// since the tractor's rear and the planter's row need Shift and B is the
-    /// way off the seat. `TOUCH` stays untried until it is played on a phone.
+    /// way off the seat.
     const TOUCH_SHIFT: bool = true;
+
+    /// Played on a phone with the engine's controller (its A152) and that
+    /// Shift (D108), so the web build's page says it plays by touch.
+    const TOUCH: Touch = Touch::Controller;
 
     /// Three save slots and the engine's title screen (its A147, D92).
     const SLOTS: u32 = 3;

@@ -11,6 +11,16 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+## Controls
+
+## Interface
+
+## Fixes
+
+# v0.16 · 2026-12-15
+
+## Gameplay
+
 - Benches, chairs, tables, planters, picnic tables, signposts and mailboxes now face you when you set them down, so set one down from the side to turn it. Fence posts in a column get rails too.
 - Sit on a bench or chair facing its front whichever way it faces, on either side of a picnic table, and on a stool facing back the way you came.
 - At home, hold Z at the truck or its trailer to take the last load off into your arms; a tap still gets in.
@@ -19,10 +29,9 @@ v0.3, dated today, and commits nothing. -->
 
 ## Controls
 
+- Logger plays on a phone or tablet in the browser: touch controls appear the moment you touch the screen.
 - On a phone, the touch controls have a Shift button above A for the tractor's rear tool and the planter, and a gamepad's X button now works as Shift too.
 - On a phone held sideways, the touch controls sit in the black bars beside the game instead of over its corners.
-
-## Interface
 
 ## Fixes
 
