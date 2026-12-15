@@ -17,6 +17,12 @@ v0.3, dated today, and commits nothing. -->
 
 ## Fixes
 
+# v0.16.1 · 2026-12-15
+
+## Fixes
+
+- The game no longer stops at a black screen in phone browsers whose newer graphics don't work, such as GrapheneOS's Vanadium: it uses the older kind there instead.
+
 # v0.16 · 2026-12-15
 
 ## Gameplay
