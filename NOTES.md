@@ -11,11 +11,17 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
-- The train rumbles as it goes by, louder the nearer and the faster it runs.
-
 ## Controls
 
 ## Interface
+
+## Fixes
+
+# v0.17 · 2026-12-15
+
+## Gameplay
+
+- The train rumbles as it goes by, louder the nearer and the faster it runs.
 
 ## Fixes
 
