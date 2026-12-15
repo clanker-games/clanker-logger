@@ -11,11 +11,16 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- The train rumbles as it goes by, louder the nearer and the faster it runs.
+
 ## Controls
 
 ## Interface
 
 ## Fixes
+
+- Footsteps are far quieter, hooves, engines and the wind much quieter, and deer are heard less often and only when on screen.
+- The crossing's bell is a little louder.
 
 # v0.16.1 · 2026-12-15
 

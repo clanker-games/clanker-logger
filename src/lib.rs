@@ -855,6 +855,14 @@ impl Game for World {
         Some((at.x, at.y))
     }
 
+    /// The sounds that last while the world says so (the engine's A113): a
+    /// train going by rumbles from where it is (D109).
+    fn voices(&self, _seat: u32, voices: &mut Voices) {
+        if let Some(rumble) = rail::rumble(self) {
+            voices.play("train_rumble").level(rumble.level).pitch(rumble.pitch).at(rumble.at.x, rumble.at.y);
+        }
+    }
+
     fn saves(event: &Event) -> bool {
         save::saves(event)
     }

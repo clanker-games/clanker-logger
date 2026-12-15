@@ -265,3 +265,49 @@ fn its_smoke_shows_from_the_warehouse_door() {
     assert_eq!(train, 0, "the train itself is out of view");
     assert!(smoke > 60, "smoke was in view on {smoke} frames");
 }
+
+/// The voices the world names this frame, for the one seat.
+fn voices(world: &World) -> Vec<Voice> {
+    let mut voices = Voices::new();
+    world.voices(0, &mut voices);
+    voices.list().to_vec()
+}
+
+#[test]
+fn a_train_going_by_rumbles_from_where_it_is_and_quieter_stopped() {
+    // None before it is on the map, through its bells.
+    let mut world = world_at("train_due");
+    assert!(voices(&world).is_empty(), "no train, no rumble");
+    let mut frame = 0;
+    let mut heard = None;
+    for _ in 0..TRAIN_DUE_IN + 600 {
+        wait(&mut world, 1, &mut frame);
+        let named = voices(&world);
+        let on_map = world.rail.train.as_ref().is_some_and(|train| train.bells == 0);
+        assert_eq!(named.len(), usize::from(on_map), "a rumble while the train is on the map, none else");
+        if let Some(voice) = named.first() {
+            assert_eq!(voice.sound, "train_rumble");
+            // From the point of the train nearest the ear, on it.
+            let (x, y) = voice.at.expect("a place");
+            let on = train_rect(&world);
+            let within = (on.x..=on.right()).contains(&x) && (on.y..=on.bottom()).contains(&y);
+            assert!(within, "at ({x}, {y}), the train {on:?}");
+            if train(&world).moved == 2 {
+                heard = Some(voice.level);
+            }
+        }
+    }
+    assert_eq!(heard, Some(1.0), "at full level at full speed");
+    // Held short of the logger on the track, it still rumbles, quieter and lower.
+    let mut world = world_at("on_track");
+    let mut frame = 0;
+    let events = wait(&mut world, TRAIN_DUE_IN + 600, &mut frame);
+    assert!(events.iter().any(|(_, event)| matches!(event, Event::TrainHeld { .. })));
+    let named = voices(&world);
+    assert_eq!(named.len(), 1);
+    assert_eq!(named[0].level, rail::RUMBLE_STILL, "stopped, quieter");
+    assert!(named[0].pitch < 1.0, "and lower");
+    // Under the map screen the world stands still, and so is the rumble gone.
+    world.overview = Some(logger::overview::Overview { steps: 0, page: logger::overview::Page::Map, row: 0, scroll: 0 });
+    assert!(voices(&world).is_empty(), "none under the map screen");
+}

@@ -162,7 +162,32 @@ fn the_small_sounds_are_short_and_quiet_under_what_happens() {
     for name in ["step_soft", "step_gravel", "step_stone", "step_wood", "step_water", "step_snow", "hoof", "truck_hum", "tractor_hum"] {
         let sound = assets.sound(name).expect(name).sound();
         assert!(sound.seconds() < 0.6, "`{name}` lasts {} s", sound.seconds());
-        assert!(energy(name) < chop - 6.0, "`{name}` at {} dB, the chop at {chop}", energy(name));
+        assert!(energy(name) < chop - 15.0, "`{name}` at {} dB, the chop at {chop}", energy(name));
     }
-    assert!(energy("gust") < chop, "the gust under a chop");
+    assert!(energy("gust") < chop - 12.0, "the gust well under a chop");
+    // Played over and over, what they add up to in a second, the energy of a
+    // play and 10 log10 of the plays, stays far under a second of chopping,
+    // a chop every 20 steps, so walking and driving are never loud.
+    let world = world_at("clearing");
+    let tuning = &world.tuning;
+    let second = |name: &str, every: u32| energy(name) + 10.0 * (60.0 / f64::from(every.max(1))).log10() as f32;
+    let chopping = second("chop", 20);
+    let beat = 2 * tuning.player.walk_frame_steps;
+    for ground in Ground::ALL {
+        let walking = second(ground.sound(), beat);
+        assert!(walking < chopping - 15.0, "a second of `{}` at {walking} dB, of chopping {chopping}", ground.sound());
+    }
+    for vehicle in Vehicle::ALL {
+        let driving = second(vehicle.sound(), tuning.ambient.moving_steps);
+        assert!(driving < chopping - 12.0, "a second of `{}` at {driving} dB, of chopping {chopping}", vehicle.sound());
+    }
+    // The bright footfalls, their weight up where the ear hears best, are set
+    // under the grass's dull pat so each ground is heard about alike: the snow
+    // of every winter's walk, gravel, paving and the ford.
+    for bright in [Ground::Snow, Ground::Gravel, Ground::Stone, Ground::Water] {
+        let (at, soft) = (energy(bright.sound()), energy(Ground::Soft.sound()));
+        assert!(at < soft - 5.0, "`{}` at {at} dB, the grass's at {soft}", bright.sound());
+    }
+    let bolting = second("hoof", tuning.ambient.flee_stride);
+    assert!(bolting < chopping - 15.0, "a second of a bolting deer's hooves at {bolting} dB, of chopping {chopping}");
 }

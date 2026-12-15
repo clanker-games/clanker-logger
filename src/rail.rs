@@ -194,6 +194,36 @@ pub fn train_rect(train: &Train, map: &Map, tuning: &RailTuning) -> Rect {
     Rect::new(mid - (WIDTH / 2) as f32, top as f32, WIDTH as f32, len as f32)
 }
 
+/// The train going by, heard (D109): where its rumble is, the point of it
+/// nearest the ear, its level and its pitch, louder and a touch higher the
+/// faster it runs, and quiet but still there stopped. None with no train on
+/// the map, in town, asleep, on the trip or under the map screen, where the
+/// world stands still.
+pub fn rumble(world: &World) -> Option<Rumble> {
+    let train = world.rail.train.as_ref().filter(|train| train.bells == 0)?;
+    if crate::clock::asleep(world) || crate::town::traveling(world) || crate::town::here(world) || world.overview.is_some() {
+        return None;
+    }
+    let tuning = &world.tuning.rail;
+    let whole = train_rect(train, &world.map, tuning);
+    let ear = crate::animals::ear(world);
+    let at = vec2(ear.x.clamp(whole.x, whole.right()), ear.y.clamp(whole.y, whole.bottom()));
+    let full = (tuning.speed / 60.0).max(1.0);
+    let share = (train.moved.unsigned_abs() as f32 / full).min(1.0);
+    Some(Rumble { at, level: RUMBLE_STILL + (1.0 - RUMBLE_STILL) * share, pitch: 0.85 + 0.15 * share })
+}
+
+/// The level of a train's rumble stopped, of its level at full speed.
+pub const RUMBLE_STILL: f32 = 0.35;
+
+/// A train's rumble as heard: see `rumble`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rumble {
+    pub at: Vec2,
+    pub level: f32,
+    pub pitch: f32,
+}
+
 /// Its engine and cars, front first: each one's box and its sprite, a car
 /// that carries the station's logs bare under them.
 pub fn parts(train: &Train, map: &Map, all: &crate::Tuning) -> Vec<(Rect, &'static str)> {

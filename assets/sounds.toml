@@ -409,7 +409,7 @@ decay = 0.015
 
 # The crossing's bell: a hand bell struck once.
 [bell]
-energy = -30.1
+energy = -27.1
 
 [[bell.layer]]
 kind = "modes"
@@ -426,6 +426,64 @@ energy = -24.0
 kind = "modes"
 hz = 392
 modes = [[0.5, 0.6, 0.26], [1.0, 1.0, 0.22], [1.19, 0.5, 0.17], [1.5, 0.35, 0.13], [2.0, 0.3, 0.1], [2.6, 0.15, 0.07]]
+
+# The train going by (D109): a voice, named while a train is on the map and
+# heard from the nearest point of it, louder and a touch higher the faster it
+# runs. A low roll of the wheels and the cars' weight, and the wheels' clack
+# over the rails' joints, two pairs in each go round. Two seconds, its end
+# blended into its start.
+[train_rumble]
+loop = 2.0
+blend = 0.3
+energy = -33
+
+[[train_rumble.layer]]
+kind = "noise"
+filter = "low"
+hz = 110
+rise = 0.05
+hold = 2.35
+decay = 0.1
+seconds = 2.5
+
+[[train_rumble.layer]]
+kind = "noise"
+filter = "band"
+hz = 420
+q = 0.7
+rise = 0.05
+hold = 2.35
+decay = 0.1
+seconds = 2.5
+level = 0.6
+
+[[train_rumble.layer]]
+kind = "thump"
+hz = [170, 110]
+decay = 0.025
+level = 0.5
+at = 0.0
+
+[[train_rumble.layer]]
+kind = "thump"
+hz = [160, 105]
+decay = 0.025
+level = 0.4
+at = 0.13
+
+[[train_rumble.layer]]
+kind = "thump"
+hz = [170, 110]
+decay = 0.025
+level = 0.5
+at = 1.0
+
+[[train_rumble.layer]]
+kind = "thump"
+hz = [160, 105]
+decay = 0.025
+level = 0.4
+at = 1.13
 
 # The train held short of something on the track. sfxr's, as it was: a whistle
 # with steam in it wants a recording.
@@ -661,16 +719,21 @@ level = 0.25
 # The world's small sounds (D106), each short and quiet, played over and over
 # on a beat: a footfall as each of the logger's feet comes down, by what is
 # under it; a big animal's hoof; a chug of the engine at the wheel; and a gust.
+# Played so often, each sits far under what happens: a second of footfalls
+# some 28 dB under a second of chopping or more, of an engine's chugs some 17
+# under. The bright footfalls, snow, gravel, paving and the ford, whose weight
+# is up where the ear hears best, are set 6 to 10 dB under the grass's dull pat
+# so each ground is heard about as loud.
 
 # A boot on grass or dirt: a soft, dull pat, no wood in it.
 [step_soft]
-energy = -44
+energy = -61.6
 vary = 1.0
 
 [[step_soft.layer]]
 kind = "noise"
 filter = "low"
-hz = 520
+hz = 400
 attack = 0.004
 decay = 0.022
 seconds = 0.12
@@ -683,7 +746,7 @@ level = 0.025
 
 # A boot on gravel: stones grinding under it, a short crunch.
 [step_gravel]
-energy = -42
+energy = -70.6
 vary = 1.0
 
 [[step_gravel.layer]]
@@ -705,7 +768,7 @@ level = 0.4
 
 # A boot on stone or brick: a hard, short heel click.
 [step_stone]
-energy = -44
+energy = -71.6
 vary = 1.0
 
 [[step_stone.layer]]
@@ -724,7 +787,7 @@ level = 0.04
 
 # A boot on planks: a hollow knock of a deck.
 [step_wood]
-energy = -42
+energy = -63.6
 vary = 1.0
 
 [[step_wood.layer]]
@@ -734,7 +797,7 @@ stretch = 0.7
 
 # A boot in the ford: water pushed aside and falling back.
 [step_water]
-energy = -40
+energy = -67.6
 vary = 1.0
 
 [[step_water.layer]]
@@ -754,16 +817,16 @@ hz = [1800, 5000]
 count = 10
 each = [0.2, 0.6]
 
-# A boot in snow: packed crystals squeaking and crunching.
+# A boot in snow: a soft, muffled crunch of packed crystals.
 [step_snow]
-energy = -43
+energy = -70.6
 vary = 1.0
 
 [[step_snow.layer]]
 kind = "grains"
 over = 0.09
-hz = [900, 2600]
-count = 18
+hz = [600, 1600]
+count = 14
 decay = 0.004
 each = [0.3, 0.8]
 
@@ -773,12 +836,12 @@ filter = "low"
 hz = 400
 attack = 0.006
 decay = 0.03
-level = 0.5
+level = 1.2
 
 # A deer's, a moose's or a bear's foot on the ground: a dull thud with a
 # scuff of earth, heard from where it is.
 [hoof]
-energy = -40
+energy = -66.4
 vary = 1.0
 
 [[hoof.layer]]
@@ -799,7 +862,7 @@ level = 1.6
 # The truck's engine at the wheel: a low chug of a petrol six, the next one
 # over its tail, so on a beat they run into a hum.
 [truck_hum]
-energy = -40
+energy = -50
 vary = 0.6
 
 [[truck_hum.layer]]
@@ -822,7 +885,7 @@ level = 2.0
 
 # The tractor's diesel, and the riding mower's: lower and knockier.
 [tractor_hum]
-energy = -39
+energy = -49
 vary = 0.6
 
 [[tractor_hum.layer]]
@@ -853,7 +916,7 @@ level = 0.15
 
 # A gust of the wind running by: air swelling through the trees and dying away.
 [gust]
-energy = -36
+energy = -47
 vary = 1.0
 
 [[gust.layer]]

@@ -168,6 +168,19 @@ fn every_event() -> Vec<Event> {
     events
 }
 
+/// The sounds no event plays, each a voice named from the state while it
+/// lasts (the engine's A113): the train going by (D109).
+const VOICES: [&str; 1] = ["train_rumble"];
+
+#[test]
+fn every_voice_goes_round_in_two_seconds() {
+    for name in VOICES {
+        let sound = assets().sound(name).expect(name);
+        let round = sound.sound();
+        assert!((round.seconds() - 2.0).abs() < 0.01, "`{name}` goes round in 2 s, {}", round.seconds());
+    }
+}
+
 fn assets() -> &'static Assets {
     Assets::cached(World::ASSETS).expect("the assets load")
 }
@@ -180,6 +193,9 @@ fn every_sound_an_event_names_is_in_the_assets_and_every_sound_is_played() {
     }
     let played: Vec<&str> = events.iter().filter_map(World::sound).collect();
     for sound in assets().sounds() {
+        if VOICES.contains(&sound.name.as_str()) {
+            continue;
+        }
         assert!(played.contains(&sound.name.as_str()), "no event plays `{}`", sound.name);
     }
     // Only the train leaving, the order rotated off and a pine grown in the
@@ -245,7 +261,11 @@ fn every_sound_is_short_and_none_clips() {
         let samples = sound.sound();
         let peak = samples.samples.iter().fold(0.0f32, |peak, s| peak.max(s.abs()));
         assert!(peak < 0.95, "`{}` peaks at {peak}", sound.name);
-        // The longest is a tree coming down, 1.8 s.
+        // The longest an event plays is a tree coming down, 1.8 s; a voice
+        // goes round for as long as it is named (D109).
+        if VOICES.contains(&sound.name.as_str()) {
+            continue;
+        }
         assert!(samples.seconds() < 2.0, "`{}` lasts {} s", sound.name, samples.seconds());
     }
     // The bell rings on under the next strike, as a bell does, but it is down
