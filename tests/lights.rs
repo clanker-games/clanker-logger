@@ -35,8 +35,9 @@ fn light_layer(world: &World) -> DrawList {
         let tag = command.tag;
         match command.op {
             Op::Camera { pos } => layer.camera(pos),
-            Op::Lights { ambient, max: None } => layer.lights(ambient),
-            Op::Lights { ambient, max: Some(max) } => layer.lights_max(ambient, max),
+            Op::Lights { ambient, max: None, .. } => layer.lights(ambient),
+            Op::Lights { ambient, max: Some(max), room: None } => layer.lights_max(ambient, max),
+            Op::Lights { ambient, max: Some(max), room: Some(room) } => layer.lights_soft(ambient, max, room),
             Op::Light { center, radius, color, bands, dither, cone, .. } => {
                 let light = layer.light(center, radius, color).bands(bands);
                 let light = if dither { light.dither() } else { light };
