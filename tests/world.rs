@@ -89,7 +89,7 @@ fn the_camera_stops_at_the_map_s_edge() {
     let corner = vec2(area.right() - 4.0, area.bottom() - 4.0);
     let camera = logger::camera::follow(corner, &world.map);
     assert_eq!(camera, vec2(area.right() - VIEW_W, area.bottom() - VIEW_H));
-    logger::camera::check(camera, &world.map).unwrap();
+    logger::camera::check(camera, &world.map, Vec2::ZERO).unwrap();
 }
 
 #[test]

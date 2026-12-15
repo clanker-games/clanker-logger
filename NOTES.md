@@ -17,6 +17,9 @@ v0.3, dated today, and commits nothing. -->
 
 ## Fixes
 
+- Near the map's edge, both lenses of the binoculars now show the world nearer alike, instead of one showing it squeezed and small.
+- The binoculars' lenses are a little smaller, so their outer edges no longer squeeze the world.
+
 # v0.17 · 2026-12-15
 
 ## Gameplay

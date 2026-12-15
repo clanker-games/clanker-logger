@@ -82,11 +82,11 @@ fn b_held_raises_them_and_the_arrows_pan_the_view_any_way_while_the_logger_stand
     assert!(far.x < 0.0 && far.x >= -across && far.y > 0.0 && far.y <= down, "{far:?}");
     hold(&mut world, both(B, both(LEFT, DOWN)), 1);
     assert_eq!(glass::offset(&world), far, "no further than it goes");
-    let (look, camera_far) = (glass::look(&world), world.camera);
+    let camera_far = world.camera;
     let facing = if far.x.abs() >= far.y.abs() { Facing::Left } else { Facing::Down };
     assert_eq!(world.player.facing, facing, "facing the longer way of {far:?}");
     hold(&mut world, both(B, RIGHT), 1);
-    assert!(world.camera.x > camera_far.x || glass::look(&world).x > look.x, "a step back shows at once");
+    assert!(world.camera.x > camera_far.x, "a step back shows at once");
     // Back to the middle across, more down than across: facing down; then up.
     hold(&mut world, both(B, RIGHT), 400);
     let back = (glass::offset(&world).x / book.glass_pan).round() as u32;
@@ -104,7 +104,7 @@ fn b_held_raises_them_and_the_arrows_pan_the_view_any_way_while_the_logger_stand
 }
 
 #[test]
-fn at_the_maps_edge_the_lenses_look_on_toward_it_and_come_straight_back() {
+fn at_the_maps_edge_the_view_goes_past_it_under_the_dark_and_the_lenses_stay_magnified() {
     let mut world = world_at("glass");
     // The logger a few cells in from the map's west and north edges.
     let area = world.map_rect();
@@ -117,17 +117,24 @@ fn at_the_maps_edge_the_lenses_look_on_toward_it_and_come_straight_back() {
     hold(&mut world, B, steps);
     hold(&mut world, both(B, both(LEFT, UP)), 200);
     assert!(glass::up(&world));
-    // The camera can go no further, so the lenses look off their middle
-    // toward the edge, as far as `LOOK_SHIFT`, and see it.
-    assert_eq!(world.camera, camera);
-    let look = glass::look(&world);
-    assert_eq!(look, glass::MIDDLE - glass::LOOK_SHIFT, "{look:?}");
+    // The view goes on past the edge, under the dark round the lenses, until
+    // the lenses see right up to the edge and no further.
+    let past = glass::past(&world);
+    assert!(past.x > 0.0 && past.y > 0.0, "{past:?}");
+    assert_eq!(world.camera, vec2(area.x, area.y) - past, "past the corner as far as it hides");
+    let middle = world.camera + glass::MIDDLE;
+    let seen = glass::seen(&world);
+    assert!(middle.x - seen.x >= area.x && middle.y - seen.y >= area.y, "nothing past the edge in the lenses");
+    assert!(middle.x - seen.x - area.x <= 2.0 && middle.y - seen.y - area.y <= 2.0, "right up to the edge: {middle:?}");
     let sight = book::sight(&world);
-    assert!(sight.x - area.x < 40.0 && sight.y - area.y < 40.0, "the edge in sight: {sight:?}");
-    // The pan went no further than that, so a step back moves the lenses.
+    assert!(sight.x - area.x < 48.0 && sight.y - area.y < 48.0, "the edge in sight: {sight:?}");
+    logger::camera::check(world.camera, &world.map, past).unwrap();
+    // The pan went no further than that, so a step back moves the view.
+    let far = world.camera;
     hold(&mut world, both(B, RIGHT), 1);
-    assert!(glass::look(&world).x > look.x, "{:?} from {look:?}", glass::look(&world));
-    // And the ring the world is magnified by is about where they look.
+    assert!(world.camera.x > far.x, "{:?} from {far:?}", world.camera);
+    // And the ring the world is magnified by stays on the lenses' middle, so
+    // both lenses are magnified alike there too.
     let list = draw_list(&world);
     let center = (list.commands().iter())
         .filter(|command| command.tag.is_some_and(|tag| tag.kind == GLASS_TAG))
@@ -139,7 +146,10 @@ fn at_the_maps_edge_the_lenses_look_on_toward_it_and_come_straight_back() {
             _ => None,
         })
         .expect("a ring displacement over the lenses");
-    assert_eq!(center, glass::look(&world));
+    assert_eq!(center, glass::MIDDLE);
+    // Let go, the view is back inside the map.
+    hold(&mut world, Input::NONE, 1);
+    assert_eq!(world.camera, camera);
 }
 
 #[test]
@@ -165,6 +175,10 @@ fn the_lenses_bring_the_world_nearer() {
     assert_eq!(width, radius);
     assert!((amplitude / radius - (1.0 - 1.0 / zoom)).abs() < 1e-4);
     assert!(radius >= LENSES[1].x - glass::MIDDLE.x, "the lenses' middles are magnified evenly");
+    // Every pixel of both lenses lies inside the ring, none in its rim.
+    for lens in LENSES {
+        assert!((lens - glass::MIDDLE).length() + glass::LENS_RADIUS <= radius, "{lens:?} past the ring of {radius}");
+    }
     assert!(amplitude <= engine::MAX_DISPLACE);
     // What counts as in view is what the lenses show: smaller than the screen.
     let sight = book::sight(&world);

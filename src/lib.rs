@@ -773,7 +773,7 @@ impl Game for World {
         ambient::step(self, input, walked, events);
         tips::step(self, &events[first..]);
         lessons::step(self);
-        self.camera = camera::follow(self.player.feet() + glass::offset(self), town::map(self));
+        self.camera = camera::follow_past(self.player.feet() + glass::offset(self), town::map(self), glass::past(self));
         self.prev_input = held;
     }
 
@@ -835,7 +835,7 @@ impl Game for World {
         book::check(self)?;
         fishing::check(self)?;
         glass::check(self)?;
-        camera::check(self.camera, town::map(self))
+        camera::check(self.camera, town::map(self), glass::past(self))
     }
 
     fn sound(event: &Event) -> Option<&'static str> {

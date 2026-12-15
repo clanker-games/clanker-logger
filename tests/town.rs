@@ -81,7 +81,7 @@ fn walking_into_the_west_edge_fades_to_town_and_into_its_east_edge_home() {
     assert_eq!(events.iter().filter(|e| matches!(e, Event::Traveled { .. })).count(), 1);
     // In town at its way in, facing into it, the view on the town's map.
     assert_eq!(feet_cell(&world), spawn(&world.town.map, ARRIVE));
-    camera::check(world.camera, &world.town.map).unwrap();
+    camera::check(world.camera, &world.town.map, Vec2::ZERO).unwrap();
     // The clock ran on through it.
     assert_eq!((world.clock.day, world.clock.tick), (day, tick + 13 + 2 * fade - set_off));
     // Holding left, the arrow that came, walks on into town, not back.
@@ -100,7 +100,7 @@ fn walking_into_the_west_edge_fades_to_town_and_into_its_east_edge_home() {
     assert!(!town::here(&world) && !town::traveling(&world));
     assert_eq!(feet_cell(&world), spawn(&world.map, FROM_TOWN));
     assert_eq!(world.player.facing, Facing::Right);
-    camera::check(world.camera, &world.map).unwrap();
+    camera::check(world.camera, &world.map, Vec2::ZERO).unwrap();
 }
 
 #[test]
