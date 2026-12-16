@@ -8,6 +8,9 @@
 //! and it stays where it is. While they push it they do nothing else, and it
 //! stays home: the trip to town is refused.
 //!
+//! Shift held lifts either one's blades: it goes on as before and mows
+//! nothing, so the logger can cross grass to where they mean to mow (D110).
+//!
 //! The riding mower is driven as the tractor is (D56): a fresh `a` at it gets
 //! on, the arrows drive it at `[lawn] riding_speed`, faster than a walk, and
 //! `b` gets off. Every cell its deck passes over is mown, one or two across.
@@ -217,10 +220,16 @@ pub fn step_push(world: &mut World, input: &Input, events: &mut Vec<Event>) -> b
     false
 }
 
+/// Whether Shift lifts the blades (D110): held, nothing is mown.
+pub fn blades_up(input: &Input) -> bool {
+    input.shift
+}
+
 /// After the walk: the push mower held comes along ahead of the logger, and
 /// the grass under its middle and every cell whose middle its deck covers is
-/// mown, so it cuts right up to a trunk the logger stops short of.
-pub fn follow(world: &mut World) {
+/// mown, so it cuts right up to a trunk the logger stops short of; with the
+/// blades up, nothing is.
+pub fn follow(world: &mut World, input: &Input) {
     if !pushing(world) {
         return;
     }
@@ -228,6 +237,9 @@ pub fn follow(world: &mut World) {
     let at = ahead(world, facing);
     let push = PushMower { at, facing, held: true };
     world.mowers.push = Some(push);
+    if blades_up(input) {
+        return;
+    }
     let deck = push.rect();
     let mut cells: Vec<Cell> = world.map.cell_at(vec2(at.0 as f32, at.1 as f32)).into_iter().collect();
     for cell in cells_under(world, deck) {
@@ -250,7 +262,7 @@ fn others(world: &World) -> Vec<Rect> {
 }
 
 /// The part of a step on the riding mower: `b` gets off, the arrows drive it,
-/// and its deck mows the grass under it.
+/// and its deck mows the grass under it, unless Shift holds the blades up.
 pub fn drive(world: &mut World, input: &Input, events: &mut Vec<Event>) {
     if input.newly_pressed(&world.prev_input).b {
         get_off(world, events);
@@ -266,7 +278,7 @@ pub fn drive(world: &mut World, input: &Input, events: &mut Vec<Event>) {
     let moved = RidingMower { at, facing, beat, ..riding };
     world.mowers.riding = Some(moved);
     truck::seat_at(&mut world.player, at, facing);
-    if at != riding.at {
+    if at != riding.at && !blades_up(input) {
         for cell in cells_under(world, moved.deck()) {
             lawn::mow(world, cell, facing);
         }

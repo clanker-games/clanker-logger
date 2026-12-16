@@ -747,7 +747,7 @@ impl Game for World {
             player::step(&mut self.player, &self.map, input, &walk, heavy);
             self.rail.held_back = rail::gate(&mut self.player.body, before, &self.map, &fences);
         }
-        mower::follow(self);
+        mower::follow(self, input);
         cow::step(self);
         planter::step(self, events);
         trailer::step(self);

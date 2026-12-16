@@ -299,19 +299,25 @@ fn keys(world: &World) -> Vec<Hint> {
         road(world, &mut hints);
         return hints;
     }
-    // The mowers (D91): mowing, and the way off or the way to let go.
-    if crate::mower::riding(world) {
-        let mut hints = vec![note("mowing")];
-        if crate::mower::exit_spot(world).is_some() {
+    // The mowers (D91): mowing, or the blades up while Shift is held (D110),
+    // and the way off or the way to let go.
+    if crate::mower::riding(world) || crate::mower::pushing(world) {
+        let mut hints = Vec::new();
+        if crate::mower::blades_up(&world.prev_input) {
+            hints.push(note("blades up"));
+        } else {
+            hints.push(note("mowing"));
+        }
+        if crate::mower::pushing(world) {
+            hints.push(key(buttons::B, "let go"));
+        } else if crate::mower::exit_spot(world).is_some() {
             hints.push(key(buttons::B, "get off"));
         } else {
             hints.push(note("no room to get off"));
         }
-        road(world, &mut hints);
-        return hints;
-    }
-    if crate::mower::pushing(world) {
-        let mut hints = vec![note("mowing"), key(buttons::B, "let go")];
+        if !crate::mower::blades_up(&world.prev_input) {
+            hints.push(key(buttons::SHIFT, "lift"));
+        }
         road(world, &mut hints);
         return hints;
     }

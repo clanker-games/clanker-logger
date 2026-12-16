@@ -13,6 +13,8 @@ v0.3, dated today, and commits nothing. -->
 
 ## Controls
 
+- Hold Shift while pushing or riding a mower to lift its blades and cross the grass without cutting it.
+
 ## Interface
 
 ## Fixes

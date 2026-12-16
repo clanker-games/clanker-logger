@@ -1424,3 +1424,13 @@ Turned down: a Shift button drawn by the game itself, a tap of the left mouse bu
 - **Checked.** `tests/rail.rs`: no rumble before the train is on the map, one while it is, from a point of it, at full level at full speed, quieter and lower held short of the logger, and none under the map screen. `tests/sound.rs`: the voices go round in 2 s, and are left out of the events' sounds and their 2 s limit. `cargo sim run --set start=train_due --mix` hears it rise from nothing to full and fall away.
 
 Turned down: the rumble as a chug on a beat, as the vehicles' engines are (a train's roll is steady, and a beat of many cars' wheels would be a rattle); and one voice for each car (one at the nearest point is the same in the ear and far simpler).
+
+## D110. Shift lifts the mower's blades
+
+**Decided** (2026-12-15) by the designer: "can you add shift to the mower to stop cutting while it is held".
+
+- **Held, not toggled.** While Shift is held, pushing the push mower or driving the riding mower goes on as before, at the same pace and the same way, and mows nothing (`mower::blades_up`); let go, it mows again. So the logger can cross grass to where they mean to mow, or turn at a row's end, without cutting a stripe. Nothing is kept, and no sound marks it.
+- **The hint bar** names it while mowing, "Shift lift", and while it is held says "blades up" in place of "mowing".
+- **Checked.** `tests/mowers.rs`: each mower held with Shift moves as before and mows no cell, the bar says "blades up", and let go it mows again.
+
+Turned down: a toggle on a fresh Shift (a held key is what Shift does elsewhere, the planter's row and the tractor's rear, and a toggle forgotten leaves the grass uncut with no sign).

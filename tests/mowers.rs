@@ -2,13 +2,15 @@
 //! the riding mower at the garage once it is owned, each delivered to its
 //! spot by the west road; the push mower's handle taken and let go, the
 //! grass ahead of it mown at the loaded pace in stripes the way it went; the
-//! riding mower got on, driven faster and wider, and got off; the trip to town
+//! riding mower got on, driven faster and wider, and got off; Shift held
+//! lifting either one's blades so it crosses grass and mows none (D110); the
+//! trip to town
 //! refused with either; the grass growing back a week on; nothing felled,
 //! put down or planted on them; their drawing; and a save.
 
 mod common;
 
-use common::{A, B, DOWN, LEFT, RIGHT, UP, draw_list, held, index_of, no_calls, press, world_at};
+use common::{A, B, DOWN, LEFT, RIGHT, SHIFT, UP, draw_list, held, index_of, no_calls, press, world_at};
 use engine::prelude::*;
 use logger::lawn::{self, DARK, LAWN_TAG, LIGHT};
 use logger::mower::{self, MOWER_TAG, PUSH_SPOT, RIDING_SPOT};
@@ -81,7 +83,7 @@ fn the_push_mower_mows_the_grass_ahead_in_stripes_the_way_it_goes() {
     assert!(mower::pushing(&world));
     // Taking it mows the cell under it.
     assert!(lawn::mown(&world, cell(PUSH_SPOT.0, PUSH_SPOT.1)));
-    assert_eq!(logger::hud::line(&logger::hud::hints(&world)), "mowing  X let go");
+    assert_eq!(logger::hud::line(&logger::hud::hints(&world)), "mowing  X let go  Shift lift");
     // Walking right pushes it ahead at the loaded pace, half a pixel a step,
     // and the grass it passes is mown light.
     let before = world.player.feet();
@@ -147,7 +149,7 @@ fn the_riding_mower_is_driven_faster_than_a_walk_and_mows_a_wider_strip() {
     assert!(mower::riding(&world));
     assert!(logger::truck::riding(&world));
     assert_eq!(town::burden(&world), Some(Burden::Mower));
-    assert_eq!(logger::hud::line(&logger::hud::hints(&world)), "mowing  X get off");
+    assert_eq!(logger::hud::line(&logger::hud::hints(&world)), "mowing  X get off  Shift lift");
     // A second east: half again a walk.
     let before = world.mowers.riding.expect("the riding mower").at;
     held(&mut world, RIGHT, 60);
@@ -169,6 +171,48 @@ fn the_riding_mower_is_driven_faster_than_a_walk_and_mows_a_wider_strip() {
     assert_eq!(events, [Event::GotOut]);
     assert!(!mower::riding(&world));
     assert!(!world.player.body.rect().overlaps(world.mowers.riding.expect("the riding mower").rect()));
+}
+
+#[test]
+fn shift_held_lifts_either_mowers_blades_and_it_mows_nothing() {
+    let shift_right = Input { right: true, ..SHIFT };
+    // The push mower: taken, then pushed right with Shift held.
+    let mut world = owning(&[Item::PushMower, Item::RidingMower]);
+    below_push(&mut world);
+    press(&mut world, A);
+    assert!(mower::pushing(&world));
+    let count = world.lawn.cells.len();
+    let before = world.player.feet();
+    held(&mut world, shift_right, 60);
+    // It goes on at the loaded pace as before, the mower ahead.
+    let moved = world.player.feet().x - before.x;
+    assert!((28.0..=31.0).contains(&moved), "pushed {moved} px in a second");
+    assert!(mower::pushing(&world));
+    assert_eq!(world.mowers.push.expect("the push mower").facing, Facing::Right);
+    // Nothing new is mown, and the bar says so.
+    assert_eq!(world.lawn.cells.len(), count);
+    assert_eq!(logger::hud::line(&logger::hud::hints(&world)), "blades up  X let go");
+    // Let go of Shift and it mows again.
+    held(&mut world, RIGHT, 30);
+    assert!(world.lawn.cells.len() > count);
+    assert_eq!(logger::hud::line(&logger::hud::hints(&world)), "mowing  X let go  Shift lift");
+
+    // The riding mower: got on, then driven east with Shift held.
+    let mut world = owning(&[Item::PushMower, Item::RidingMower]);
+    let riding = world.mowers.riding.expect("the riding mower");
+    let rect = riding.rect();
+    world.player = Player::standing_at((rect.x as i32 - 3, riding.at.1 + 2));
+    world.player.facing = Facing::Right;
+    press(&mut world, A);
+    assert!(mower::riding(&world));
+    let count = world.lawn.cells.len();
+    held(&mut world, shift_right, 30);
+    let after = world.mowers.riding.expect("the riding mower").at;
+    assert!(after.0 - riding.at.0 >= 40, "drove {} px", after.0 - riding.at.0);
+    assert_eq!(world.lawn.cells.len(), count);
+    assert_eq!(logger::hud::line(&logger::hud::hints(&world)), "blades up  X get off");
+    held(&mut world, RIGHT, 10);
+    assert!(world.lawn.cells.len() > count);
 }
 
 #[test]
