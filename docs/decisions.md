@@ -1434,3 +1434,16 @@ Turned down: the rumble as a chug on a beat, as the vehicles' engines are (a tra
 - **Checked.** `tests/mowers.rs`: each mower held with Shift moves as before and mows no cell, the bar says "blades up", and let go it mows again.
 
 Turned down: a toggle on a fresh Shift (a held key is what Shift does elsewhere, the planter's row and the tractor's rear, and a toggle forgotten leaves the grass uncut with no sign).
+
+## D111. The truck's engine is a steady purr
+
+**Decided** (2026-12-16) by the designer: "can we change the truck sound? sounds like a steam engine and too loud. the start up sound is great".
+
+- **A voice, not chugs.** The truck's engine at the wheel was `truck_hum`, a chug of band noise played every 24 steps standing and 12 driven (D106); a chug on a beat that slow is what a steam engine sounds like. It is now `truck_engine`, a voice (the engine's A113, as the train's rumble, D109), named while the logger drives the truck, at home or in town: a steady purr of a petrol six, its firing at 35 Hz in grains with its harmonics over it and a little air, two seconds that go round. None asleep, on the trip or under the map screen.
+- **Opened up driven.** `Truck::rev` counts up a step while an arrow is held, to `truck::REV_STEPS` (half a second), and back down while none is, or while a menu or the map screen has the arrows: the voice goes from `ENGINE_IDLE`, 0.6 of its level, at its own pitch, to its full level a third higher. Kept in a save, defaulting to idle.
+- **Quieter.** At full level it is -50 dB a second, some 7 dB under the old chugs driven, and under the tractor's.
+- **The start is kept**, `truck_start` as it was, the voice coming in under it at its idle.
+- The tractor's and the riding mower's chugs are left as they were (D106).
+- **Checked.** `tests/ambient.rs`: no chugs at the truck's wheel, the voice idling, opened up and higher driven, falling back let go, none under the map screen or on foot; and a second of it under chopping and under the tractor's. `tests/sound.rs`: it goes round in two seconds.
+
+Turned down: shorter, softer chugs on a faster beat (overlapping chugs still pulse, and a beat fast enough to fuse is a sound played sixty times a second).

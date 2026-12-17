@@ -2155,6 +2155,7 @@ name = "ship"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "engine",
  "harness",
  "net",
  "serde_json",

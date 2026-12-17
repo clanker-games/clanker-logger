@@ -1,6 +1,7 @@
 //! The world's small sounds (D106): a footfall as each of the logger's feet
-//! comes down, by the ground under it, none standing or at a wheel; an
-//! engine's chug at the wheel, faster driven; a big animal's hooves from where
+//! comes down, by the ground under it, none standing or at a wheel; the
+//! tractor's chug at the wheel, faster driven, and the truck's steady purr,
+//! opened up driven (D111); a big animal's hooves from where
 //! it is, a small one's none; a gust as the wind runs by on a breezy day and
 //! none on a calm one; and each one's sound short and quiet.
 
@@ -12,7 +13,7 @@ use engine::prelude::*;
 use logger::ambient::{Ground, Vehicle};
 use logger::animals::{self, Doing, Kind};
 use logger::seasons::Season;
-use logger::{Event, World, scenarios, sound, wind};
+use logger::{Event, World, scenarios, sound, truck, wind};
 
 fn footsteps(events: &[Event]) -> Vec<Ground> {
     (events.iter())
@@ -75,23 +76,56 @@ fn the_ground_under_the_foot_is_heard() {
 }
 
 #[test]
-fn at_the_wheel_the_engine_chugs_faster_driven_and_no_feet_fall() {
-    let mut world = spring("driving");
+fn at_the_tractors_wheel_the_engine_chugs_faster_driven_and_no_feet_fall() {
+    let mut world = spring("tractor");
     let ambient = world.tuning.ambient.clone();
     let standing = held(&mut world, Input::NONE, 4 * ambient.idle_steps);
-    assert_eq!(engines(&standing), [(Vehicle::Truck, false); 4]);
-    let driven = held(&mut world, RIGHT, 4 * ambient.moving_steps);
-    assert_eq!(engines(&driven), [(Vehicle::Truck, true); 4]);
+    assert_eq!(engines(&standing), [(Vehicle::Tractor, false); 4]);
+    let driven = held(&mut world, LEFT, 4 * ambient.moving_steps);
+    assert_eq!(engines(&driven), [(Vehicle::Tractor, true); 4]);
     assert!(footsteps(&driven).is_empty(), "no feet at the wheel");
-    assert_eq!(World::sound(&Event::Engine { vehicle: Vehicle::Truck, moving: true }), Some("truck_hum"));
-    // The tractor's is its own.
-    let mut world = spring("tractor");
-    let standing = held(&mut world, Input::NONE, 2 * ambient.idle_steps);
-    assert_eq!(engines(&standing), [(Vehicle::Tractor, false); 2]);
     assert_eq!(World::sound(&Event::Engine { vehicle: Vehicle::Tractor, moving: false }), Some("tractor_hum"));
     // On foot, none.
     let mut world = spring("clearing");
     assert!(engines(&held(&mut world, RIGHT, 120)).is_empty());
+}
+
+/// The voices the world names this frame, for the one seat.
+fn voices(world: &World) -> Vec<Voice> {
+    let mut voices = Voices::new();
+    world.voices(0, &mut voices);
+    voices.list().to_vec()
+}
+
+#[test]
+fn the_trucks_engine_purrs_on_and_opens_up_driven() {
+    // The truck's engine is a steady voice (D111), not chugs on a beat.
+    let mut world = spring("driving");
+    let standing = held(&mut world, Input::NONE, 60);
+    assert!(engines(&standing).is_empty(), "no chugs");
+    let named = voices(&world);
+    assert_eq!(named.len(), 1, "{named:?}");
+    assert_eq!(named[0].sound, "truck_engine");
+    assert_eq!((named[0].level, named[0].pitch), (truck::ENGINE_IDLE, 1.0), "idling");
+    assert_eq!(named[0].at, None, "the logger's own, in the middle");
+    // An arrow opens it up over `REV_STEPS`, louder and higher, and no feet fall.
+    let driven = held(&mut world, RIGHT, truck::REV_STEPS / 2);
+    assert!(footsteps(&driven).is_empty(), "no feet at the wheel");
+    let half = voices(&world)[0];
+    assert!(half.level > truck::ENGINE_IDLE && half.level < 1.0, "{half:?}");
+    held(&mut world, RIGHT, truck::REV_STEPS);
+    let full = voices(&world)[0];
+    assert_eq!(full.level, 1.0);
+    assert!(full.pitch > half.pitch, "{full:?}");
+    // Let go, it falls back to its idle.
+    held(&mut world, Input::NONE, truck::REV_STEPS);
+    assert_eq!(voices(&world)[0].level, truck::ENGINE_IDLE);
+    // Under the map screen the world stands still, and the engine is not heard.
+    world.overview = Some(logger::overview::Overview { steps: 0, page: logger::overview::Page::Map, row: 0, scroll: 0 });
+    assert!(voices(&world).is_empty(), "none under the map screen");
+    // On foot, none.
+    let world = spring("truck_owned");
+    assert!(voices(&world).is_empty(), "none on foot");
 }
 
 #[test]
@@ -159,7 +193,7 @@ fn the_small_sounds_are_short_and_quiet_under_what_happens() {
     let assets = Assets::cached(World::ASSETS).expect("the assets load");
     let energy = |name: &str| assets.sound(name).expect(name).energy.expect("an energy");
     let chop = energy("chop");
-    for name in ["step_soft", "step_gravel", "step_stone", "step_wood", "step_water", "step_snow", "hoof", "truck_hum", "tractor_hum"] {
+    for name in ["step_soft", "step_gravel", "step_stone", "step_wood", "step_water", "step_snow", "hoof", "tractor_hum"] {
         let sound = assets.sound(name).expect(name).sound();
         assert!(sound.seconds() < 0.6, "`{name}` lasts {} s", sound.seconds());
         assert!(energy(name) < chop - 15.0, "`{name}` at {} dB, the chop at {chop}", energy(name));
@@ -181,6 +215,12 @@ fn the_small_sounds_are_short_and_quiet_under_what_happens() {
         let driving = second(vehicle.sound(), tuning.ambient.moving_steps);
         assert!(driving < chopping - 12.0, "a second of `{}` at {driving} dB, of chopping {chopping}", vehicle.sound());
     }
+    // The truck's engine, a voice, at its full level a second (D111): under
+    // the tractor's chugs driven, and far under chopping.
+    let round = assets.sound("truck_engine").expect("truck_engine").sound().seconds();
+    let purring = energy("truck_engine") - 10.0 * round.log10();
+    assert!(purring < chopping - 15.0, "a second of the truck's engine at {purring} dB, of chopping {chopping}");
+    assert!(purring < second("tractor_hum", tuning.ambient.moving_steps), "the truck under the tractor");
     // The bright footfalls, their weight up where the ear hears best, are set
     // under the grass's dull pat so each ground is heard about alike: the snow
     // of every winter's walk, gravel, paving and the ford.

@@ -19,6 +19,7 @@ v0.3, dated today, and commits nothing. -->
 
 ## Fixes
 
+- The truck's engine is a steady, quieter purr that rises as you drive, instead of chugging like a steam engine.
 - Near the map's edge, both lenses of the binoculars now show the world nearer alike, instead of one showing it squeezed and small.
 - The binoculars' lenses are a little smaller, so their outer edges no longer squeeze the world.
 

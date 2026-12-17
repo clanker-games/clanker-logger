@@ -1,6 +1,7 @@
 //! The world's small sounds (D106): the logger's footfalls on what is under
 //! their feet, the big animals' hooves as they walk or bolt, the engine of the
-//! vehicle the logger drives, and the wind's gusts on a breezy day. The engine
+//! tractor or the riding mower the logger drives, and the wind's gusts on a
+//! breezy day. The truck's engine is a voice, `truck::engine` (D111). The engine
 //! plays a sound once for an event and holds none, so each is a short sound
 //! played over and over on a beat: a footfall as each foot comes down, a chug
 //! of the engine every few steps, faster while it moves, and a gust as each
@@ -81,18 +82,16 @@ impl Ground {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Vehicle {
-    Truck,
     /// The tractor, and the riding mower, a small diesel too.
     Tractor,
 }
 
 impl Vehicle {
-    pub const ALL: [Vehicle; 2] = [Vehicle::Truck, Vehicle::Tractor];
+    pub const ALL: [Vehicle; 1] = [Vehicle::Tractor];
 
     /// Its engine's sound.
     pub fn sound(self) -> &'static str {
         match self {
-            Vehicle::Truck => "truck_hum",
             Vehicle::Tractor => "tractor_hum",
         }
     }
@@ -127,10 +126,9 @@ pub fn step(world: &World, input: &Input, walked: u32, events: &mut Vec<Event>) 
         let kind = map.cell_at(feet - vec2(0.0, 1.0)).and_then(|cell| map.kind(cell)).unwrap_or("grass");
         events.push(Event::Footstep { ground: Ground::of(kind, seasons::now(world)) });
     }
-    // The engine of what they drive, at the wheel.
-    let vehicle = if crate::truck::driving(world) {
-        Some(Vehicle::Truck)
-    } else if crate::tractor::driving(world) || crate::mower::riding(world) {
+    // The engine of the tractor or the riding mower, at the wheel; the
+    // truck's is a voice (D111).
+    let vehicle = if crate::tractor::driving(world) || crate::mower::riding(world) {
         Some(Vehicle::Tractor)
     } else {
         None

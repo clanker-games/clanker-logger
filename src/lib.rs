@@ -769,7 +769,9 @@ impl Game for World {
             let fresh = events[first..].to_vec();
             book::step(self, &fresh, events);
         }
-        // Footfalls, hooves, the engine and the wind (D106).
+        // Footfalls, hooves, the tractor's engine and the wind (D106), and
+        // the truck's engine opened up or let back (D111).
+        truck::rev(self, input);
         ambient::step(self, input, walked, events);
         tips::step(self, &events[first..]);
         lessons::step(self);
@@ -860,6 +862,9 @@ impl Game for World {
     fn voices(&self, _seat: u32, voices: &mut Voices) {
         if let Some(rumble) = rail::rumble(self) {
             voices.play("train_rumble").level(rumble.level).pitch(rumble.pitch).at(rumble.at.x, rumble.at.y);
+        }
+        if let Some(engine) = truck::engine(self) {
+            voices.play("truck_engine").level(engine.level).pitch(engine.pitch);
         }
     }
 

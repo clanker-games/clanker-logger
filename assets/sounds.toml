@@ -859,29 +859,45 @@ attack = 0.003
 decay = 0.022
 level = 1.6
 
-# The truck's engine at the wheel: a low chug of a petrol six, the next one
-# over its tail, so on a beat they run into a hum.
-[truck_hum]
-energy = -50
-vary = 0.6
+# The truck's engine at the wheel (D111): a voice, named while the logger
+# drives it, a petrol six's steady purr and no chugs, which beat on the ear as
+# a steam engine's did. Its firing at 35 Hz and the harmonics over it, which
+# small speakers carry, with a little air through the intake; two seconds that
+# go round, every pitch a whole number of times in it. Higher and fuller as
+# an arrow drives it (`truck::Engine`).
+[truck_engine]
+loop = 2.0
+blend = 0.2
+energy = -47
 
-[[truck_hum.layer]]
-kind = "thump"
-hz = [100, 86]
-decay = 0.06
-seconds = 0.3
-level = 0.25
+[[truck_engine.layer]]
+kind = "modes"
+hz = 35
+modes = [[1, 0.15, 10], [2, 0.35, 10], [3, 0.5, 10], [4, 0.45, 10], [5, 0.3, 10], [6, 0.3, 10], [8, 0.15, 10]]
+attack = 0.01
+hold = 2.3
+level = 0.5
 
-[[truck_hum.layer]]
+[[truck_engine.layer]]
+kind = "grains"
+over = 2.3
+hz = [120, 420]
+pace = [35, 35]
+decay = 0.009
+q = 1.2
+each = [0.7, 1.0]
+level = 15.0
+
+[[truck_engine.layer]]
 kind = "noise"
 filter = "band"
-hz = 320
-q = 1.2
-rise = 0.03
-hold = 0.08
-decay = 0.08
-seconds = 0.35
-level = 2.0
+hz = 260
+q = 0.9
+rise = 0.01
+hold = 2.3
+decay = 0.05
+seconds = 2.3
+level = 4.0
 
 # The tractor's diesel, and the riding mower's: lower and knockier.
 [tractor_hum]

@@ -92,6 +92,10 @@ pub struct Truck {
     /// How far toward the next pixel it has gone, in sixtieths of a pixel, as
     /// the logger's walk keeps its beat.
     pub beat: u32,
+    /// How far the engine is opened up (D111), from 0, idling, to `REV_STEPS`:
+    /// a step up while an arrow drives it, a step down while none does.
+    #[serde(default)]
+    pub rev: u32,
 }
 
 impl Truck {
@@ -106,6 +110,7 @@ impl Truck {
             driven: false,
             press: None,
             beat: BEAT_START,
+            rev: 0,
         }
     }
 
@@ -171,6 +176,41 @@ pub fn driven(world: &World) -> Option<&Truck> {
 /// Whether the logger is in the truck.
 pub fn driving(world: &World) -> bool {
     driven(world).is_some()
+}
+
+/// Steps the engine takes to open up from its idle to driving, and to fall
+/// back (D111).
+pub const REV_STEPS: u32 = 30;
+
+/// The level of the engine idling, of its level driven.
+pub const ENGINE_IDLE: f32 = 0.6;
+
+/// The truck's engine as heard (D111): the voice `truck_engine`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Engine {
+    pub level: f32,
+    pub pitch: f32,
+}
+
+/// Opens the engine up a step while an arrow drives the truck, and lets it
+/// back a step while none does, or while a menu or the map screen has them.
+pub fn rev(world: &mut World, input: &Input) {
+    let held = world.menu.is_none() && world.overview.is_none();
+    let Some(truck) = world.truck.as_mut().filter(|truck| truck.driven) else { return };
+    let moving = held && (input.axis_x() != 0.0 || input.axis_y() != 0.0);
+    truck.rev = if moving { (truck.rev + 1).min(REV_STEPS) } else { truck.rev.saturating_sub(1) };
+}
+
+/// The engine heard while the logger is at the wheel, at home or in town,
+/// louder and higher as it opens up; none asleep, on the trip or under the
+/// map screen, where the world stands still.
+pub fn engine(world: &World) -> Option<Engine> {
+    let truck = driven(world)?;
+    if crate::clock::asleep(world) || crate::town::traveling(world) || world.overview.is_some() {
+        return None;
+    }
+    let share = truck.rev.min(REV_STEPS) as f32 / REV_STEPS as f32;
+    Some(Engine { level: ENGINE_IDLE + (1.0 - ENGINE_IDLE) * share, pitch: 1.0 + 0.3 * share })
 }
 
 /// Whether the logger is in a vehicle: the truck or the tractor (D56).
@@ -374,6 +414,7 @@ pub fn board(world: &mut World, events: &mut Vec<Event>) {
     let Some(truck) = world.truck.as_mut() else { return };
     truck.driven = true;
     truck.beat = BEAT_START;
+    truck.rev = 0;
     seat(world);
     events.push(Event::Boarded);
 }

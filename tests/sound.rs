@@ -169,8 +169,9 @@ fn every_event() -> Vec<Event> {
 }
 
 /// The sounds no event plays, each a voice named from the state while it
-/// lasts (the engine's A113): the train going by (D109).
-const VOICES: [&str; 1] = ["train_rumble"];
+/// lasts (the engine's A113): the train going by (D109) and the truck's
+/// engine (D111).
+const VOICES: [&str; 2] = ["train_rumble", "truck_engine"];
 
 #[test]
 fn every_voice_goes_round_in_two_seconds() {
