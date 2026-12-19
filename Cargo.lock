@@ -1818,6 +1818,7 @@ dependencies = [
  "kira",
  "net",
  "pixels",
+ "serde",
  "serde_json",
  "wasm-bindgen-futures",
  "web-sys",
