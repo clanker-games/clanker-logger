@@ -118,6 +118,11 @@ def recolor(g, swap):
     return [[swap.get(c, c) for c in row] for row in g]
 
 
+def reroof(g, swap):
+    """The home under a roof of another color (D112), its chimney as it is."""
+    return [[swap.get(c, c) if 3 <= y < 18 and not (28 <= x < 32 and y < 6) else c for x, c in enumerate(row)] for y, row in enumerate(g)]
+
+
 def stage():
     g = frame()
     # The deck laid with boards, seen from above.
@@ -401,8 +406,8 @@ with open("assets/stage.sprites", "w") as f:
     f.write("# The homes down the lane standing: the red home's shape, 0 in fresh pine\n")
     f.write("# boards, the west's, and 1 painted green, the east's.\n")
     red = red_home()
-    west = recolor(red, {"u": "m", "v": "n", "x": "n"})
-    east = recolor(red, {"u": "f", "v": "g", "x": "g"})
+    west = reroof(recolor(red, {"u": "m", "v": "n", "x": "n"}), {"p": "i", "o": "h", "q": "j", "g": "i"})
+    east = reroof(recolor(red, {"u": "f", "v": "g", "x": "g"}), {"p": "u", "o": "h", "q": "v", "g": "u"})
     write(f, "lane_home", (0, HH), [west, east])
     f.write("\n# The nursery (M18c), 72 by 48, on its lot of 9 cells by 5 east of the lane\n")
     f.write("# by the pond; its origin the bottom-left of its footprint. Frame 0, the lot\n")
