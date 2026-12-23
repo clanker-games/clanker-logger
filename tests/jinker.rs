@@ -200,12 +200,20 @@ fn the_giant_is_drawn_twice_as_wide_across_the_bunks() {
     assert!(bunks(&empty) >= 2);
     winch_on(&mut world);
     let list = draw_list(&world);
-    let lines = (list.commands().iter())
+    let lines: Vec<(Vec2, Vec2)> = (list.commands().iter())
         .filter(|command| command.tag.is_some_and(|tag| tag.kind == JINKER_LOAD_TAG && tag.id == giant.id))
-        .filter(|command| matches!(command.op, Op::Line { .. }))
-        .count();
-    // Six lines of bark across a pine's log; a giant's twelve.
-    assert_eq!(lines, 12);
+        .filter_map(|command| match command.op {
+            Op::Line { a, b, .. } => Some((a, b)),
+            _ => None,
+        })
+        .collect();
+    // Six lines of bark across a pine's log, end to end; a giant's twelve. Its
+    // furrows are shorter, and on lines of the twelve (D112).
+    let longest = lines.iter().map(|(from, to)| from.distance(*to)).fold(0.0, f32::max);
+    let bark: Vec<(Vec2, Vec2)> = lines.iter().copied().filter(|(from, to)| from.distance(*to) == longest).collect();
+    assert_eq!(bark.len(), 12);
+    let off = |at: Vec2| if bark[0].0.x == bark[0].1.x { at.x } else { at.y };
+    assert!(lines.iter().all(|&(from, _)| bark.iter().any(|line| off(line.0) == off(from))), "no wider than its bark");
 }
 
 #[test]
