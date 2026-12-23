@@ -290,6 +290,9 @@ fn ice(world: &World, map: &Map, view: Rect, d: &mut DrawList) {
         if beside.x * beside.y != 0.0 {
             shores.push((middle - beside * 2.5, Vec::new(), id));
             lands.push(Vec2::ZERO);
+        } else {
+            // The bank beside it covers the land at its corners.
+            lands.retain(|land| land.x * land.y == 0.0);
         }
         shores.push((middle, lands, id));
     }
