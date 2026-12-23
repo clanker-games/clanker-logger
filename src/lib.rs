@@ -413,6 +413,7 @@ pub fn map_rect(map: &Map) -> Rect {
 impl Game for World {
     const NAME: &'static str = "logger";
     const TITLE: &'static str = "Logger";
+    const ICON: Option<&'static [u8]> = Some(include_bytes!("../icon.png"));
 
     /// Every file in `assets/`, by its path from that folder, embedded with
     /// `include_bytes!`. A test fails on a file there that this list leaves out.
