@@ -8,7 +8,7 @@ mod common;
 use common::{draw_list, hold, index_of, world_at};
 use engine::prelude::*;
 use logger::World;
-use logger::nature::{self, AIR_TAG, BANK_TAG, HEARTH_TAG, LITTER_TAG, SPRIG_TAG};
+use logger::nature::{self, AIR_TAG, BANK_TAG, BREATH_TAG, HEARTH_TAG, LITTER_TAG, SPRIG_TAG};
 use logger::seasons::{self, Season};
 
 fn at(start: &str, season: Season) -> World {
@@ -161,4 +161,18 @@ fn a_fish_leaps_from_open_water_now_and_then_and_never_through_the_ice() {
     };
     assert!(leaps(Season::Summer));
     assert!(!leaps(Season::Winter));
+}
+
+#[test]
+fn everyone_out_of_doors_breathes_in_winter_s_cold_and_in_no_other_season() {
+    let seen = |season: Season| {
+        let mut world = at("square", season);
+        (0..12).map(|_| {
+            hold(&mut world, Input::NONE, 15);
+            count(&world, BREATH_TAG)
+        })
+        .sum::<usize>()
+    };
+    assert!(seen(Season::Winter) > 3);
+    assert_eq!(seen(Season::Summer), 0);
 }

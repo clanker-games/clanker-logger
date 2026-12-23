@@ -1173,13 +1173,20 @@ pub fn draw_shadows(world: &World, d: &mut DrawList) {
     }
 }
 
+/// Whether `folk` is the one the talk box is open with.
+fn speaking(world: &World, folk: &Folk) -> bool {
+    world.town.talk.is_some_and(|talk| talk.who == folk.who && !matches!(talk.say, Say::Sign(_) | Say::Left(_)))
+}
+
 /// A person, by their place in the list.
 pub fn draw(world: &World, index: usize, d: &mut DrawList) {
     let folk = &world.town.folk[index];
     let tuning = &world.tuning.player;
     let mut at = vec2(folk.feet.0 as f32, folk.feet.1 as f32);
     if folk.afloat() {
-        let boat = boat_out(&world.town.map);
+        // It rides the pond: a pixel up and down again, slowly (D112).
+        let ride = if (crate::water::time(world) / 55).is_multiple_of(2) { 0.0 } else { 1.0 };
+        let boat = boat_out(&world.town.map) + vec2(0.0, ride);
         d.sprite("rowboat", boat).tag(BOAT_TAG, 0);
         d.sprite(folk.who.sprite(), boat - vec2(0.0, BOAT_SIT_UP))
             .frame(SIT_FRAME)
@@ -1194,7 +1201,12 @@ pub fn draw(world: &World, index: usize, d: &mut DrawList) {
     }
     d.sprite(folk.who.sprite(), at)
         .frame(crate::player::blink(
-            folk.frame(2 * tuning.walk_frame_steps, tuning.idle_frame_steps),
+            // Talking, they nod along with it, a few beats at a time (D112).
+            if speaking(world, folk) && crate::water::time(world) % 100 < 54 {
+                folk.frame(2 * tuning.walk_frame_steps, 9)
+            } else {
+                folk.frame(2 * tuning.walk_frame_steps, tuning.idle_frame_steps)
+            },
             folk.idle,
             index as u32,
             BLINK_FRAMES,

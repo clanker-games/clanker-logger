@@ -7,10 +7,11 @@
 
 use engine::prelude::*;
 
+use crate::animals::Kind;
 use crate::clock::{self, Part};
 use crate::seasons::{self, Season, Weather};
 use crate::trees::{self, Species, Tree};
-use crate::{World, camera, lawn, river, town, water, wind};
+use crate::{Facing, World, camera, lawn, river, town, water, wind};
 
 /// The tags of what is drawn here.
 pub const SPRIG_TAG: &str = "sprig";
@@ -18,6 +19,7 @@ pub const BANK_TAG: &str = "bank";
 pub const LITTER_TAG: &str = "litter";
 pub const AIR_TAG: &str = "small_life";
 pub const HEARTH_TAG: &str = "hearth";
+pub const BREATH_TAG: &str = "winter_breath";
 
 /// The frames of `nature.sprites`' `sprig` and `reed`: three a look, still,
 /// leaning left and leaning right; four looks of sprig a season; three of reed,
@@ -224,7 +226,9 @@ pub fn draw_air(world: &World, map: &Map, trees: &[Tree], d: &mut DrawList) {
     for (index, at) in hearths(world).into_iter().enumerate() {
         hearth(world, at, index as u32, d);
     }
-    if season != Season::Winter {
+    if season == Season::Winter {
+        breaths(world, d);
+    } else {
         leaps(world, map, view, d);
     }
     if season == Season::Fall {
@@ -263,6 +267,52 @@ fn butterfly(map: &Map, corner: Vec2, h: u32, since: i64, id: u32, d: &mut DrawL
         d.rect(Rect::new(at.x, at.y, 1.0, 1.0), Color::hex(0x1a1c2c)).tag(AIR_TAG, id);
     } else {
         d.rect(Rect::new(at.x, at.y - 1.0, 1.0, 2.0), color).tag(AIR_TAG, id);
+    }
+}
+
+/// The steps between two breaths seen, and how long one shows.
+const BREATH_TURN: u64 = 170;
+const BREATH_STEPS: u64 = 28;
+
+/// Winter's breath: the townsfolk's out of doors, the cow's and the big
+/// animals', a pixel or two ahead of the mouth, each in its own time. The
+/// logger's is `fx`'s, quicker at work.
+fn breaths(world: &World, d: &mut DrawList) {
+    let time = water::time(world);
+    let mut breath = |mouth: Vec2, way: f32, id: u32| {
+        let age = (time + u64::from(id) * 61) % BREATH_TURN;
+        if age < BREATH_STEPS {
+            let at = vec2((mouth.x + way * (1.0 + age as f32 * 0.12)).round(), (mouth.y - age as f32 * 0.05).round());
+            let wide = if (6..BREATH_STEPS - 8).contains(&age) { 2.0 } else { 1.0 };
+            d.rect(Rect::new(at.x, at.y, wide, 1.0), Color::hex(0xf2efe0)).tag(BREATH_TAG, id);
+        }
+    };
+    let side = |facing: Facing| if facing == Facing::Left { -1.0 } else { 1.0 };
+    if town::here(world) {
+        for (index, folk) in world.town.folk.iter().enumerate().filter(|(_, folk)| folk.about() && folk.facing != Facing::Up) {
+            let way = side(folk.facing);
+            breath(vec2(folk.feet.0 as f32 + way * 5.0, folk.feet.1 as f32 - 9.0), way, index as u32);
+        }
+        return;
+    }
+    if let Some(cow) = world.cow.as_ref().filter(|cow| cow.facing != Facing::Up) {
+        let (x, y) = cow.at();
+        let way = side(cow.facing);
+        let mouth = if cow.facing.is_across() { vec2(way * 11.0, -5.0) } else { vec2(4.0, -5.0) };
+        breath(vec2(x as f32, y as f32) + mouth, way, 40);
+    }
+    let view = camera::view(world.camera);
+    for animal in &world.wildlife.animals {
+        let up = match animal.kind {
+            Kind::Moose => 11.0,
+            Kind::Deer | Kind::Stag => 10.0,
+            Kind::Bear => 6.0,
+            _ => continue,
+        };
+        if view.contains(animal.at) {
+            let way = if animal.facing_left { -1.0 } else { 1.0 };
+            breath(animal.at + vec2(way * 8.0, -up), way, 50 + animal.id % 97);
+        }
     }
 }
 
