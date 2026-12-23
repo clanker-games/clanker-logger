@@ -473,7 +473,9 @@ fn mist(world: &World, map: &Map, view: Rect, d: &mut DrawList) {
             // A row's wisps lie clear of each other and slide as one.
             let across = col * wide + row.rem_euclid(3) * 38 + i64::from(h % 14);
             let home = vec2(across as f32, (row * tall + 12 + i64::from((h >> 8) % 7)) as f32);
-            if !matches!(map.cell_at(home).and_then(|cell| map.kind(cell)), Some(water::WATER_KIND)) {
+            // Its thick part is over water, so little of it lies on the banks.
+            let wet = |over: f32| map.cell_at(home + vec2(over, 0.0)).and_then(|cell| map.kind(cell)) == Some(water::WATER_KIND);
+            if ![-24.0, 0.0, 24.0].into_iter().all(wet) {
                 continue;
             }
             let slide = (time * 0.0016 + row as f32 * 1.7).sin() * 14.0;
