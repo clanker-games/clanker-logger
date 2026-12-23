@@ -88,13 +88,15 @@ fn lobes(at: Vec2, r: f32, seed: u32) -> Lobes {
     [(at, r * 0.86), (at + vec2(way.cos(), way.sin() * 0.7) * (r * 0.55), r * 0.66)]
 }
 
-/// One small puff alone, a kiln's: its body, and its lit side.
+/// One small puff alone, a kiln's: its body, its lit side and its top,
+/// so it shows on snow as well as on grass.
 pub fn billow(at: Vec2, r: f32, seed: u32, tag: (&'static str, u32), d: &mut DrawList) {
     for (at, r) in lobes(at, r, seed) {
         d.circle(at, r, SMOKE).tag(tag.0, tag.1);
     }
     if r > 2.0 {
         d.circle(at - vec2(0.8, 0.8), r * 0.6, SMOKE_MID).tag(tag.0, tag.1);
+        d.circle(at - vec2(1.4, 1.4), r * 0.3, SMOKE_LIGHT).tag(tag.0, tag.1);
     }
 }
 
