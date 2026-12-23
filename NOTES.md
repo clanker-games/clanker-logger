@@ -37,6 +37,8 @@ v0.3, dated today, and commits nothing. -->
 - Pebbles, chips, bark and weeds lie about the yards.
 - The moon and stars cross the dark while you sleep.
 - On clear days the shadows of clouds drift over the land.
+- What you pick up comes up off the ground into your arms.
+- Left standing, the logger stretches and wipes their brow.
 - Moths circle the lamps at night.
 - At night the church's colored windows and the nursery's glass glow.
 - Winter leaves ruts and iced puddles in the yard and snow on the square, and the woodpile stands with its longest logs at the bottom.
@@ -48,6 +50,7 @@ v0.3, dated today, and commits nothing. -->
 - Shops, the workshop and the warehouse show a picture of what you have picked.
 - You see the face of whoever you talk to, and they blink and speak.
 - The map wears the season, and shows which woods are maple.
+- Money you earn shows as a card with the sum and a burst of coins.
 - Menus, the map and the talk box sit in a wooden frame, and the book shows each animal and fish where it lives.
 
 ## Fixes

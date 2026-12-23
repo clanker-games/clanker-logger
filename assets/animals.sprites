@@ -418,43 +418,43 @@ sprite raccoon
 origin 6 7
 shade topleft
 outline ramp k
-...........p.
-..........ppp
-oqoq.....pkwk
-.oqoppppppwp.
-...ppppppppp.
+..........p.p
+..........qpq
+kqkq.....pkkk
+.kqkpppppqwwk
+...qppppppqq.
 ...pppppppp..
 ...k.k..k.k..
 
-.q.........p.
-oqo.......ppp
-.oq......pkwk
-..qoppppppwp.
-...ppppppppp.
+.q........p.p
+kqk.......qpq
+.kq......pkkk
+..qkpppppqwwk
+...qppppppqq.
 ...pppppppp..
 ...k.k..k.k..
 
-...........p.
-..........ppp
-oqoq.....pkwk
-.oqoppppppwp.
-...ppppppppp.
+..........p.p
+..........qpq
+kqkq.....pkkk
+.kqkpppppqwwk
+...qppppppqq.
 ...pppppppp..
 ..k...k.k..k.
 
-...........p.
-..........ppp
-oqoq.....pkwk
-.oqoppppppwp.
-...ppppppppp.
+..........p.p
+..........qpq
+kqkq.....pkkk
+.kqkpppppqwwk
+...qppppppqq.
 ...pppppppp..
 ....kk...kk..
 
-...........p.
-..........ppp
-oqoq.....pkwk
-.oqoppppppwp.
-...ppppppppp.
+..........p.p
+..........qpq
+kqkq.....pkkk
+.kqkpppppqwwk
+...qppppppqq.
 ...pppppppp..
 ...kk...kk...
 
@@ -553,16 +553,16 @@ shade topleft
 outline ramp k
 
 part bear_body
-............hh..
-...hhhhhh..hhhh.
-.hhhhhhhhhhhikij
-hhhhhhhhhhhhiijj
-hhhhhhhhhhhhhjj.
-hhhhhhhhhhhhh...
+............ii..
+...iiiiii..iiji.
+.iiiiiiiiiiiknnk
+iiiiiiiiiiiiinnj
+hiiiiiiiiiihiij.
+hhhhiiihhhhhh...
 .hhhhhhhhhhh....
 
 part bear_ear
-hh
+ii
 
 part bear_stand
 .hh.hh..hh.hh...

@@ -295,8 +295,10 @@ pub fn draw_load(world: &World, before: bool, d: &mut DrawList) {
     if before != (world.player.facing == Facing::Up) {
         return;
     }
-    // It goes down and up with the body in the walk (D112).
-    let feet = world.player.feet() + vec2(0.0, crate::player::drop(&world.player, &world.tuning));
+    // It goes down and up with the body in the walk, and comes up off the ground
+    // when it is picked up (D112).
+    let drop = crate::player::drop(&world.player, &world.tuning) + crate::fx::lift(world);
+    let feet = world.player.feet() + vec2(0.0, drop);
     if let Some(arms) = world.arms {
         draw_armful(arms, feet - vec2(0.0, LOAD_HEIGHT - 4.0), LOAD_TAG, d);
     }

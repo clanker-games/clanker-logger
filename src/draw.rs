@@ -86,7 +86,9 @@ pub fn world(world: &World, d: &mut DrawList) {
         d.camera(vec2(0.0, 0.0));
         clock::draw_sky(world, d);
         crate::fishing::draw_card(world, d);
+        crate::fx::draw_pay(world, d);
         menu::draw(world, d);
+        crate::fx::draw_coins(world, d);
         folk::draw_talk(world, d);
         overview::draw(world, d);
         hud::draw(world, d);
@@ -123,7 +125,9 @@ pub fn world(world: &World, d: &mut DrawList) {
     clock::draw_sky(world, d);
     crate::glass::draw(world, d);
     crate::fishing::draw_card(world, d);
+    crate::fx::draw_pay(world, d);
     menu::draw(world, d);
+    crate::fx::draw_coins(world, d);
     overview::draw(world, d);
     hud::draw(world, d);
 }
@@ -365,7 +369,7 @@ fn figures(world: &World, things: &[(i32, Thing)], d: &mut DrawList) {
             Thing::Player => {
                 player::draw_tool(&world.player, &world.tuning.tools, true, d);
                 haul::draw_load(world, true, d);
-                crate::seasons::dressed(world, d, |d| player::draw(&world.player, &world.tuning, d));
+                crate::seasons::dressed(world, d, |d| player::draw(&world.player, &world.tuning, player::at_ease(world), d));
                 player::draw_tool(&world.player, &world.tuning.tools, false, d);
                 haul::draw_load(world, false, d);
             }

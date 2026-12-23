@@ -5,11 +5,13 @@
 
 mod common;
 
-use common::{DOWN, LEFT, RIGHT, UP, after, body_at, hold, world_at};
+use common::{DOWN, LEFT, RIGHT, UP, after, body_at, draw_list, held, hold, index_of, world_at};
 use engine::prelude::*;
-use logger::player::{BODY_H, DOWN_FRAMES, IDLE_FRAMES, SIDE_FRAMES, UP_FRAMES, facing_for};
+use logger::player::{
+    BODY_H, BROW_FRAMES, DOWN_FRAMES, EASE_TURN, IDLE_FRAMES, PLAYER_TAG, SIDE_FRAMES, STRETCH_FRAMES, UP_FRAMES, facing_for,
+};
 use logger::scenarios::tree_near_start;
-use logger::{Facing, Player};
+use logger::{Facing, Player, World};
 
 #[test]
 fn walking_moves_at_the_tuned_speed() {
@@ -171,4 +173,36 @@ fn standing_breathes_between_the_two_idle_frames() {
         }
     }
     assert_eq!(seen, [DOWN_FRAMES, DOWN_FRAMES + 1, DOWN_FRAMES, DOWN_FRAMES + 1]);
+}
+
+#[test]
+fn standing_idle_a_while_the_logger_stretches_then_wipes_their_brow_with_empty_hands() {
+    let mut world = world_at("summer");
+    let frame = |world: &World| {
+        let list = draw_list(world);
+        match list.commands()[index_of(&list, PLAYER_TAG, 0)].op {
+            Op::Sprite { frame, .. } => frame,
+            _ => panic!("the logger is a sprite"),
+        }
+    };
+    world.player.facing = Facing::Down;
+    let seen = |world: &mut World, steps: u32| {
+        let mut seen = std::collections::BTreeSet::new();
+        for _ in 0..steps {
+            held(world, Input::NONE, 1);
+            seen.insert(frame(world));
+        }
+        seen
+    };
+    let first = seen(&mut world, EASE_TURN - 1);
+    assert!(STRETCH_FRAMES.iter().chain(&BROW_FRAMES).all(|frame| !first.contains(frame)), "not at once: {first:?}");
+    let second = seen(&mut world, EASE_TURN);
+    assert!(STRETCH_FRAMES.iter().all(|frame| second.contains(frame)), "{second:?}");
+    let third = seen(&mut world, EASE_TURN);
+    assert!(BROW_FRAMES.iter().all(|frame| third.contains(frame)), "{third:?}");
+    // Never with something in hand.
+    let mut carrying = world_at("carrying");
+    carrying.player.facing = Facing::Down;
+    carrying.player.idle = EASE_TURN + 20;
+    assert!(!STRETCH_FRAMES.contains(&frame(&carrying)));
 }

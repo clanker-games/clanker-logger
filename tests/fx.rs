@@ -8,6 +8,7 @@ mod common;
 use common::{LEFT, RIGHT, UP, after, draw_list, held, world_at};
 use engine::prelude::*;
 use logger::fx::{self, BIT_TAG, CRACK_STEPS, FALL_STEPS, FALL_TAG, MARK_TAG, MOST_BITS, MOST_MARKS, Stuff};
+use logger::haul::LOAD_TAG;
 use logger::wood::TRUNK_TAG;
 use logger::{Event, Player, World, seasons};
 
@@ -137,4 +138,41 @@ fn a_world_without_its_look_plays_the_same() {
     with.fx = fx::Fx::default();
     without.fx = fx::Fx::default();
     assert!(with == without, "the worlds are one");
+}
+
+#[test]
+fn money_come_in_shows_its_sum_and_its_coins_a_moment() {
+    let mut world = world_at("menu");
+    held(&mut world, Input::NONE, 2);
+    assert_eq!(drawn(&world, fx::PAY_TAG), 0);
+    let before = world.money;
+    let events = held(&mut world, A, 1);
+    assert!(events.iter().any(|event| matches!(event, Event::OrderFilled { .. })), "{events:?}");
+    held(&mut world, Input::NONE, 12);
+    assert_eq!(world.fx.pay.map(|pay| pay.sum), Some(world.money - before));
+    assert!(drawn(&world, fx::PAY_TAG) > 4, "its card and its coins");
+    held(&mut world, Input::NONE, fx::PAY_STEPS);
+    assert_eq!((world.fx.pay, drawn(&world, fx::PAY_TAG)), (None, 0));
+}
+
+#[test]
+fn a_load_comes_up_off_the_ground_into_the_arms() {
+    let mut world = world_at("yard");
+    let load = |world: &World| {
+        let list = draw_list(world);
+        list.tagged(LOAD_TAG).find_map(|command| match command.op {
+            Op::Sprite { pos, .. } => Some(pos.y),
+            _ => None,
+        })
+    };
+    let mut heights = Vec::new();
+    for _ in 0..60 {
+        held(&mut world, A, 1);
+        heights.extend(load(&world));
+    }
+    // Past it, only the breath moves it.
+    heights.truncate(fx::LIFT_STEPS as usize);
+    let (first, last) = (heights[0], heights[heights.len() - 1]);
+    assert!(first > last + 4.0, "{heights:?}");
+    assert!(heights.windows(2).all(|pair| pair[1] <= pair[0]), "{heights:?}");
 }

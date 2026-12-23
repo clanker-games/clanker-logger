@@ -372,7 +372,43 @@ pub fn blink(frame: u32, idle: u32, who: u32, shut: [u32; 2]) -> u32 {
     }
 }
 
-pub fn draw(player: &Player, tuning: &Tuning, d: &mut DrawList) {
+/// The frames of the logger at ease, facing down (D112): the arms halfway up and
+/// up in a stretch, and the brow wiped to and fro.
+pub const STRETCH_FRAMES: [u32; 2] = [23, 24];
+pub const BROW_FRAMES: [u32; 2] = [25, 26];
+
+/// The steps from one stretch or wipe to the next while the logger stands idle.
+pub const EASE_TURN: u32 = 900;
+
+/// The frame of the logger at ease after standing `idle` steps with nothing in
+/// hand, if they stretch or wipe their brow now: one, then the other.
+pub fn ease(idle: u32) -> Option<u32> {
+    let (turn, since) = (idle / EASE_TURN, idle % EASE_TURN);
+    if turn == 0 {
+        return None;
+    }
+    if turn % 2 == 1 {
+        return match since {
+            0..8 | 62..70 => Some(STRETCH_FRAMES[0]),
+            8..62 => Some(STRETCH_FRAMES[1]),
+            _ => None,
+        };
+    }
+    (since < 64).then(|| BROW_FRAMES[(since / 11 % 2) as usize])
+}
+
+/// Whether the logger has nothing in hand and nothing under way, at ease.
+pub fn at_ease(world: &crate::World) -> bool {
+    !(crate::haul::hands_full(world)
+        || world.menu.is_some()
+        || world.fishing.is_some()
+        || world.town.talk.is_some()
+        || crate::glass::up(world)
+        || world.cow.as_ref().is_some_and(|cow| cow.led))
+}
+
+/// The logger, `free` if they are at ease.
+pub fn draw(player: &Player, tuning: &Tuning, free: bool, d: &mut DrawList) {
     if let Some(pose) = pose(player, &tuning.tools) {
         d.sprite("logger_work", player.feet())
             .frame(way(player.facing) * WORK_POSES + pose)
@@ -381,8 +417,10 @@ pub fn draw(player: &Player, tuning: &Tuning, d: &mut DrawList) {
         return;
     }
     let tuning = &tuning.player;
+    let standing = player.facing == Facing::Down && player.walk == 0;
+    let eased = if free && standing { ease(player.idle) } else { None };
     d.sprite("logger", player.feet())
-        .frame(blink(player.frame(tuning), player.idle, 0, BLINK_FRAMES))
+        .frame(eased.unwrap_or_else(|| blink(player.frame(tuning), player.idle, 0, BLINK_FRAMES)))
         .flip_x(player.facing == Facing::Left)
         .tag(PLAYER_TAG, 0);
 }

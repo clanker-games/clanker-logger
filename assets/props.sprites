@@ -307,3 +307,31 @@ nnnnnmmmmml
 n.l.mml.m.l
 .....k.....
 .....k.....
+
+# A coin turning over (D112), of the money that comes in.
+sprite coin
+origin 3 3
+outline ramp k
+.EEE.
+EwEEF
+EEEEF
+EEEFF
+.FFF.
+
+.EE..
+EwEF.
+EEEF.
+EEFF.
+.FF..
+
+..E..
+..E..
+..E..
+..F..
+..F..
+
+..EE.
+.EEwF
+.EEEF
+.EEFF
+..FF.

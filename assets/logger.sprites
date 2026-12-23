@@ -40,6 +40,40 @@ vvuvvuvv
 zvvvvvvz
 .ssssss.
 
+# At ease (D112): the arms coming up in a stretch, up over the head, and one
+# wiping the brow.
+part body_ease
+vvvvvvvv
+.vuvvuv.
+.vvvvvv.
+.vvvvvv.
+.ssssss.
+
+part arms_half
+z......z
+vv....vv
+
+part arms_up
+z......z
+z......z
+v......v
+v......v
+v......v
+vv....vv
+
+part body_brow
+.vvvvvvv
+vvuvvuvv
+vvvvvvv.
+zvvvvvv.
+.ssssss.
+
+part arm_brow
+...AAv.
+.....vv
+......v
+......v
+
 part legs_stand
 .ss..ss.
 .ss..ss.
@@ -195,6 +229,10 @@ pose side_sit 0 11 body_side 0 6 head_side 0 0
 # A blink, facing down and facing right (D112).
 pose legs_stand 0 11 body_front 0 6 head_front_shut 0 0
 pose side_stand 0 11 body_side 0 6 head_side_shut 0 0
+pose legs_stand 0 11 body_ease 0 6 head_front 0 0 arms_half 0 4
+pose legs_stand 0 11 body_ease 0 6 head_front_shut 0 0 arms_up 0 0
+pose legs_stand 0 11 body_brow 0 6 head_front_shut 0 0 arm_brow 0 2
+pose legs_stand 0 11 body_brow 0 6 head_front_shut 0 0 arm_brow 1 2
 
 # The logger's cap alone, drawn over a tree that hides them, so they are never
 # lost in the woods. Frame 0 faces down or up, frame 1 right. Its origin is the

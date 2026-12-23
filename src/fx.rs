@@ -104,6 +104,14 @@ pub struct Mark {
     pub life: u32,
 }
 
+/// Money just come in: how much, all of a moment's together, and the steps since.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Pay {
+    pub sum: u32,
+    pub age: u32,
+}
+
 /// All of it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -121,6 +129,10 @@ pub struct Fx {
     pub mown: Option<u32>,
     /// The last turn of the truck and of the tractor.
     pub turns: crate::turns::Turns,
+    /// The last money that came in, while it shows.
+    pub pay: Option<Pay>,
+    /// The steps since what is in the arms was picked up, while it comes up.
+    pub lift: Option<u32>,
 }
 
 /// The palette's colors of what flies.
@@ -283,6 +295,8 @@ pub fn step(world: &mut World, events: &[Event]) {
 }
 
 fn age(fx: &mut Fx) {
+    fx.lift = fx.lift.map(|age| age + 1).filter(|&age| age < LIFT_STEPS);
+    fx.pay = fx.pay.map(|pay| Pay { age: pay.age + 1, ..pay }).filter(|pay| pay.age < PAY_STEPS);
     for bit in &mut fx.bits {
         bit.age += 1;
         let flying = bit.up > 0.0 || bit.rise > 0.0;
@@ -484,6 +498,25 @@ fn feed(world: &World, fx: &mut Fx, event: &Event) {
                 }
             }
         }
+        Event::Lifted { .. } | Event::PickedUp { .. } => {
+            fx.lift = Some(0);
+            let feet = world.player.feet();
+            for side in [-1.0, 1.0] {
+                fx.puff(feet + vec2(side * 5.0, 1.0), 0.0, vec2(side * 0.18, 0.0), 0.04, 16, dust(world));
+            }
+        }
+        Event::TookOut { .. } | Event::CharcoalTaken { .. } => fx.lift = Some(0),
+        Event::OrderFilled { pay, .. }
+        | Event::ScrapSold { pay, .. }
+        | Event::GoodSold { pay, .. }
+        | Event::QuestDone { pay, .. }
+        | Event::ProjectFramed { pay, .. }
+            if *pay > 0 =>
+        {
+            // One soon after another adds to it.
+            let before = fx.pay.filter(|before| before.age < PAY_JOIN).map_or(0, |before| before.sum);
+            fx.pay = Some(Pay { sum: before + pay, age: 0 });
+        }
         _ => {}
     }
 }
@@ -672,6 +705,74 @@ pub fn draw_marks(world: &World, view: Rect, d: &mut DrawList) {
     }
 }
 
+/// The steps a load takes up into the arms, and how far it comes.
+pub const LIFT_STEPS: u32 = 10;
+const LIFT_UP: f32 = 8.0;
+
+/// How far under its place in the arms the load still is: fast off the ground,
+/// then slower.
+pub fn lift(world: &World) -> f32 {
+    let Some(age) = world.fx.lift else { return 0.0 };
+    let left = 1.0 - (age + 1) as f32 / LIFT_STEPS as f32;
+    (LIFT_UP * left * left).round()
+}
+
+/// The steps money come in shows, those within which the next adds to it, and
+/// those its card takes to slide out and back.
+pub const PAY_STEPS: u32 = 100;
+const PAY_JOIN: u32 = 70;
+const PAY_SLIDE: u32 = 10;
+/// The tag of its card and its coins.
+pub const PAY_TAG: &str = "pay";
+
+/// Where the money's card stands, in screen space: over the open menu's money,
+/// or over the logger's head.
+fn pay_at(world: &World, wide: f32) -> Vec2 {
+    if world.menu.is_some() {
+        return vec2(crate::menu::PANEL.right() - wide - 6.0, crate::menu::PANEL.y - 1.0);
+    }
+    let head = world.player.feet() - world.camera - vec2(wide / 2.0, 34.0);
+    vec2(head.x.round().clamp(2.0, 318.0 - wide), head.y.round().max(16.0))
+}
+
+/// Money come in, before the menu: a card with the sum that slides up from
+/// behind its panel, stays a moment and slides back.
+pub fn draw_pay(world: &World, d: &mut DrawList) {
+    let Some(pay) = world.fx.pay else { return };
+    let text = format!("+${}", pay.sum);
+    let wide = 8.0 * text.len() as f32 + 7.0;
+    let out = pay.age.min(PAY_STEPS - 1 - pay.age).min(PAY_SLIDE) as f32 / PAY_SLIDE as f32;
+    let foot = pay_at(world, wide);
+    let top = foot.y - (13.0 * out).round();
+    d.rect(Rect::new(foot.x, top, wide, 14.0), Color::hex(0xb07a2a)).tag(PAY_TAG, 0);
+    d.rect(Rect::new(foot.x + 1.0, top + 1.0, wide - 2.0, 13.0), Color::hex(0x1a1c2c)).tag(PAY_TAG, 0);
+    d.text(vec2(foot.x + 4.0, top + 3.0), &text, Color::hex(0xe8b83f)).tag(PAY_TAG, 0);
+}
+
+/// The coins of money come in, over the menu: up out of the card in an arc,
+/// turning over as they go.
+pub fn draw_coins(world: &World, d: &mut DrawList) {
+    let Some(pay) = world.fx.pay else { return };
+    let wide = 8.0 * format!("+${}", pay.sum).len() as f32 + 7.0;
+    let from = pay_at(world, wide) + vec2(wide / 2.0, -8.0);
+    // More of them for more money.
+    let coins = (3 + pay.sum / 60).min(9);
+    for coin in 0..coins {
+        let h = trees::hash(coin, pay.sum);
+        let age = pay.age as f32 - 3.0 * coin as f32;
+        if !(0.0..46.0).contains(&age) {
+            continue;
+        }
+        // To one side and the other in turn.
+        let way = (0.15 + (h % 100) as f32 / 130.0) * if coin % 2 == 0 { 1.0 } else { -1.0 };
+        let rise = 0.5 + ((h >> 9) % 100) as f32 / 140.0;
+        let at = from + vec2(way * age, -rise * age + 0.045 * age * age);
+        d.sprite("coin", vec2(at.x.round(), at.y.round()))
+            .frame((pay.age / 4 + coin) % 4)
+            .tag(PAY_TAG, 1 + coin);
+    }
+}
+
 /// How far down a tree is on step `age` of its fall, from 0 standing to 1 lying:
 /// slow at first, then faster to the ground.
 pub fn down(age: u32) -> f32 {
@@ -809,12 +910,7 @@ fn draw_bits(world: &World, view: Rect, flying: bool, d: &mut DrawList) {
         }
         let id = index as u32;
         if bit.stuff == Stuff::Puff {
-            // It swells over the first half of its life and thins over the rest.
-            let life = bit.age as f32 / bit.life.max(1) as f32;
-            let r = if life < 0.5 { 1.0 + 3.0 * life } else { 2.5 * (1.0 - life) * 2.0 };
-            if r >= 0.5 {
-                d.circle(at, r, bit.color).tag(BIT_TAG, id);
-            }
+            draw_puff(bit, at, id, d);
             continue;
         }
         // A chip and a leaf turn over as they fly: now wide, now a pixel.
@@ -827,6 +923,33 @@ fn draw_bits(world: &World, view: Rect, flying: bool, d: &mut DrawList) {
             _ => 1.0,
         };
         d.rect(Rect::new(at.x, at.y, wide, 1.0), bit.color).tag(BIT_TAG, id);
+    }
+}
+
+/// A puff: a round with a smaller one at its shoulder, swelling over most of its
+/// life and then coming apart into wisps.
+fn draw_puff(bit: &Bit, at: Vec2, id: u32, d: &mut DrawList) {
+    let life = bit.age as f32 / bit.life.max(1) as f32;
+    let mut put = |x: f32, y: f32, w: f32, h: f32| {
+        d.rect(Rect::new(at.x + x, at.y + y, w, h), bit.color).tag(BIT_TAG, id);
+    };
+    let side = if id.is_multiple_of(2) { 1.0 } else { -1.0 };
+    if life < 0.15 {
+        put(0.0, 0.0, 1.0, 1.0);
+    } else if life < 0.35 {
+        put(-1.0, 0.0, 3.0, 1.0);
+        put(0.0, -1.0, 1.0, 3.0);
+    } else if life < 0.7 {
+        put(-2.0, -1.0, 5.0, 3.0);
+        put(-1.0, -2.0, 3.0, 5.0);
+        put(2.0 * side - 0.5 + 0.5 * side, -2.0, 1.0, 2.0);
+    } else if life < 0.85 {
+        put(-2.0, -1.0, 2.0, 1.0);
+        put(1.0, -2.0, 2.0, 1.0);
+        put(side, 1.0, 2.0, 1.0);
+    } else {
+        put(-2.0 * side, -2.0, 1.0, 1.0);
+        put(2.0 * side, 0.0, 1.0, 1.0);
     }
 }
 
