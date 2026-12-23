@@ -211,3 +211,14 @@ fn after_sleep_the_night_train_is_gone_and_the_next_is_due_at_the_first_time() {
     // The line stands still while the logger sleeps, so its times keep to the clock.
     assert_eq!((world.clock.tick, world.rail.until), (0, world.tuning.rail.first_due()));
 }
+
+#[test]
+fn a_lamp_shows_less_the_lighter_it_is() {
+    let tuning = common::tuning_at("night").clock;
+    let [_, night, dawn, end] = tuning.bounds();
+    let strength = |tick: u32| logger::clock::lamp_strength(&tuning, tick);
+    assert_eq!(strength((night + dawn) / 2), 1.0, "whole at night");
+    let middle = strength((dawn + end) / 2);
+    assert!(middle > 0.2 && middle < 0.7, "a glow at dawn: {middle}");
+    assert!(strength(end - 1) < 0.1, "out by morning");
+}

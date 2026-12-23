@@ -115,7 +115,7 @@ fn shore(map: &Map, col: i64, row: i64) -> Option<(i64, i64)> {
 fn wet(map: &Map, col: i64, row: i64) -> bool {
     matches!(
         kind(map, col, row),
-        None | Some(water::WATER_KIND | river::FORD_KIND | river::BRIDGE_KIND | river::GAP_KIND | crate::rail::TRESTLE_KIND)
+        None | Some(water::WATER_KIND | river::FORD_KIND | river::BRIDGE_KIND | river::GAP_KIND | crate::rail::TRESTLE_KIND | "jetty")
     )
 }
 
@@ -230,7 +230,7 @@ pub fn draw_ground(world: &World, map: &Map, trees: &[Tree], view: Rect, d: &mut
         }
     }
     if season == Season::Winter {
-        ice(map, view, d);
+        ice(world, map, view, d);
     }
     for (col, row, kind) in cells(map, view, 12.0) {
         let id = (row * 1000 + col) as u32;
@@ -258,14 +258,23 @@ const ICES: u32 = 3;
 /// The ice of a shore from the water in: thin ice, the slab's edge and the slab,
 /// each a circle a cell of this radius; then the snow behind it, on the bank.
 const ICE: [(Color, f32); 3] = [(Color::hex(0x5289b0), 7.0), (Color::hex(0x9a9ba3), 6.0), (Color::hex(0xc4cfdc), 5.0)];
-const ICE_BANK: f32 = 6.5;
+const ICE_BANK: f32 = 6.2;
+
+/// The water kept open at the foot of the mill's chute once it stands: no ice
+/// and no reeds where its logs go in.
+fn open_water(world: &World, map: &Map) -> Option<Rect> {
+    let chute = (!town::here(world) && crate::mill::owned(world)).then(|| crate::mill::chute(map))?;
+    Some(Rect::new(chute.x - 4.0, chute.y, chute.w + 8.0, chute.h + 24.0))
+}
 
 /// Winter's ice along every bank: each part of it along the whole shore before
 /// the next, so it is one sheet with a scalloped edge.
-fn ice(map: &Map, view: Rect, d: &mut DrawList) {
+fn ice(world: &World, map: &Map, view: Rect, d: &mut DrawList) {
+    let open = open_water(world, map);
     let mut shores: Vec<(Vec2, Vec<Vec2>, u32)> = Vec::new();
     for (col, row, _) in cells(map, view, 16.0).into_iter().filter(|cell| cell.2 == water::WATER_KIND) {
-        if shore(map, col, row).is_none() {
+        let rect = map.cell_rect(Cell::new(col as u32, row as u32));
+        if shore(map, col, row).is_none() || open.is_some_and(|open| open.overlaps(rect)) {
             continue;
         }
         let round = [(0, -1), (-1, 0), (1, 0), (0, 1), (-1, -1), (1, -1), (-1, 1), (1, 1)];
@@ -275,7 +284,7 @@ fn ice(map: &Map, view: Rect, d: &mut DrawList) {
         if lands.iter().any(|land| land.x * land.y == 0.0 && lands.contains(&-*land)) {
             lands.push(Vec2::ZERO);
         }
-        let (middle, id) = (map.cell_rect(Cell::new(col as u32, row as u32)).center(), (row * 1000 + col) as u32);
+        let (middle, id) = (rect.center(), (row * 1000 + col) as u32);
         // In a corner it lies farther out, so a pond is round.
         let beside = lands.iter().filter(|land| land.x * land.y == 0.0).fold(Vec2::ZERO, |sum, &land| sum + land);
         if beside.x * beside.y != 0.0 {
@@ -287,8 +296,10 @@ fn ice(map: &Map, view: Rect, d: &mut DrawList) {
     for (part, (color, r)) in ICE.into_iter().enumerate() {
         if part == ICE.len() - 1 {
             for (middle, lands, id) in &shores {
-                for &land in lands {
-                    d.circle(*middle + land * 5.0, ICE_BANK, color).tag(BANK_TAG, *id);
+                for (way, &land) in lands.iter().enumerate() {
+                    // Uneven, so it ends in no straight line on a bare yard.
+                    let more = (hash(i64::from(*id), way as i64) % 5) as f32 * 0.5;
+                    d.circle(*middle + land * 5.0, ICE_BANK + more, color).tag(BANK_TAG, *id);
                 }
             }
         }
@@ -329,7 +340,7 @@ fn bank(world: &World, map: &Map, (col, row): (i64, i64), season: Season, id: u3
         return;
     }
     let clump = hash(col.div_euclid(4), row.div_euclid(4) ^ 0x700);
-    if !clump.is_multiple_of(2) || (h >> 7).is_multiple_of(4) {
+    if !clump.is_multiple_of(2) || (h >> 7).is_multiple_of(4) || open_water(world, map).is_some_and(|open| open.overlaps(rect)) {
         return;
     }
     let at = vec2(rect.x + 1.0 + ((h >> 10) % 6) as f32, rect.bottom() - 1.0 - ((h >> 14) % 3) as f32);

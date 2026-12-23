@@ -440,6 +440,14 @@ pub fn draw_panes(world: &World, base: Vec2, panes: &[Rect], id: u32, d: &mut Dr
     }
 }
 
+/// How much a lamp shows at `tick`, 1 at night and less the lighter it is, so a
+/// lantern at dawn is a glow and not a glare (D112).
+pub fn lamp_strength(tuning: &ClockTuning, tick: u32) -> f32 {
+    let day = |color: Color| f32::from(color.g) / 255.0;
+    let dark = (1.0 - day(ambient(tuning, tick))) / (1.0 - day(tuning.night_ambient)).max(0.01);
+    (dark * 1.5).clamp(0.0, 1.0)
+}
+
 /// What winter's lamps keep of their light, over the snow.
 const SNOW_LIGHT: Color = Color::hex(0xffc878);
 
@@ -464,7 +472,8 @@ pub fn draw_lights(world: &World, d: &mut DrawList) {
     // Snow throws back all the light there is, so winter's lamps are warmer, or a
     // lantern on it would only be white (D112).
     let warmth = if crate::seasons::now(world) == crate::seasons::Season::Winter { SNOW_LIGHT } else { Color::WHITE };
-    let scale = |color: Color, by: f32| tint(scale(color, by), warmth);
+    let strength = lamp_strength(tuning, world.clock.tick);
+    let scale = |color: Color, by: f32| tint(scale(color, by * strength), warmth);
     let lamp = scale(tuning.window_color, bright);
     if town::here(world) {
         let map = &world.town.map;

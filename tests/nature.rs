@@ -321,3 +321,18 @@ fn wheels_leave_two_tracks_in_the_snow_on_the_road() {
         assert_eq!(count(&at(start, Season::Summer), nature::RUT_TAG), 0, "{start}");
     }
 }
+
+#[test]
+fn the_ice_is_open_where_the_mill_s_logs_go_in() {
+    let world = at("mill_built", Season::Winter);
+    let chute = logger::mill::chute(&world.map);
+    let foot = Rect::new(chute.x, chute.y, chute.w, chute.h + 8.0);
+    let ice: Vec<Vec2> = (draw_list(&world).tagged(BANK_TAG))
+        .filter_map(|command| match &command.op {
+            Op::Circle { center, .. } => Some(*center),
+            _ => None,
+        })
+        .collect();
+    assert!(!ice.iter().any(|&at| foot.contains(at)));
+    assert!(ice.iter().any(|at| at.x < chute.x) && ice.iter().any(|at| at.x > chute.right()), "ice on both sides of it");
+}

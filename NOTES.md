@@ -43,7 +43,7 @@ v0.3, dated today, and commits nothing. -->
 - In spring one maple in four is in blossom, with its petals on the grass, and the square's old tree flowers.
 - A giant's log keeps its bark on the jinker and in the saw shed's cradle.
 - The square's paving is calmer, with a pale stone here and there.
-- Lanterns and lamps are warm on winter's snow, not white.
+- Lanterns and lamps are warm on winter's snow, not white, and every lamp fades as the sun comes up.
 - The logger stoops to plant, to pick something up and to set it down.
 - Wild geese go over in a V, south in fall and north in spring.
 - The map is a drawn one: little trees where the woods stand, in the season's colors, thinning as you fell them, and little buildings at home, the cabin and what you have built.
