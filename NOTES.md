@@ -21,7 +21,6 @@ v0.3, dated today, and commits nothing. -->
 - Cut logs and stumps show their pale wood.
 - Deer flick their ears and bound away, rabbits hop off the ground, and the cow swishes its tail, grazes and chews.
 - The truck and the tractor are redrawn, with you in the window at the wheel.
-
 - The train's rods turn as it runs, fish leap, raindrops splash, and the church bell swings when it rings.
 
 ## Controls

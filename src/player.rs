@@ -415,6 +415,12 @@ pub fn draw_tool(player: &Player, tools: &ToolsTuning, before: bool, d: &mut Dra
     }
 }
 
+/// How many pixels lower than standing tall the body is in the frame shown: one
+/// in a breath and where a foot lands.
+pub fn drop(player: &Player, tuning: &Tuning) -> f32 {
+    HEAD_DROP[player.frame(&tuning.player) as usize % HEAD_DROP.len()] as f32
+}
+
 /// The box the logger's head is drawn in.
 pub fn head(player: &Player, tuning: &Tuning) -> Rect {
     let feet = player.feet();
@@ -423,9 +429,7 @@ pub fn head(player: &Player, tuning: &Tuning) -> Rect {
         let over = if player.facing == Facing::Left { -over } else { over };
         return Rect::new(feet.x - 4.0 + over as f32, feet.y - FRAME_H + down as f32, 8.0, HEAD_H);
     }
-    let tuning = &tuning.player;
-    let drop = HEAD_DROP[player.frame(tuning) as usize % HEAD_DROP.len()] as f32;
-    Rect::new(feet.x - 4.0, feet.y - FRAME_H + drop, 8.0, HEAD_H)
+    Rect::new(feet.x - 4.0, feet.y - FRAME_H + drop(player, tuning), 8.0, HEAD_H)
 }
 
 /// The cap alone, where it is in the logger's frame: drawn over a tree that

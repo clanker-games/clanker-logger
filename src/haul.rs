@@ -295,19 +295,30 @@ pub fn draw_load(world: &World, before: bool, d: &mut DrawList) {
     if before != (world.player.facing == Facing::Up) {
         return;
     }
+    // It goes down and up with the body in the walk (D112).
+    let feet = world.player.feet() + vec2(0.0, crate::player::drop(&world.player, &world.tuning));
     if let Some(arms) = world.arms {
-        draw_armful(arms, world.player.feet() - vec2(0.0, LOAD_HEIGHT - 4.0), LOAD_TAG, d);
+        draw_armful(arms, feet - vec2(0.0, LOAD_HEIGHT - 4.0), LOAD_TAG, d);
     }
     let Some(piece) = &world.carry else { return };
     let long = (piece.half_meters * wood::PX_PER_M / 2) as f32;
-    let middle = world.player.feet() - vec2(0.0, LOAD_HEIGHT);
+    let middle = feet - vec2(0.0, LOAD_HEIGHT);
     let toward = if world.player.facing == Facing::Left { Facing::Left } else { Facing::Right };
     let butt = match toward {
         Facing::Left => middle + vec2(long / 2.0, 0.0),
         _ => middle - vec2(long / 2.0, 0.0),
     };
     wood::draw_log(&Look::of(piece), butt, toward, (LOAD_TAG, piece.id), d);
+    // Their hands round it, from in front.
+    if !before && long >= 8.0 {
+        for side in [-4.0, 2.0] {
+            d.rect(Rect::new(middle.x + side, middle.y, 2.0, 2.0), HAND).tag(LOAD_TAG, piece.id);
+        }
+    }
 }
+
+/// The logger's hands, their skin.
+const HAND: Color = Color::hex(0xd99a73);
 
 /// An armful of goods, each a frame of `ware`, or of the garden's own sprite
 /// (D90), a little above the last, the first's foot at `foot`, tagged `tag` by
