@@ -603,7 +603,7 @@ SwwwwoooooSwSwwoooooSwSwwoooooooooowwwww
 .wvvvwsswsswvvvvwiiiiiiwvvvvwsswsswvvvw.
 .wuuuwsswsswuuuuwiihhiiwuuuuwsswsswuuuw.
 .wvvvwwwwwwwvvvvwiihhiiwvvvvwwwwwwwvvvw.
-.wvvvxEdxEdxvvvvwiihhiiwvvvvxEdxEdxvvvw.
+.wvvvSwwSwwSvvvvwiihhiiwvvvvSwwSwwSvvvw.
 .wuuujjjjjjjuuuuwiihhiiwuuuujjjjjjjuuuw.
 .wvvvvvvvvvvvvvvwiihhiiwvvvvvvvvvvvvvvw.
 .wvvvvvvvvvvvvvvwiihhEiwvvvvvvvvvvvvvvw.
@@ -644,7 +644,7 @@ SwwwwwwwSwSwSwwhhhhhSwSwwwSwhhhhSwwwwwww
 .wssswsswsswsssswjjjjjjwsssswsswsswsssw.
 .wrrrwsswsswrrrrwjjiijjwrrrrwsswsswrrrw.
 .wssswwwwwwwsssswjjiijjwsssswwwwwwwsssw.
-.wsssxEdxEdxsssswjjiijjwssssxEdxEdxsssw.
+.wsssSwwSwwSsssswjjiijjwssssSwwSwwSsssw.
 .wrrrjjjjjjjrrrrwjjiijjwrrrrjjjjjjjrrrw.
 .wsssssssssssssswjjiijjwssssssssssssssw.
 .wsssssssssssssswjjiiEjwssssssssssssssw.
@@ -685,7 +685,7 @@ SwwwwwwwSweeeeeSwwwSSwSwwwSweeeeeeewwwww
 .wEEEwsswsswEEEEwvvvvvvwEEEEwsswsswEEEw.
 .wFFFwsswsswFFFFwvvuuvvwFFFFwsswsswFFFw.
 .wEEEwwwwwwwEEEEwvvuuvvwEEEEwwwwwwwEEEw.
-.wEEExEdxEdxEEEEwvvuuvvwEEEExEdxEdxEEEw.
+.wEEESwwSwwSEEEEwvvuuvvwEEEESwwSwwSEEEw.
 .wFFFjjjjjjjFFFFwvvuuvvwFFFFjjjjjjjFFFw.
 .wEEEEEEEEEEEEEEwvvuuvvwEEEEEEEEEEEEEEw.
 .wEEEEEEEEEEEEEEwvvuuEvwEEEEEEEEEEEEEEw.
@@ -726,7 +726,7 @@ SwwwwwwwSwoooooSwwwSSwSwwwSwooooooowwwww
 .njjjnssnssnjjjjniiiiiinjjjjnssnssnjjjn.
 .niiinssnssniiiiniihhiiniiiinssnssniiin.
 .njjjnnnnnnnjjjjniihhiinjjjjnnnnnnnjjjn.
-.njjjxEdxEdxjjjjniihhiinjjjjxEdxEdxjjjn.
+.njjjSwwSwwSjjjjniihhiinjjjjSwwSwwSjjjn.
 .niiijjjjjjjiiiiniihhiiniiiijjjjjjjiiin.
 .njjjjjjjjjjjjjjniihhiinjjjjjjjjjjjjjjn.
 .njjjjjjjjjjjjjjniihhEinjjjjjjjjjjjjjjn.
@@ -1197,6 +1197,67 @@ kkkkkkkkkkkk
 ..ki....ik..
 ..ki....ik..
 
+sprite shrub_snow
+origin 0 9
+shade topleft
+outline ramp k
+..www...
+.wccbw..
+wccbcbw.
+ccbcbbcw
+cbcbbcbb
+bcbbabba
+.bbaabb.
+..baab..
+...ii...
+
+sprite bird_feeder_snow
+origin 0 14
+shade topleft
+outline ramp k
+...ww...
+..wiiw..
+.wiiiiw.
+.j....j.
+.jEEEEj.
+wjjjjjjw
+...ij...
+...ij...
+...ij...
+...ij...
+...ij...
+...ij...
+...ij...
+..hiih..
+
+sprite stool_snow
+origin 0 6
+shade topleft
+outline ramp k
+.wwwwww.
+.iiiiii.
+.h....h.
+.h....h.
+.h....h.
+.h....h.
+
+sprite chair_snow
+origin 0 12
+shade topleft
+outline ramp k
+.wwwwww.
+.m.mm.m.
+.mnnnnm.
+.m.mm.m.
+.m.mm.m.
+.mnnnnm.
+wnnnnnnw
+mmmmmmmm
+.l....l.
+.l....l.
+.l....l.
+.l....l.
+
 sprite well_snow
 origin 0 22
 shade topleft
@@ -1419,3 +1480,110 @@ jij..h....h..jij
 iii..h....h..iii
 .h...h....h...h.
 .h...h....h...h.
+
+sprite roses_snow
+origin 0 16
+shade topleft
+outline ramp k
+llllllllllllllllllllllll
+lmmmSmmmmmmiSSmSSSSmmmSl
+lSSSSiiSSiiwwwSiSmiiimSl
+lSiiiwwwiwiSvSwiiwSiSiSl
+liSwSvwiSiihSSwiSwSviiwl
+lSiwhSSwSSwwSSvSiShSSSil
+lSiwiiSSwiwiihSiiSwiSvSl
+lmiiSwhSSSSSSvmmSwwwhSSl
+lSSmiSiiSiSShSSSSSSiSSSl
+lSSSSSSiwiiSSiwwSSSSSSSl
+lmSmSwSSvwSiSwSSviiiiSSl
+lmSSSwShSSwwiwihSwiwiSml
+lSmSSwwSwSSSiwiiwSviSSSl
+lSSSSiwiihSSmSwiihSimSSl
+lmmmSSmiiiSmmSmiiSSSmmSl
+llllllllllllllllllllllll
+
+sprite tulips_snow
+origin 0 12
+shade topleft
+outline ramp k
+................
+................
+................
+................
+................
+.....n..........
+.n.........n..n.
+.....n.....nnn..
+.nn..nn.n..nnnn.
+nnnnnnnnnnnnnnnn
+wSwSwwSwwwSSwwww
+.llllllllllllll.
+
+sprite daisies_snow
+origin 0 12
+shade topleft
+outline ramp k
+................
+................
+................
+................
+................
+....n...........
+............n...
+............n...
+nn.nn.nn.nn.nnnn
+nnnnnnnnnnnnnnnn
+wSwSwwSwwwSSwwww
+.llllllllllllll.
+
+sprite bluebells_snow
+origin 0 12
+shade topleft
+outline ramp k
+................
+................
+................
+................
+................
+.....n........n.
+........n.......
+..........n.....
+nn.nn.nn.nn.nnnn
+nnnnnnnnnnnnnnnn
+wSwSwwSwwwSSwwww
+.llllllllllllll.
+
+sprite planter_snow
+origin 0 9
+shade topleft
+outline ramp k
+................
+................
+.wwww.wwww.wwwww
+SSSSSSSSSSSSSSSS
+jjjjjjjjjjjjjjjj
+iiiiiiiiiiiiiiii
+ihiiiihiiiiihiii
+iiiiiiiiiiiiiiii
+hhhhhhhhhhhhhhhh
+
+sprite planter_side_snow
+origin 0 16
+shade topleft
+outline ramp k
+........
+........
+jwwwwwSj
+jwwSwwSj
+jwSSwwwj
+jwSwwSwj
+jSSwwSwj
+jwSwwwwj
+jSwSSwSj
+jwSwwSwj
+jwSwwwwj
+jwSwSwSj
+jjjjjjjj
+iiiiiiii
+ihiiihii
+hhhhhhhh

@@ -319,7 +319,7 @@ pub fn tree_sprite(species: Species, season: Season) -> &'static str {
 
 /// What has snow on it in winter (D112): each sprite and the one of it under
 /// snow, in `assets/snow.sprites`, written by `scripts/make_snow.py`.
-pub const SNOWED: [(&str, &str); 29] = [
+pub const SNOWED: [(&str, &str); 39] = [
     ("warehouse", "warehouse_snow"),
     ("workshop", "workshop_snow"),
     ("barn", "barn_snow"),
@@ -349,6 +349,16 @@ pub const SNOWED: [(&str, &str); 29] = [
     ("mailbox_side", "mailbox_side_snow"),
     ("picnic", "picnic_snow"),
     ("picnic_side", "picnic_side_snow"),
+    ("shrub", "shrub_snow"),
+    ("bird_feeder", "bird_feeder_snow"),
+    ("stool", "stool_snow"),
+    ("chair", "chair_snow"),
+    ("roses", "roses_snow"),
+    ("tulips", "tulips_snow"),
+    ("daisies", "daisies_snow"),
+    ("bluebells", "bluebells_snow"),
+    ("planter", "planter_snow"),
+    ("planter_side", "planter_side_snow"),
 ];
 
 /// The sprite in `season` of a building or a thing drawn as `sprite`: in
@@ -540,6 +550,7 @@ const DROP_HEAD: Color = Color::hex(0xf2efe0);
 pub const FLAKE_LIFE: i64 = 160;
 pub const FLAKE_FALL: (f32, f32) = (-0.25, 0.5);
 const FLAKE: Color = Color::hex(0xf2efe0);
+const FLAKE_SHADE: Color = Color::hex(0x9a9ba3);
 
 /// The rain or the snow over every figure, in `view`, while it falls.
 pub fn draw_weather(world: &World, d: &mut DrawList) {
@@ -606,7 +617,13 @@ pub fn draw_weather(world: &World, d: &mut DrawList) {
                     if !view.contains(at) {
                         continue;
                     }
-                    d.rect(Rect::new(at.x, at.y, 1.0, 1.0), FLAKE).tag(tag, id);
+                    // One in three is near, two pixels and a crumb (D112).
+                    if pick.is_multiple_of(3 * one_in) {
+                        d.rect(Rect::new(at.x, at.y, 2.0, 1.0), FLAKE).tag(tag, id);
+                        d.rect(Rect::new(at.x, at.y + 1.0, 1.0, 1.0), FLAKE_SHADE).tag(tag, id);
+                    } else {
+                        d.rect(Rect::new(at.x, at.y, 1.0, 1.0), FLAKE).tag(tag, id);
+                    }
                 }
             }
         }

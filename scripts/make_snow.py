@@ -46,6 +46,10 @@ ROOFS = [
 # What only takes a line of snow along its tops.
 TOPS = [
     ("world", "bridge_sign"),
+    ("garden", "shrub"),
+    ("garden", "bird_feeder"),
+    ("town", "stool"),
+    ("town", "chair"),
     ("town", "well"),
     ("town", "board"),
     ("town", "bench"),
@@ -58,6 +62,19 @@ TOPS = [
     ("decor", "picnic"),
     ("decor", "picnic_side"),
 ]
+
+
+# What flowers in summer and stands dry in winter: a file, a sprite, and the
+# rows of it that are its soil or its box, from the first.
+DRY = [
+    ("town", "roses", None),
+    ("garden", "tulips", 10),
+    ("garden", "daisies", 10),
+    ("garden", "bluebells", 10),
+    ("decor", "planter", 4),
+    ("decor", "planter_side", 2),
+]
+PETALS, GREENS = "xvuEFtw", "abcdefgG"
 
 
 def mixed(n):
@@ -101,7 +118,53 @@ def roof(frame, first, last, share, apart, seed):
                 rows[last + 1][x] = SHADE
                 if last + 2 < len(rows) and mixed(x * 5 + seed) % 2 == 0:
                     rows[last + 2][x] = SHADE
-    return ["".join(row) for row in rows]
+    # The window boxes are under snow too.
+    return ["".join(row).replace("xEdxEdx", "SwwSwwS").replace("xEdxEdx"[::-1], "SwwSwwS") for row in rows]
+
+
+def roses(frame):
+    """The rose bed under snow: bare canes through it, a hip left here and
+    there."""
+    rows = []
+    for y, row in enumerate(frame):
+        out = ""
+        for x, key in enumerate(row):
+            pick = mixed(x * 31 + y * 197) % 100
+            if key in "cd":
+                key = "w" if pick < 50 else "S" if pick < 72 else "i"
+            elif key == "b":
+                key = "i" if pick < 45 else "S"
+            elif key in "xvu":
+                key = "v" if key == "x" and pick < 70 else "h" if key == "u" else "S"
+            elif key == "m" and pick < 60:
+                key = "S"
+            out += key
+        rows.append(out)
+    return rows
+
+
+def dry(frame, soil):
+    """A bed or a box of flowers in winter: the heads gone, the stalks dry and
+    cut low, snow on the soil."""
+    rows = []
+    for y, row in enumerate(frame):
+        out = ""
+        for x, key in enumerate(row):
+            pick = mixed(x * 31 + y * 197 + soil) % 100
+            if soil == 2:
+                # A box seen from its end: snow between its boards.
+                key = "." if y < 2 else "w" if key in GREENS + "xwE" and pick < 60 else "S" if key in GREENS + "xwE" else key
+            elif soil == 4:
+                key = "." if y < 2 else ("w" if y == 2 else "S") if y < 4 else key
+                if y == 2 and mixed(x * 7) % 4 == 0:
+                    key = "."
+            elif y < soil:
+                key = "n" if key in GREENS and y >= soil - 5 and (y > soil - 3 or pick < 60) else "."
+            elif y == soil:
+                key = "w" if pick < 70 else "S"
+            out += key
+        rows.append(out)
+    return rows
 
 
 def tops(frame):
@@ -140,6 +203,9 @@ def main():
     for file, name in TOPS:
         head, frames = read(text[file], name)
         write(name, head, [tops(f) for f in frames])
+    for file, name, soil in DRY:
+        head, frames = read(text[file], name)
+        write(name, head, [roses(f) if soil is None else dry(f, soil) for f in frames])
     OUT.write_text("\n".join(out) + "\n", newline="\n")
 
 

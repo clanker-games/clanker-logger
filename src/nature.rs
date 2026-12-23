@@ -136,16 +136,21 @@ fn planks(map: &Map, (col, row): (i64, i64), of: &str, id: u32, d: &mut DrawList
 /// of snow on dirt with dirt all round it, and drifts on paving, thickest along
 /// its edges.
 fn frost(map: &Map, (col, row): (i64, i64), of: &str, id: u32, d: &mut DrawList) {
-    let h = hash(col ^ 0x57, row ^ 0x3300);
+    // One place to a block of cells, so no two crowd each other.
+    let wide = if of == "dirt" { 5 } else { 4 };
+    let h = hash(col.div_euclid(wide) ^ 0x57, row.div_euclid(3) ^ 0x3300) ^ (hash(row.div_euclid(3), col.div_euclid(wide)) >> 7);
+    if (col.rem_euclid(wide), row.rem_euclid(3)) != (i64::from((h >> 13) % wide as u32), i64::from((h >> 17) % 3)) {
+        return;
+    }
     let round = |far: i64| [(far, 0), (-far, 0), (0, far), (0, -far)].iter().all(|(dc, dr)| kind(map, col + dc, row + dr) == Some(of));
     let look = if of == "dirt" {
-        if !h.is_multiple_of(9) || !round(1) {
+        if (h >> 3).is_multiple_of(3) || !round(1) {
             return;
         }
         // An iced puddle is rarer than a rut.
-        [0, 0, 1, 1, 2, 3, 3, 3][(h >> 6) as usize % 8]
+        [0, 0, 0, 1, 1, 2, 3, 3][(h >> 6) as usize % 8]
     } else {
-        if !h.is_multiple_of(if round(2) { 23 } else { 5 }) || !round(1) {
+        if !(h >> 3).is_multiple_of(if round(2) { 3 } else { 1 }) || !round(1) {
             return;
         }
         4 + (h >> 6) % 3
