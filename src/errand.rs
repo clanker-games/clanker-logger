@@ -908,7 +908,7 @@ pub fn draw_shadow(world: &World, d: &mut DrawList) {
             .tag(truck::TRUCK_SHADOW_TAG, 0);
     }
     let Some(((x, y), facing)) = crate::truck_trailer::in_town(world) else { return };
-    crate::truck_trailer::draw_shadow_at(vec2(x as f32, y as f32), facing, d);
+    crate::truck_trailer::draw_shadow_at(vec2(x as f32, y as f32), facing, middle, d);
     let (trailer, truck) = (crate::truck_trailer::town_rect(world), rect(world));
     if let (Some(trailer), Some(truck)) = (trailer, truck) {
         crate::truck_trailer::draw_hitch(trailer, facing, truck, errand.facing, d);
@@ -919,7 +919,8 @@ pub fn draw_shadow(world: &World, d: &mut DrawList) {
 /// the bed's (D67).
 pub fn draw_trailer(world: &World, d: &mut DrawList) {
     let (Some(truck), Some(((x, y), facing))) = (&world.truck, crate::truck_trailer::in_town(world)) else { return };
-    crate::truck_trailer::draw_at(world, truck, vec2(x as f32, y as f32), facing, d);
+    let at = vec2(x as f32, y as f32);
+    crate::truck_trailer::draw_at(world, truck, at, facing, middle(world).unwrap_or(at), d);
 }
 
 /// The way the truck in town is drawn facing: through a U-turn, the way it

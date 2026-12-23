@@ -771,11 +771,17 @@ pub fn draw(world: &World, d: &mut DrawList) {
 /// its goods in a heap in the middle of its bed.
 pub fn draw_corner(truck: &Truck, middle: Vec2, corner: Corner, d: &mut DrawList) {
     turns::draw("truck_turn", u32::from(!truck.load.is_empty()), corner, middle, TRUCK_TAG, d);
-    let (dx, dy) = (if corner.right { -4.0 } else { 4.0 }, if corner.coming { -2.0 } else { 2.0 });
+    let back = vec2(if corner.right { -4.0 } else { 4.0 }, if corner.coming { -2.0 } else { 2.0 });
+    draw_heap(truck, middle, back, d);
+}
+
+/// The goods of `truck`, a truck to draw from a corner, in a heap `back` from
+/// `middle` on its bed's floor or on its logs.
+pub fn draw_heap(truck: &Truck, middle: Vec2, back: Vec2, d: &mut DrawList) {
     let floor = if truck.load.is_empty() { -5.0 } else { -9.0 };
     for (k, load) in truck.goods.iter().enumerate() {
         let one = Armful { good: load.good, count: 1 };
-        haul::draw_armful(one, middle + vec2(dx, dy + floor - 3.0 * k as f32), TRUCK_LOAD_TAG, d);
+        haul::draw_armful(one, middle + back + vec2(0.0, floor - 3.0 * k as f32), TRUCK_LOAD_TAG, d);
     }
 }
 

@@ -1191,11 +1191,11 @@ fn speaking(world: &World, folk: &Folk) -> bool {
     world.town.talk.is_some_and(|talk| talk.who == folk.who && !matches!(talk.say, Say::Sign(_) | Say::Left(_)))
 }
 
-/// The person at `index` as they are drawn: with a rod out or a class before
-/// them they never glance aside from it (D112).
+/// The person at `index` as they are drawn: with a rod out, a class or a crowd
+/// before them, they never glance aside from it (D112).
 fn seen(world: &World, index: usize) -> Folk {
     let mut folk = world.town.folk[index].clone();
-    let busy = matches!(folk.goal, Spot::Pond | Spot::Jetty | Spot::School);
+    let busy = matches!(folk.goal, Spot::Pond | Spot::Jetty | Spot::School | Spot::Stage);
     if busy && folk.arrived() && !speaking(world, &folk) {
         folk.facing = folk.goal.facing();
     }
@@ -1263,6 +1263,7 @@ fn prop(folk: &Folk) -> Option<(&'static str, u64, &'static [u32])> {
             Who::Rosa => ("prop_whittle", 13, &[0, 1, 2, 3]),
             Who::Teo => ("prop_guitar", 11, &[0, 1]),
         },
+        Spot::Stage => ("prop_guitar", 11, &[0, 1]),
         Spot::School => ("prop_book", 14, READ),
         Spot::Door(_) | Spot::Stall(_) => ("prop_basket", 1, &[0]),
         Spot::Well => ("prop_pail", 1, &[0]),

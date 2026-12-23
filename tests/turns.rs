@@ -8,6 +8,7 @@ mod common;
 use common::{DOWN, LEFT, RIGHT, UP, draw_list, hold, index_of, world_at};
 use engine::prelude::*;
 use logger::turns::{self, CORNER_STEPS, Corner, Turn};
+use logger::truck_trailer::TRUCK_TRAILER_TAG;
 use logger::{Facing, World, tractor, truck};
 
 /// The sprite tagged `kind:0`: its name, its frame and whether it is flipped.
@@ -78,4 +79,26 @@ fn a_loaded_truck_turns_with_its_logs_and_stands_square_once_left() {
     assert_eq!(world.truck.as_ref().unwrap().facing, Facing::Down, "the rules' turn is done at once");
     let parked = world_at("truck_loaded");
     assert_eq!(parked.fx.turns, [None, None], "nobody at the wheel");
+}
+
+#[test]
+fn the_trucks_small_trailer_is_seen_from_a_corner_while_it_is_pulled_at_a_slant() {
+    let side = |way: Vec2| turns::pulled(vec2(100.0, 100.0), vec2(100.0, 100.0) + way);
+    assert_eq!(side(vec2(24.0, 0.0)), None);
+    assert_eq!(side(vec2(3.0, -24.0)), None, "near enough straight");
+    assert_eq!(side(vec2(16.0, 16.0)), Some(Corner { right: true, coming: true }));
+    assert_eq!(side(vec2(-14.0, -18.0)), Some(Corner { right: false, coming: false }));
+    assert_eq!(turns::squared(Vec2::ZERO, vec2(3.0, -24.0), Facing::Right), Facing::Up);
+    assert_eq!(turns::squared(Vec2::ZERO, Vec2::ZERO, Facing::Left), Facing::Left);
+
+    let mut world = world_at("trailer_loaded");
+    let seen = |world: &World| shown(world, TRUCK_TRAILER_TAG).0;
+    assert_ne!(seen(&world), "truck_trailer_turn");
+    let mut corners = 0;
+    for _ in 0..24 {
+        hold(&mut world, DOWN, 1);
+        corners += u32::from(seen(&world) == "truck_trailer_turn");
+    }
+    assert!((3..20).contains(&corners), "{corners} steps from a corner");
+    assert_ne!(seen(&world), "truck_trailer_turn", "square behind the truck again");
 }

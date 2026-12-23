@@ -1,7 +1,8 @@
 //! The truck and the tractor seen from a corner as they turn (D112): the rules
 //! turn them a quarter round between two steps, and what is drawn passes
 //! through the corner between for a few steps after. A look alone, kept in
-//! `World::fx`: no rule reads it and no save keeps it.
+//! `World::fx`: no rule reads it and no save keeps it. The truck's small trailer
+//! is seen so as long as it is pulled at a slant.
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -90,6 +91,30 @@ pub fn corner(turn: Turn) -> Option<Corner> {
 pub fn seen(world: &World, place: usize) -> Option<Corner> {
     let turn = world.fx.turns[place]?;
     (driven(world, place) == Some(turn.to)).then(|| corner(turn)).flatten()
+}
+
+/// The corner a trailer with its middle at `middle` is seen from, pulled toward
+/// `to`: none pulled near enough straight across or up the screen.
+pub fn pulled(middle: Vec2, to: Vec2) -> Option<Corner> {
+    let way = to - middle;
+    let (across, along) = (way.x.abs(), way.y.abs());
+    (across.min(along) > 0.35 * across.max(along)).then_some(Corner { right: way.x > 0.0, coming: way.y > 0.0 })
+}
+
+/// The way a trailer with its middle at `middle` is seen facing, pulled toward
+/// `to` and `facing` by the rules, which turn it a little after it has come
+/// round.
+pub fn squared(middle: Vec2, to: Vec2, facing: Facing) -> Facing {
+    let way = to - middle;
+    if way.x.abs().max(way.y.abs()) < 4.0 {
+        facing
+    } else if way.x.abs() > way.y.abs() {
+        if way.x > 0.0 { Facing::Right } else { Facing::Left }
+    } else if way.y > 0.0 {
+        Facing::Down
+    } else {
+        Facing::Up
+    }
 }
 
 /// A vehicle's sprite from `corner`, its middle at `middle`: the pair of frames

@@ -6,7 +6,7 @@ as those are, from above and in front, lit from the top left.
 
 Frame 0 comes toward the viewer and to the right, frame 1 goes away and to the
 right; the game flips them for the left. The truck's next two are the same with
-logs on its bed; the tractor's next six with something on its front, on its
+logs on its bed, and so the truck's small trailer; the tractor's next six with something on its front, on its
 back, and on both.
 
 Python's standard library alone, run by hand: `python scripts/make_turns.py`.
@@ -73,6 +73,24 @@ def truck(logs):
         for v, z in ((-5, 6), (-1, 6), (2, 6), (-3, 9), (1, 9)):
             box(model, (-13, 1), (v, v + 3), (z, z + 3), BARK)
             box(model, (-13, -12), (v, v + 3), (z, z + 3), CUT)
+    return model
+
+
+def trailer(logs):
+    model = {}
+    box(model, (-8, 8), (-5, 5), (3, 4), STEEL)
+    for v in ((-6, -4), (4, 6)):
+        wheel(model, 0, 2, v)
+    box(model, (-8, 8), (-6, 6), (4, 5), WOOD)
+    for v in ((-6, -5), (5, 6)):
+        box(model, (-8, 8), v, (4, 8), WOOD)
+    for u in ((-8, -7), (7, 8)):
+        box(model, u, (-6, 6), (4, 8), WOOD)
+    if logs:
+        for v, z in ((-5, 5), (-1, 5), (2, 5), (-3, 8), (1, 8)):
+            box(model, (-7, 7), (v, v + 3), (z, z + 3), BARK)
+            for u in ((-7, -6), (6, 7)):
+                box(model, u, (v, v + 3), (z, z + 3), CUT)
     return model
 
 
@@ -155,6 +173,7 @@ def main():
     out = [
         "# The truck and the tractor in the middle of a turn (D112). Written by\n# `scripts/make_turns.py`; edit the models there.\n",
         sprite("truck_turn", [truck(False), truck(True)]),
+        sprite("truck_trailer_turn", [trailer(False), trailer(True)]),
         sprite("tractor_turn", [tractor(front, back) for back in (False, True) for front in (False, True)]),
     ]
     OUT.write_text("\n".join(out), newline="\n")

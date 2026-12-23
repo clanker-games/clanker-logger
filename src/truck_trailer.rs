@@ -24,7 +24,7 @@ use serde::{Deserialize, Serialize};
 use crate::cow::Point;
 use crate::trailer::{KEEP, edge, free_for, heading, way_for};
 use crate::truck::{self, Bed, Size, Truck};
-use crate::{Facing, Item, World, felling, shop};
+use crate::{Facing, Item, World, felling, shop, turns};
 
 /// The tags of the trailer, its shadow, a load on it by the piece's id, and
 /// the drawbar to the truck.
@@ -215,7 +215,12 @@ pub fn foot(trailer: &TruckTrailer) -> i32 {
 }
 
 /// Its shadow, with the others, its middle at `middle` facing `facing`.
-pub fn draw_shadow_at(middle: Vec2, facing: Facing, d: &mut DrawList) {
+pub fn draw_shadow_at(middle: Vec2, facing: Facing, truck: Vec2, d: &mut DrawList) {
+    if let Some(corner) = turns::pulled(middle, truck) {
+        turns::draw_shadow("truck_trailer_turn", 0, corner, middle + SHADOW, TRUCK_TRAILER_SHADOW_TAG, d);
+        return;
+    }
+    let facing = turns::squared(middle, truck, facing);
     d.sprite(sprite(facing), middle + SHADOW)
         .flip_x(facing == Facing::Left)
         .blend(Blend::Darker)
@@ -225,7 +230,8 @@ pub fn draw_shadow_at(middle: Vec2, facing: Facing, d: &mut DrawList) {
 /// Its shadow at home.
 pub fn draw_shadow(world: &World, d: &mut DrawList) {
     let Some(trailer) = &world.truck_trailer else { return };
-    draw_shadow_at(trailer.middle(), trailer.facing, d);
+    let truck = world.truck.as_ref().map_or(trailer.middle(), |truck| truck.middle());
+    draw_shadow_at(trailer.middle(), trailer.facing, truck, d);
 }
 
 /// The drawbar from its front to the truck's back, low on the ground, from
@@ -245,7 +251,14 @@ pub fn draw_ground(world: &World, d: &mut DrawList) {
 
 /// The trailer among the figures, its middle at `middle` facing `facing`, and
 /// the truck's loads past its bed's over it.
-pub fn draw_at(world: &World, truck: &Truck, middle: Vec2, facing: Facing, d: &mut DrawList) {
+pub fn draw_at(world: &World, truck: &Truck, middle: Vec2, facing: Facing, truck_at: Vec2, d: &mut DrawList) {
+    if let Some(corner) = turns::pulled(middle, truck_at) {
+        let on = truck::on_trailer(world, truck);
+        turns::draw("truck_trailer_turn", u32::from(!on.load.is_empty()), corner, middle, TRUCK_TRAILER_TAG, d);
+        truck::draw_heap(&on, middle, vec2(0.0, 0.0), d);
+        return;
+    }
+    let facing = turns::squared(middle, truck_at, facing);
     d.sprite(sprite(facing), middle)
         .flip_x(facing == Facing::Left)
         .tag(TRUCK_TRAILER_TAG, 0);
@@ -260,7 +273,7 @@ pub fn draw_at(world: &World, truck: &Truck, middle: Vec2, facing: Facing, d: &m
 /// The trailer at home among the figures.
 pub fn draw(world: &World, d: &mut DrawList) {
     let (Some(trailer), Some(truck)) = (&world.truck_trailer, &world.truck) else { return };
-    draw_at(world, truck, trailer.middle(), trailer.facing, d);
+    draw_at(world, truck, trailer.middle(), trailer.facing, truck.middle(), d);
 }
 
 /// Its box, in the debug layer.
