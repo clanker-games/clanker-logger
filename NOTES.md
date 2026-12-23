@@ -56,7 +56,7 @@ v0.3, dated today, and commits nothing. -->
 - A weathercock on the barn turns with the wind.
 - Moths circle the lamps at night.
 - At night the church's colored windows and the nursery's glass glow.
-- Winter leaves ruts and iced puddles in the yard and snow on the square, and the woodpile stands with its longest logs at the bottom.
+- Winter leaves ruts and iced puddles in the yard, wheel tracks along the snowy road and snow on the square, and the woodpile stands with its longest logs at the bottom.
 
 ## Controls
 

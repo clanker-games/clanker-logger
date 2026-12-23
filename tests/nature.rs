@@ -304,3 +304,20 @@ fn wild_geese_go_over_south_in_fall_and_north_in_spring_and_at_no_other_time() {
         }
     }
 }
+
+#[test]
+fn wheels_leave_two_tracks_in_the_snow_on_the_road() {
+    for start in ["clearing", "town"] {
+        let world = at(start, Season::Winter);
+        let mut across: std::collections::BTreeMap<i32, Vec<f32>> = Default::default();
+        for command in draw_list(&world).tagged(nature::RUT_TAG) {
+            let Op::Rect { rect, .. } = &command.op else { panic!("{command:?}") };
+            across.entry(rect.x as i32).or_default().push(rect.y);
+        }
+        assert!(across.len() > 10, "{start}: {}", across.len());
+        for (x, tracks) in across {
+            assert!(tracks.len() == 2 && (4.0..=12.0).contains(&(tracks[1] - tracks[0])), "{start} at {x}: {tracks:?}");
+        }
+        assert_eq!(count(&at(start, Season::Summer), nature::RUT_TAG), 0, "{start}");
+    }
+}

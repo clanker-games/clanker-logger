@@ -160,6 +160,35 @@ fn frost(map: &Map, (col, row): (i64, i64), of: &str, id: u32, d: &mut DrawList)
     d.sprite("frost", rect.center()).frame(look).flip_x((h >> 10).is_multiple_of(2)).tag(FROST_TAG, id);
 }
 
+/// The tag of the wheels' tracks in the snow on the road, how far each lies from
+/// the road's middle, and their colors: the road where it shows, and packed snow.
+pub const RUT_TAG: &str = "rut";
+const RUT_APART: f32 = 4.0;
+const RUTS: [Color; 2] = [Color::hex(0x7d6449), Color::hex(0x9a9ba3)];
+
+/// Two tracks along a road under winter's snow, where wheels have packed it and
+/// worn it through in places. Along a road that runs across the map alone.
+fn ruts(map: &Map, (col, row): (i64, i64), id: u32, d: &mut DrawList) {
+    let gravel = |col: i64, row: i64| kind(map, col, row) == Some("gravel");
+    // Once to a column of the road, from its top cell.
+    if gravel(col, row - 1) || !gravel(col - 1, row) || !gravel(col + 1, row) {
+        return;
+    }
+    let deep = (1..6).find(|&down| !gravel(col, row + down)).unwrap_or(6);
+    let cell = map.cell_rect(Cell::new(col as u32, row as u32));
+    let middle = cell.y + deep as f32 * cell.h / 2.0;
+    for (track, side) in [-1.0, 1.0].into_iter().enumerate() {
+        for step in 0..2 {
+            let (x, wide) = (cell.x + step as f32 * cell.w / 2.0, cell.w / 2.0);
+            // The road where a run of them is worn through, else packed snow.
+            let worn = hash((x as i64).div_euclid(14) ^ 0x2b, row * 2 + track as i64).is_multiple_of(3);
+            let sway = ((x * 0.021).sin() * 2.0 + (x * 0.067 + side).sin() * 0.9).round();
+            let rect = Rect::new(x, (middle + side * RUT_APART + sway).floor(), wide, if worn { 2.0 } else { 1.0 });
+            d.rect(rect, RUTS[usize::from(!worn)]).tag(RUT_TAG, id);
+        }
+    }
+}
+
 /// What lies about on a cell of bare dirt but in winter: pebbles, chips, bark,
 /// a rut, a little grass coming up, and in the warm seasons a weed in flower.
 /// One to a block of cells at most, clear of the edges.
@@ -214,6 +243,7 @@ pub fn draw_ground(world: &World, map: &Map, trees: &[Tree], view: Rect, d: &mut
             water::WATER_KIND => bank(world, map, (col, row), season, id, d),
             river::BRIDGE_KIND | "jetty" => planks(map, (col, row), kind, id, d),
             "dirt" | "paving" | "ballast" if season == Season::Winter => frost(map, (col, row), kind, id, d),
+            "gravel" if season == Season::Winter => ruts(map, (col, row), id, d),
             "dirt" => scrap(map, (col, row), season, id, d),
             _ => {}
         }
