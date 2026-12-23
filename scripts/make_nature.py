@@ -1,7 +1,8 @@
 """Writes `assets/nature.sprites`: the small life of the ground and the water
 (D112, `src/nature.rs`). `sprig`, what grows in the grass of spring, summer and
 fall; `reed`, at the water's edge; `pad`, lily pads on a pond; `ice`, along
-winter's banks; `litter`, fall's leaves under a maple; and `church_bell`, the
+winter's banks; `frost`, on winter's yard and
+paving; `litter`, fall's leaves under a maple; and `church_bell`, the
 bell as it swings.
 
 A sprig and a reed are three frames a look: still, leaning left and leaning
@@ -53,6 +54,15 @@ ICE = [
     ["...SSSSS....", ".SSwwwSSSS..", "SSwSSSSSwSSS", "SSSSSSwwSSSS", "SSSSwSSSSSSS", ".SSSSSSSSSS.", "..SSqSSSS...", "....SSS....."],
     ["..SSSS......", ".SSSwwSSSS..", "SSSSSSSwwSS.", "SSwwSSSSSSSS", "SSSSSSSSwSSS", "SSSSSqSSSSS.", ".SSSSSSSSS..", "...SSSS....."],
     [".....SSSS...", "..SSSwSSSSS.", ".SSwwSSSSSSS", "SSSSSSSSwwSS", "SSSqSSSSSSSS", ".SSSSwwSSSS.", "..SSSSSSSS..", ".....SS....."],
+]
+
+# Winter's frozen yard: two pairs of ruts, an iced puddle and crumbs of snow;
+# then, by `drift`, what is left of the snow on the square's paving.
+FROST = [
+    ["....................", "...lllllll..........", ".lll....lllll.......", "...........llllll...", "...............lll..", "....llllll..........", "..lll...lllll.......", "...........lllll....", "...................."],
+    ["...ll.....ll........", "...ll.....ll........", "....ll.....ll.......", "....ll.....ll.......", "....ll......ll......", ".....ll.....ll......", ".....ll.....ll......", "......l......l......", "...................."],
+    ["....................", ".......lllll........", ".....llSSSSSll......", "....lSSwwSSSSSl.....", "...lSSSSSSSttSSl....", "...lSttSSSSSSSSl....", "....lSSSSSwwSl......", "......lllllll.......", "...................."],
+    ["....................", ".....w.......S......", "...SSwS.............", "....SS.....S.ww.....", "..........SSwwwS....", "...S.......SSSS.....", "......S.............", "............S.......", "...................."],
 ]
 
 LITTER = [
@@ -114,6 +124,22 @@ def pad(rows, width, height, bottom=True):
     return blank + rows if bottom else rows + blank
 
 
+def drift(seed):
+    """A thin patch of snow, blown ragged: whole in the middle, crumbs at its
+    edge, most of it in shade."""
+    noise = lambda x, y, salt: ((x * 374761393 + y * 668265263 + salt * 974711 + seed * 69069) * 1274126177 >> 9 & 1023) / 1023
+    out = []
+    for y in range(9):
+        row = ""
+        for x in range(20):
+            blob = noise(x // 5, y // 3, 1) * 0.4 + noise(x, y, 2) * 0.45
+            far = ((x - 9.5) / 10) ** 2 + ((y - 4) / 4.5) ** 2
+            snow = blob + 0.1 - far * 0.55
+            row += "w" if snow > 0.68 else "S" if snow > 0.3 else "."
+        out.append(row)
+    return out
+
+
 def sprite(name, origin, frames):
     return f"sprite {name}\norigin {origin[0]} {origin[1]}\n" + "\n\n".join("\n".join(frame) for frame in frames) + "\n"
 
@@ -133,6 +159,7 @@ def main():
         sprite("pad", (4, 3), [pad(look, 8, 5) for look in PADS]),
         sprite("ice", (6, 4), ICE),
         sprite("litter", (10, 4), LITTER),
+        sprite("frost", (10, 4), FROST + [drift(seed) for seed in (3, 8, 11)]),
         sprite("church_bell", (6, 4), [BELL, [row[::-1] for row in BELL]]),
     ]
     OUT.write_text("\n".join(out), newline="\n")

@@ -571,8 +571,12 @@ pub fn pile_spot(world: &World, index: usize) -> Vec2 {
 pub fn draw_pile(world: &World, d: &mut DrawList) {
     let base = world.warehouse_base();
     let racked: Vec<u32> = racked(world).iter().map(|piece| piece.id).collect();
-    let pile = world.stock.iter().filter(|piece| !racked.contains(&piece.id));
-    for (index, piece) in pile.enumerate() {
+    let mut pile: Vec<&Piece> = world.stock.iter().filter(|piece| !racked.contains(&piece.id)).collect();
+    // Each stack with its longest at the bottom, so it stands as one (D112).
+    for stack in pile.chunks_mut(pile_rows(world)) {
+        stack.sort_by(|a, b| b.half_meters.cmp(&a.half_meters).then(a.id.cmp(&b.id)));
+    }
+    for (index, piece) in pile.into_iter().enumerate() {
         let butt = base + pile_spot(world, index);
         wood::draw_log(&Look::of(piece), butt, Facing::Right, (PILE_TAG, piece.id), d);
     }

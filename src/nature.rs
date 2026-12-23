@@ -17,6 +17,7 @@ use crate::{Facing, World, camera, lawn, river, town, water, wind};
 pub const SPRIG_TAG: &str = "sprig";
 pub const BANK_TAG: &str = "bank";
 pub const LITTER_TAG: &str = "litter";
+pub const FROST_TAG: &str = "frost";
 pub const AIR_TAG: &str = "small_life";
 pub const HEARTH_TAG: &str = "hearth";
 pub const BREATH_TAG: &str = "winter_breath";
@@ -121,6 +122,28 @@ fn near_shore(map: &Map, col: i64, row: i64) -> bool {
         .any(|&(dc, dr)| kind(map, col + dc, row + dr) == Some(water::WATER_KIND) && shore(map, col + dc, row + dr).is_some())
 }
 
+/// What frost leaves on a bare cell in winter: ruts, an iced puddle or crumbs
+/// of snow on dirt with dirt all round it, and drifts on paving, thickest along
+/// its edges.
+fn frost(map: &Map, (col, row): (i64, i64), of: &str, id: u32, d: &mut DrawList) {
+    let h = hash(col ^ 0x57, row ^ 0x3300);
+    let round = |far: i64| [(far, 0), (-far, 0), (0, far), (0, -far)].iter().all(|(dc, dr)| kind(map, col + dc, row + dr) == Some(of));
+    let look = if of == "dirt" {
+        if !h.is_multiple_of(9) || !round(1) {
+            return;
+        }
+        // An iced puddle is rarer than a rut.
+        [0, 0, 1, 1, 2, 3, 3, 3][(h >> 6) as usize % 8]
+    } else {
+        if !h.is_multiple_of(if round(2) { 23 } else { 5 }) || !round(1) {
+            return;
+        }
+        4 + (h >> 6) % 3
+    };
+    let rect = map.cell_rect(Cell::new(col as u32, row as u32));
+    d.sprite("frost", rect.center()).frame(look).flip_x((h >> 10).is_multiple_of(2)).tag(FROST_TAG, id);
+}
+
 /// What lies on the ground and the water of `map`, over the map and under every
 /// shadow and figure.
 pub fn draw_ground(world: &World, map: &Map, trees: &[Tree], view: Rect, d: &mut DrawList) {
@@ -149,6 +172,7 @@ pub fn draw_ground(world: &World, map: &Map, trees: &[Tree], view: Rect, d: &mut
                 d.sprite("sprig", at).frame(look * LEANS + lean(world, at, h)).tag(SPRIG_TAG, id);
             }
             water::WATER_KIND => bank(world, map, (col, row), season, id, d),
+            "dirt" | "paving" if season == Season::Winter => frost(map, (col, row), kind, id, d),
             _ => {}
         }
     }

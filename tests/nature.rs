@@ -8,7 +8,7 @@ mod common;
 use common::{draw_list, hold, index_of, world_at};
 use engine::prelude::*;
 use logger::World;
-use logger::nature::{self, AIR_TAG, BANK_TAG, BREATH_TAG, HEARTH_TAG, LITTER_TAG, SPRIG_TAG};
+use logger::nature::{self, AIR_TAG, BANK_TAG, BREATH_TAG, FROST_TAG, HEARTH_TAG, LITTER_TAG, SPRIG_TAG};
 use logger::seasons::{self, Season};
 
 fn at(start: &str, season: Season) -> World {
@@ -175,4 +175,12 @@ fn everyone_out_of_doors_breathes_in_winter_s_cold_and_in_no_other_season() {
     };
     assert!(seen(Season::Winter) > 3);
     assert_eq!(seen(Season::Summer), 0);
+}
+
+#[test]
+fn frost_lies_on_the_bare_ground_in_winter_alone() {
+    for start in ["clearing", "square"] {
+        assert!(count(&at(start, Season::Winter), FROST_TAG) > 0, "{start}");
+        assert_eq!(count(&at(start, Season::Fall), FROST_TAG), 0, "{start}");
+    }
 }
