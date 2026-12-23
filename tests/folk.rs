@@ -9,7 +9,7 @@ mod common;
 
 use common::{A, B, UP, draw_list, held, index_of, no_calls, press, world_at};
 use engine::prelude::*;
-use logger::clock::{HOME_WINDOW_TAG, STREET_LAMP_TAG};
+use logger::clock::{HOME_WINDOW_TAG, PANE_TAG, STREET_LAMP_TAG};
 use logger::folk::{
     self, BOX_COLUMNS, FOLK_TAG, Listener, SIT_FRAME, Say, Spot, TALK_ID, Who, feet_in, goal_at, route, spot_cell,
 };
@@ -175,7 +175,7 @@ fn at_dusk_they_go_home_and_their_windows_light_with_the_lamps() {
     let mut world = world_at("square");
     // By day no lamp or window is lit.
     let list = draw_list(&world);
-    assert!(list.tagged(HOME_WINDOW_TAG).next().is_none() && list.tagged(STREET_LAMP_TAG).next().is_none());
+    assert!(list.tagged(HOME_WINDOW_TAG).next().is_none() && list.tagged(PANE_TAG).next().is_none() && list.tagged(STREET_LAMP_TAG).next().is_none());
     // A little before the first goes home, then well into the night.
     world.clock.tick = steps(585.0);
     held(&mut world, Input::NONE, steps(80.0));
@@ -185,6 +185,7 @@ fn at_dusk_they_go_home_and_their_windows_light_with_the_lamps() {
     }
     let list = draw_list(&world);
     assert_eq!(list.tagged(HOME_WINDOW_TAG).count(), 2 * HOMES);
+    assert!(list.tagged(PANE_TAG).count() >= 16 * HOMES, "eight panes a home, each with its gleam");
     assert_eq!(list.tagged(STREET_LAMP_TAG).count(), 4);
     assert!(list.tagged(FOLK_TAG).next().is_none(), "no one out at night");
     // The next morning, slept or not, they are at home and come out again.

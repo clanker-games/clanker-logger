@@ -533,6 +533,7 @@ pub const ZONE_INSET: f32 = 3.0;
 /// against it once owned (D53).
 pub fn draw(world: &World, d: &mut DrawList) {
     d.sprite(crate::seasons::sprite_now(world, "warehouse"), world.warehouse_base()).tag(WAREHOUSE_TAG, 0);
+    crate::clock::draw_panes(world, world.warehouse_base(), &crate::clock::WAREHOUSE_PANES, 21, d);
     crate::workshop::draw(world, d);
 }
 

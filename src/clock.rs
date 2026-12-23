@@ -21,6 +21,9 @@ pub const SIGNAL_LAMP_TAG: &str = "signal_lamp";
 /// In town (D54): the square's lamps, and the windows of a home with someone in.
 pub const STREET_LAMP_TAG: &str = "street_lamp";
 pub const HOME_WINDOW_TAG: &str = "home_window";
+/// The glass of a lit window (D112), and the light at the cabin's.
+pub const PANE_TAG: &str = "lit_pane";
+pub const CABIN_WINDOW_TAG: &str = "cabin_window";
 /// The headlights of the vehicle the logger drives (D80): the truck's, id 0,
 /// or the tractor's, id 1.
 pub const HEADLIGHT_TAG: &str = "headlights";
@@ -353,6 +356,51 @@ pub fn headlights(world: &World) -> Option<(Vec2, f32, u32)> {
     Some((nose(tractor.rect(), tractor.facing), angle(tractor.facing), 1))
 }
 
+/// Panes of glass, from the bottom-left of their building's sprite: a home's
+/// two windows of four, the warehouse's of two and the cabin's of two.
+pub const HOME_PANES: [Rect; 8] = panes([6.0, 9.0, 29.0, 32.0]);
+pub const WAREHOUSE_PANES: [Rect; 4] =
+    [Rect::new(6.0, -16.0, 2.0, 3.0), Rect::new(9.0, -16.0, 1.0, 3.0), Rect::new(38.0, -16.0, 2.0, 3.0), Rect::new(41.0, -16.0, 1.0, 3.0)];
+pub const CABIN_PANES: [Rect; 4] =
+    [Rect::new(6.0, -18.0, 3.0, 6.0), Rect::new(10.0, -18.0, 3.0, 6.0), Rect::new(27.0, -18.0, 3.0, 6.0), Rect::new(31.0, -18.0, 3.0, 6.0)];
+
+const fn panes(x: [f32; 4]) -> [Rect; 8] {
+    let mut all = [Rect::new(0.0, 0.0, 2.0, 2.0); 8];
+    let mut at = 0;
+    while at < 8 {
+        all[at] = Rect::new(x[at % 4], if at < 4 { -17.0 } else { -14.0 }, 2.0, 2.0);
+        at += 1;
+    }
+    all
+}
+
+/// How often someone passes the window indoors, and the steps it takes them to
+/// cross the front.
+const PASS_TURN: u64 = 840;
+const PASS_STEPS: u64 = 110;
+
+/// A building's panes at `base`, lit from within while the lamps are (D112),
+/// and now and then a shadow going past them, in the building's own time.
+pub fn draw_panes(world: &World, base: Vec2, panes: &[Rect], id: u32, d: &mut DrawList) {
+    if !lamps_lit(&world.tuning.clock, world.clock.tick) {
+        return;
+    }
+    let age = (crate::water::time(world) + u64::from(id) * 317) % PASS_TURN;
+    // They cross 40 pixels, the width of a home, and turn back the next time.
+    let shadow = (age < PASS_STEPS).then(|| (age * 40 / PASS_STEPS) as f32);
+    for pane in panes {
+        let glass = Rect::new(base.x + pane.x, base.y + pane.y, pane.w, pane.h);
+        d.rect(glass, Color::hex(0xe8b83f)).tag(PANE_TAG, id);
+        d.rect(Rect::new(glass.x, glass.y, 1.0, 1.0), Color::hex(0xf2efe0)).tag(PANE_TAG, id);
+        if let Some(x) = shadow {
+            let (left, right) = (x.max(pane.x), (x + 3.0).min(pane.x + pane.w));
+            if right > left {
+                d.rect(Rect::new(base.x + left, glass.y, right - left, glass.h), Color::hex(0x85603f)).tag(PANE_TAG, id);
+            }
+        }
+    }
+}
+
 /// The light layer over the world, after the smoke and before the hint bar: the
 /// ambient, then the lamps while they are lit: the homestead's at home, or in
 /// town the square's lamps and the windows of the homes with someone in (D54),
@@ -397,6 +445,13 @@ pub fn draw_lights(world: &World, d: &mut DrawList) {
         for (id, at) in crate::kiln::glows(world) {
             let color = scale(tuning.lantern_color, bright);
             put(d, Spec::round(at, tuning.window_radius, color, 3, crate::kiln::GLOW_TAG, id));
+        }
+        // The cabin's own windows, once it is whole and slept in (D112).
+        if world.cabin.whole {
+            for (index, x) in [9.5, 30.5].into_iter().enumerate() {
+                let at = crate::cabin::base(&world.map) + vec2(x, -15.0);
+                put(d, Spec::round(at, tuning.window_radius, lamp, 3, CABIN_WINDOW_TAG, index as u32));
+            }
         }
         for (index, window) in WINDOWS.iter().enumerate() {
             let at = world.warehouse_base() + *window;

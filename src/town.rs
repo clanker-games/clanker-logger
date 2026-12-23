@@ -1021,6 +1021,9 @@ pub fn draw(world: &World, d: &mut DrawList) {
             }
             Thing::Home(home) => {
                 d.sprite(crate::seasons::sprite_now(world, "home"), home_base(map, home)).frame(home as u32).tag(HOME_TAG, home as u32);
+                if home_lit(world, home) {
+                    crate::clock::draw_panes(world, home_base(map, home), &crate::clock::HOME_PANES, home as u32, d);
+                }
             }
             Thing::Prop(index) => {
                 d.sprite(crate::seasons::dressed_sprite(props[index].sprite, season), props[index].at).tag(PROP_TAG, index as u32);

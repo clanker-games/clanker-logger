@@ -23,6 +23,7 @@ v0.3, dated today, and commits nothing. -->
 - The truck and the tractor are redrawn, with you in the window at the wheel.
 - The train's rods turn as it runs, fish leap, raindrops splash, and the church bell swings when it rings.
 - Roofs are laid in weathered shingles, the townsfolk nod as they talk, and in winter you can see everyone's breath.
+- Windows glow at night with someone indoors, and now and then someone walks past them.
 
 ## Controls
 

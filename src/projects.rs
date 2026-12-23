@@ -1071,6 +1071,12 @@ pub fn draw_lot(world: &World, project: Project, d: &mut DrawList) {
     let index = Project::ALL.iter().position(|&held| held == project).unwrap_or(0);
     let (sprite, frame) = look(world, project);
     d.sprite(crate::seasons::sprite_now(world, sprite), at).frame(frame).tag(LOT_TAG, index as u32);
+    if built(world, project)
+        && let Some((home, _)) = project.home()
+        && town::home_lit(world, home)
+    {
+        crate::clock::draw_panes(world, at, &crate::clock::HOME_PANES, home as u32, d);
+    }
     if project == Project::Church
         && let Some(swing) = bell_frame(world)
     {

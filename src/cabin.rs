@@ -295,6 +295,9 @@ pub fn draw_shadow(world: &World, d: &mut DrawList) {
 /// The cabin, among the figures.
 pub fn draw_house(world: &World, d: &mut DrawList) {
     d.sprite(crate::seasons::sprite_now(world, sprite(world)), base(&world.map)).tag(CABIN_TAG, 0);
+    if world.cabin.whole {
+        clock::draw_panes(world, base(&world.map), &clock::CABIN_PANES, 20, d);
+    }
 }
 
 /// The logs brought, lying in a pile beside it.
