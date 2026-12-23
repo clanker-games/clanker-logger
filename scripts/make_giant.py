@@ -166,10 +166,11 @@ def main():
 
     # The log, 14 thick: 2 cells less a pixel each side, as a pine's is 6.
     butt_across = ["kk", "nA", "AA", "Az", "zA", "Ay", "yA", "Ay", "yA", "Az", "zA", "AA", "nz", "kk"]
+    # Furrows run along it, ending, stepping aside and starting again (D112).
     barks = [
-        ["kk", "jj", "ji", "ii", "ih", "ii", "ii", "hi", "ii", "ii", "ih", "ii", "hh", "kk"],
-        ["kk", "jj", "ii", "hi", "ii", "ii", "ih", "ii", "ii", "hi", "ii", "ih", "hh", "kk"],
-        ["kk", "ji", "ii", "ii", "ii", "hi", "ii", "ii", "ih", "ii", "hi", "ii", "hh", "kk"],
+        ["kk", "jj", "ji", "ii", "hh", "jj", "ij", "ii", "hh", "ii", "jj", "hh", "hh", "kk"],
+        ["kk", "jj", "jj", "ii", "hi", "jh", "ii", "ii", "hh", "ji", "ij", "hh", "hh", "kk"],
+        ["kk", "jj", "ij", "ii", "hh", "jj", "ii", "hi", "ih", "ii", "ji", "ih", "hh", "kk"],
     ]
     tip_across = [
         "....cb..",

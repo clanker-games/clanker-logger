@@ -596,6 +596,22 @@ pub fn draw_wide_log(butt: Vec2, way: Vec2, piece: &Piece, girth: u32, (kind, id
             d.line(butt + side(line), end + side(line), *color).tag(kind, id);
         }
     }
+    if girth > 1 {
+        // A giant's furrows along its bark, with gaps, in its darkest bark (D112).
+        let dark = log_colors(piece.species)[4];
+        for (nth, line) in [3, 6, 8].into_iter().enumerate() {
+            let mut from = 2.0 + 3.0 * nth as f32;
+            for k in 0.. {
+                let h = crate::trees::hash(piece.tree ^ nth as u32, k);
+                let to = from + 7.0 + (h % 9) as f32;
+                if to > bark - 2.0 {
+                    break;
+                }
+                d.line(butt + way * from + side(line), butt + way * to + side(line), dark).tag(kind, id);
+                from = to + 3.0 + ((h >> 8) % 4) as f32;
+            }
+        }
+    }
     for (row, color) in CUT_COLORS.iter().enumerate() {
         for k in 0..girth {
             let line = (row + 1) * girth + k;

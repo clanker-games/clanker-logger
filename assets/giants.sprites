@@ -744,44 +744,44 @@ kk
 jj
 ji
 ii
-ih
+hh
+jj
+ij
 ii
+hh
 ii
-hi
-ii
-ii
-ih
-ii
+jj
+hh
 hh
 kk
 
 kk
 jj
+jj
 ii
 hi
+jh
 ii
 ii
-ih
-ii
-ii
-hi
-ii
-ih
+hh
+ji
+ij
+hh
 hh
 kk
 
 kk
-ji
+jj
+ij
 ii
-ii
+hh
+jj
 ii
 hi
-ii
-ii
 ih
 ii
-hi
-ii
+ji
+ih
 hh
 kk
 
@@ -814,14 +814,14 @@ kAAzAyAyAzAAzk
 # Bark, pointing down.
 sprite oak_log_down
 origin 7 0
-kjjiiiihiiiihk
-kjiihiiiiihihk
+kjjihjiihijhhk
+kjiihjjihijhhk
 
-kjihiiiiihiihk
-kjiiiihiiiihhk
+kjjihjiihjihhk
+kjjiihiihijhhk
 
-kjiiihiiiihihk
-kiiiiiiihiiihk
+kjiihjihiijihk
+kjjihjiihiihhk
 
 # The tip, pointing down.
 sprite oak_log_tip_down

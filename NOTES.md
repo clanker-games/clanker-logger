@@ -26,6 +26,7 @@ v0.3, dated today, and commits nothing. -->
 - Roofs are laid in weathered shingles, the townsfolk nod as they talk, and in winter you can see everyone's breath.
 - Windows glow at night with someone indoors, and now and then someone walks past them.
 - A mower throws up the grass it cuts.
+- The bridge has planks and beams, and the railway lies on gravel.
 - A cast flies out, the line sags on the water, and the rod bends when something bites.
 - The train's smoke billows, and you can see the fire in a burning kiln.
 - Winter leaves ruts and iced puddles in the yard and snow on the square, and the woodpile stands with its longest logs at the bottom.

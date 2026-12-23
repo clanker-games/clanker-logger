@@ -104,8 +104,8 @@ fn the_frame_draws_the_map_the_warehouse_and_the_logger_once() {
 /// Whether what `kind` tags lies flat on the ground under every shadow: winter's
 /// tufts (D103), and what grows in the grass and along the banks (D112).
 fn lies_flat(kind: &str) -> bool {
-    use logger::nature::{BANK_TAG, FROST_TAG, LITTER_TAG, SPRIG_TAG};
-    [logger::seasons::TUFT_TAG, BANK_TAG, FROST_TAG, LITTER_TAG, SPRIG_TAG].contains(&kind)
+    use logger::nature::{BANK_TAG, DECK_TAG, FROST_TAG, LITTER_TAG, SPRIG_TAG};
+    [logger::seasons::TUFT_TAG, BANK_TAG, DECK_TAG, FROST_TAG, LITTER_TAG, SPRIG_TAG].contains(&kind)
 }
 
 #[test]

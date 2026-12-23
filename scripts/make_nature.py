@@ -2,7 +2,7 @@
 (D112, `src/nature.rs`). `sprig`, what grows in the grass of spring, summer and
 fall; `reed`, at the water's edge; `pad`, lily pads on a pond; `ice`, along
 winter's banks; `frost`, on winter's yard and
-paving; `kiln_fire` and
+paving; `deck`, a bridge's planks; `kiln_fire` and
 `grate_fire`, in the doors of the kilns; `litter`, fall's leaves under a maple; and `church_bell`, the
 bell as it swings.
 
@@ -140,6 +140,32 @@ def pad(rows, width, height, bottom=True):
     return blank + rows if bottom else rows + blank
 
 
+def deck(seed, side):
+    """A cell of a bridge's or a jetty's deck: two planks across, a lit edge,
+    a dark gap under each and a knot or a split here and there; `side` is -1
+    or 1 at the deck's edge, where a beam runs along and is nailed, or 0."""
+    noise = lambda x, y: ((x * 374761393 + y * 668265263 + seed * 69069) * 1274126177 >> 9 & 1023) / 1023
+    rows = []
+    for y in range(8):
+        plank, at = y // 4, y % 4
+        tone = "i" if noise(plank, 77) > 0.4 else "j"
+        row = ""
+        for x in range(8):
+            key = "h" if at == 3 else "n" if at == 0 and tone == "j" else "j" if at == 0 else tone
+            if at in (1, 2) and noise(x // 3, y * 5 + plank) > 0.8:
+                key = "h" if tone == "i" else "i"
+            row += key
+        rows.append(row)
+    if side:
+        for y in range(8):
+            edge = "h" if y % 4 == 3 else "j"
+            row = rows[y]
+            nail = "q" if y % 4 == 1 else row[2]
+            row = "h" + edge + nail + row[3:]
+            rows[y] = row if side < 0 else row[::-1]
+    return rows
+
+
 def drift(seed):
     """A thin patch of snow, blown ragged: whole in the middle, crumbs at its
     edge, most of it in shade."""
@@ -176,6 +202,7 @@ def main():
         sprite("ice", (6, 4), ICE),
         sprite("litter", (10, 4), LITTER),
         sprite("frost", (10, 4), FROST + [drift(seed) for seed in (3, 8, 11)]),
+        sprite("deck", (0, 0), [deck(seed, side) for side in (0, -1, 1) for seed in (2, 5, 9)]),
         sprite("kiln_fire", (0, 6), FIRE),
         sprite("grate_fire", (0, 7), GRATE),
         sprite("church_bell", (6, 4), [BELL, [row[::-1] for row in BELL]]),

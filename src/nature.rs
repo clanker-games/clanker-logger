@@ -17,6 +17,7 @@ use crate::{Facing, World, camera, lawn, river, town, water, wind};
 pub const SPRIG_TAG: &str = "sprig";
 pub const BANK_TAG: &str = "bank";
 pub const LITTER_TAG: &str = "litter";
+pub const DECK_TAG: &str = "deck";
 pub const FROST_TAG: &str = "frost";
 pub const AIR_TAG: &str = "small_life";
 pub const HEARTH_TAG: &str = "hearth";
@@ -122,6 +123,15 @@ fn near_shore(map: &Map, col: i64, row: i64) -> bool {
         .any(|&(dc, dr)| kind(map, col + dc, row + dr) == Some(water::WATER_KIND) && shore(map, col + dc, row + dr).is_some())
 }
 
+/// A cell of a deck's planks, with a beam along the deck's sides.
+fn planks(map: &Map, (col, row): (i64, i64), of: &str, id: u32, d: &mut DrawList) {
+    let ends = |by: i64| kind(map, col + by, row) != Some(of);
+    let side = if ends(-1) { 1 } else { 2 * u32::from(ends(1)) };
+    let look = hash(col ^ 0x91, row ^ 0x1200) % 3;
+    let rect = map.cell_rect(Cell::new(col as u32, row as u32));
+    d.sprite("deck", vec2(rect.x, rect.y)).frame(3 * side + look).tag(DECK_TAG, id);
+}
+
 /// What frost leaves on a bare cell in winter: ruts, an iced puddle or crumbs
 /// of snow on dirt with dirt all round it, and drifts on paving, thickest along
 /// its edges.
@@ -172,7 +182,8 @@ pub fn draw_ground(world: &World, map: &Map, trees: &[Tree], view: Rect, d: &mut
                 d.sprite("sprig", at).frame(look * LEANS + lean(world, at, h)).tag(SPRIG_TAG, id);
             }
             water::WATER_KIND => bank(world, map, (col, row), season, id, d),
-            "dirt" | "paving" if season == Season::Winter => frost(map, (col, row), kind, id, d),
+            river::BRIDGE_KIND | "jetty" => planks(map, (col, row), kind, id, d),
+            "dirt" | "paving" | "ballast" if season == Season::Winter => frost(map, (col, row), kind, id, d),
             _ => {}
         }
     }
