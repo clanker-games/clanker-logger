@@ -10,6 +10,9 @@ use crate::rail::{RailTuning, funnel};
 use crate::{World, camera, map_rect};
 
 pub const SMOKE_TAG: &str = "smoke";
+/// The tag of the old smoke's layers, and the seed of the holes in it.
+pub const SMOKE_LAYER_TAG: &str = "smoke_thin";
+const SMOKE_SEED: u32 = 28;
 
 /// The colors of a puff of smoke: its body in shade, its paler side and its lit
 /// top.
@@ -95,31 +98,47 @@ pub fn billow(at: Vec2, r: f32, seed: u32, tag: (&'static str, u32), d: &mut Dra
     }
 }
 
+/// The ages smoke breaks up at, oldest first, each the share of a puff's life it
+/// has come to and how much of it is gone by then.
+const THINNING: [(f32, f32); 6] = [(0.9, 0.55), (0.8, 0.4), (0.66, 0.32), (0.5, 0.26), (0.36, 0.16), (0.0, 0.0)];
+
 /// The smoke, over every figure of the world: each puff's body in shade, over
-/// them all the paler side of each, and last the lit tops of the young ones, so
-/// the plume is one cloud and not a string of discs (D112).
+/// them all the paler side of each, and last their lit tops, so
+/// the plume is one cloud and not a string of discs (D112). The older it is the
+/// more holes there are in it, so it thins away over the woods.
 pub fn draw(world: &World, d: &mut DrawList) {
     let tuning = &world.tuning.rail;
     let view = camera::view(world.camera);
     let life = RailTuning::steps(tuning.smoke_life).max(1);
-    let puffs: Vec<(Lobes, f32, u32)> = (world.rail.puffs.iter())
-        .map(|puff| {
+    let puffs: Vec<(u32, Lobes, f32, f32)> = (world.rail.puffs.iter().enumerate())
+        .map(|(index, puff)| {
             let (at, r) = puff_at(puff, tuning);
-            (at, r, puff)
+            (index as u32, at, r, puff)
         })
-        .filter(|(at, r, _)| at.x + r >= view.x && at.x - r <= view.right() && at.y + r >= view.y && at.y - r <= view.bottom())
-        .map(|(at, r, puff)| (lobes(at, r, (puff.drift.y * 1000.0) as i32 as u32), r, puff.age))
+        .filter(|(_, at, r, _)| at.x + r >= view.x && at.x - r <= view.right() && at.y + r >= view.y && at.y - r <= view.bottom())
+        .map(|(index, at, r, puff)| (index, lobes(at, r, (puff.drift.y * 1000.0) as i32 as u32), r, puff.age as f32 / life as f32))
         .collect();
-    let mut layer = |inset: f32, up: f32, color: Color, until: u32| {
-        for (index, (lobes, _, _)) in puffs.iter().enumerate().filter(|(_, (_, r, age))| *age < until && *r > 1.0 + inset) {
-            for &(at, r) in lobes.iter().filter(|(_, r)| *r > inset + 0.6) {
-                d.circle(at - vec2(up, up), r - inset, color).tag(SMOKE_TAG, index as u32);
+    let mut younger = f32::MAX;
+    for (from, gone) in THINNING {
+        let these: Vec<_> = puffs.iter().filter(|(_, _, _, age)| (from..younger).contains(age)).collect();
+        younger = from;
+        if these.is_empty() {
+            continue;
+        }
+        if gone > 0.0 {
+            d.layer();
+        }
+        for (inset, up, color) in [(0.0, 0.0, SMOKE), (1.0, 0.8, SMOKE_MID), (2.2, 1.6, SMOKE_LIGHT)] {
+            for (index, lobes, _, _) in these.iter().filter(|(_, _, r, _)| *r > 1.0 + inset) {
+                for &(at, r) in lobes.iter().filter(|(_, r)| *r > inset + 0.6) {
+                    d.circle(at - vec2(up, up), r - inset, color).tag(SMOKE_TAG, *index);
+                }
             }
         }
-    };
-    layer(0.0, 0.0, SMOKE, u32::MAX);
-    layer(1.0, 0.8, SMOKE_MID, life * 5 / 6);
-    layer(2.6, 1.8, SMOKE_LIGHT, life * 2 / 3);
+        if gone > 0.0 {
+            d.end_layer().dissolve(gone, SMOKE_SEED).tag(SMOKE_LAYER_TAG, 0);
+        }
+    }
 }
 
 pub fn check(world: &World) -> Result<(), String> {

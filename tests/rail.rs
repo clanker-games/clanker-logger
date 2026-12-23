@@ -9,7 +9,7 @@ use common::{LEFT, RIGHT, UP, draw_list, held};
 use engine::prelude::*;
 use logger::hud::{hints, line};
 use logger::rail::{self, SIGNAL_TAG, TRAIN_TAG};
-use logger::smoke::SMOKE_TAG;
+use logger::smoke::{Puff, SMOKE_LAYER_TAG, SMOKE_TAG};
 use logger::scenarios::TRAIN_DUE_IN;
 use logger::{Event, Facing, Tuning, World, cow, map_rect};
 
@@ -264,6 +264,37 @@ fn its_smoke_shows_from_the_warehouse_door() {
     assert_eq!(world.camera, view.pos(), "the logger stood at the door");
     assert_eq!(train, 0, "the train itself is out of view");
     assert!(smoke > 60, "smoke was in view on {smoke} frames");
+}
+
+#[test]
+fn old_smoke_breaks_up_as_it_drifts() {
+    let mut world = world_at("train_due");
+    let life = f64::from(world.tuning.rail.smoke_life) * 60.0;
+    let here = logger::camera::view(world.camera).center();
+    // Each where it is over the middle of the view at its age, up to its rise.
+    let puff = |age: f64| Puff {
+        from: here + vec2(world.tuning.rail.smoke_drift, world.tuning.rail.smoke_rise) * (life * age / 6000.0) as f32,
+        age: (life * age / 100.0) as u32,
+        drift: vec2(1.0, 0.0),
+        size: 1.0,
+    };
+    let gone = |world: &World| -> Vec<f32> {
+        (draw_list(world).tagged(SMOKE_LAYER_TAG))
+            .filter_map(|command| match &command.op {
+                Op::EndLayer { effects } => effects.iter().find_map(|effect| match effect {
+                    Effect::Dissolve { t, .. } => Some(*t),
+                    _ => None,
+                }),
+                _ => None,
+            })
+            .collect()
+    };
+    let [young, old, spent] = [puff(20.0), puff(45.0), puff(90.0)];
+    world.rail.puffs = vec![young];
+    assert_eq!(gone(&world), Vec::<f32>::new(), "young smoke is whole");
+    world.rail.puffs = vec![spent, old, young];
+    let seen = gone(&world);
+    assert!(seen.len() == 2 && seen[0] > seen[1] && seen[1] > 0.0, "the oldest under, with the most holes: {seen:?}");
 }
 
 /// The voices the world names this frame, for the one seat.
