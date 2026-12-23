@@ -1242,6 +1242,8 @@ pub fn draw(world: &World, index: usize, d: &mut DrawList) {
 
 /// The tag of what the townsfolk have in hand.
 pub const PROP_TAG: &str = "folk_prop";
+/// The hole in winter's ice that a townsperson fishes through (D112).
+pub const HOLE_TAG: &str = "ice_hole";
 
 /// What `folk` has in hand at their spot (D112), none on the way there, and no
 /// rod or book while they stand turned from it to talk: its sprite, the steps a frame of it
@@ -1290,6 +1292,14 @@ fn draw_prop(world: &World, index: usize, at: Vec2, d: &mut DrawList) {
     let Some((sprite, steps, turns)) = prop(&seen(world, index)) else { return };
     let time = crate::water::time(world) + 37 * index as u64;
     let frame = turns[(time / steps) as usize % turns.len()];
+    if sprite == "prop_rod" && folk.goal != Spot::Boat && seasons::now(world) == seasons::Season::Winter {
+        // The pond is ice at the edge, so they fish through a hole in it.
+        let hole = at + vec2(11.0, 3.0);
+        for (wide, tall, color) in [(11.0, 5.0, 0x9a9ba3), (13.0, 3.0, 0x9a9ba3), (9.0, 3.0, 0x1e3658), (5.0, 1.0, 0x2f5e86)] {
+            let rect = Rect::new(hole.x - (wide - 1.0) / 2.0, hole.y - (tall - 1.0) / 2.0, wide, tall);
+            d.rect(rect, Color::hex(color)).tag(HOLE_TAG, index as u32);
+        }
+    }
     d.sprite(sprite, at).frame(frame).tag(PROP_TAG, index as u32);
     if sprite == "prop_guitar" {
         let (beat, note) = (time % 64, time / 64);

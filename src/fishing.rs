@@ -36,6 +36,8 @@ pub const CARD: Rect = Rect::new(60.0, 14.0, 200.0, 46.0);
 
 /// The line's color, cream, and the rod's, bark.
 const LINE_COLOR: Color = Color::hex(0xc4cfdc);
+/// The line over winter's snow, where the other would be lost (D112).
+const SNOW_LINE_COLOR: Color = Color::hex(0x686b7a);
 const ROD_COLOR: Color = Color::hex(0x5c3f2f);
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -461,10 +463,12 @@ pub fn draw(world: &World, d: &mut DrawList) {
     };
     let end = at - vec2(0.0, 2.0);
     let mut from = tip;
+    let winter = crate::seasons::now(world) == crate::seasons::Season::Winter;
+    let color = if winter { SNOW_LINE_COLOR } else { LINE_COLOR };
     for part in 1..=LINE_PARTS {
         let t = part as f32 / LINE_PARTS as f32;
         let to = whole(tip + (end - tip) * t + vec2(0.0, 4.0 * sag * t * (1.0 - t)));
-        d.line(from, to, LINE_COLOR).tag(ROD_TAG, 1);
+        d.line(from, to, color).tag(ROD_TAG, 1);
         from = to;
     }
     d.sprite("bobber", at).frame(frame).tag(BOBBER_TAG, 0);

@@ -385,6 +385,11 @@ fn at_their_spots_they_have_something_in_hand_and_on_the_way_nothing() {
         held(&mut world, Input::NONE, 1);
         assert_eq!(shown(&world, Who::Hank), Some("prop_rod"), "his eyes stay on the float");
     }
+    let holes = |world: &World| draw_list(world).tagged(folk::HOLE_TAG).count();
+    assert!(holes(&world) > 0, "winter's, down a hole in the ice");
+    let mut summer = world.clone();
+    logger::scenarios::in_season(&mut summer, logger::seasons::Season::Summer);
+    assert_eq!(holes(&summer), 0, "summer's in the water");
     assert_eq!(shown(&world, Who::Rosa), Some("prop_whittle"), "on her bench");
     assert_eq!(shown(&world, Who::Otto), Some("prop_pail"), "at the well");
     let hank = world.town.folk.iter_mut().find(|folk| folk.who == Who::Hank).expect("Hank");
