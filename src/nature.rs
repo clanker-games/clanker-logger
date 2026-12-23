@@ -182,13 +182,17 @@ fn scrap(map: &Map, (col, row): (i64, i64), season: Season, id: u32, d: &mut Dra
 pub fn draw_ground(world: &World, map: &Map, trees: &[Tree], view: Rect, d: &mut DrawList) {
     let season = seasons::now(world);
     let at_home = !town::here(world);
-    if season == Season::Fall {
+    if matches!(season, Season::Fall | Season::Spring) {
+        // Fall's leaves under every tree that drops them, and spring's petals
+        // under the maples in blossom.
+        let petals = season == Season::Spring;
         for tree in trees {
             let root = trees::root(map, tree);
-            if tree.species != Species::Pine && trees::may_show(root, view) {
+            let sheds = if petals { trees::in_blossom(tree) } else { tree.species != Species::Pine };
+            if sheds && trees::may_show(root, view) {
                 let h = hash(i64::from(tree.id), 0x11f);
                 d.sprite("litter", root + vec2(((h >> 3) % 5) as f32 - 2.0, 1.0))
-                    .frame(h % 2)
+                    .frame(h % 2 + 2 * u32::from(petals))
                     .flip_x((h >> 8).is_multiple_of(2))
                     .tag(LITTER_TAG, tree.id);
             }
@@ -328,7 +332,12 @@ pub fn draw_air(world: &World, map: &Map, trees: &[Tree], d: &mut DrawList) {
     }
     if season == Season::Fall {
         for tree in trees.iter().filter(|tree| tree.species != Species::Pine) {
-            falling_leaf(world, map, tree, view, d);
+            falling_leaf(world, map, tree, view, LEAVES, d);
+        }
+    }
+    if season == Season::Spring {
+        for tree in trees.iter().filter(|tree| trees::in_blossom(tree)) {
+            falling_leaf(world, map, tree, view, PETALS, d);
         }
     }
     if matches!(season, Season::Spring | Season::Summer) && clear && clock::now(world) == Part::Day {
@@ -606,8 +615,12 @@ fn leaps(world: &World, map: &Map, view: Rect, d: &mut DrawList) {
 const LEAF_TURN: u64 = 520;
 const LEAF_LIFE: u64 = 130;
 
-/// A leaf off `tree` in fall, on its way down out of the crown, if one is.
-fn falling_leaf(world: &World, map: &Map, tree: &Tree, view: Rect, d: &mut DrawList) {
+/// The colors of what comes down: fall's leaves and spring's petals.
+const LEAVES: [Color; 3] = [Color::hex(0xc4652c), Color::hex(0xe8b83f), Color::hex(0xa3343a)];
+const PETALS: [Color; 3] = [Color::hex(0xf2efe0), Color::hex(0xf2c49b), Color::hex(0xf2efe0)];
+
+/// A leaf off `tree` in fall or a petal in spring, in one of `colors`, on its way down out of the crown, if one is.
+fn falling_leaf(world: &World, map: &Map, tree: &Tree, view: Rect, colors: [Color; 3], d: &mut DrawList) {
     let h = hash(i64::from(tree.id), 0x5ea);
     let shifted = water::time(world) + u64::from(h % 1021);
     let age = shifted % LEAF_TURN;
@@ -624,7 +637,7 @@ fn falling_leaf(world: &World, map: &Map, tree: &Tree, view: Rect, d: &mut DrawL
     if !view.contains(at) {
         return;
     }
-    let color = [Color::hex(0xc4652c), Color::hex(0xe8b83f), Color::hex(0xa3343a)][pick as usize % 3];
+    let color = colors[pick as usize % 3];
     let wide = if (age / 8).is_multiple_of(2) { 2.0 } else { 1.0 };
     d.rect(Rect::new(at.x, at.y, wide, 1.0), color).tag(AIR_TAG, tree.id);
 }

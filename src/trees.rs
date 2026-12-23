@@ -187,6 +187,11 @@ impl Species {
     }
 }
 
+/// Whether spring puts `tree` in blossom: the maples in the light tone (D112).
+pub fn in_blossom(tree: &Tree) -> bool {
+    tree.species == Species::Maple && tree.look.frame >= SHAPES
+}
+
 /// How one tree is drawn apart from its neighbors.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

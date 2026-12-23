@@ -10,7 +10,8 @@ engine shades and outlines it, so the shading follows the new ramp:
 - `pine_winter` and `pine_young_winter`: snow, cream, on every pixel of the
   crown with nothing above it, the top of each tier, its shade under that, and
   some along the boughs that catch the light.
-- `maple_spring`: the crown a shade fresher.
+- `maple_spring`: the crown a shade fresher with red buds, or in the light tone
+  in blossom (D112).
 - `maple_fall` and `maple_young_fall`: the crown red, or in the light tone
   (frames 4 to 7 of each 8) gold.
 - `maple_winter`: the maple bare (D112), its limbs and twigs drawn from
@@ -106,8 +107,30 @@ def pine_winter(frames, _):
     return [laden(f, crown, "d" if light_tone(i) else "g") for i, f in enumerate(frames)]
 
 
+# Spring's crowns: fresh green with red buds, and in the light tone in blossom.
+FRESH = {"b": "c", "c": "d", "d": "G"}
+BLOSSOM = {"b": "z", "c": "z", "d": "A", "G": "w"}
+
+
+def dotted(frame, on, one_in, keys):
+    """`frame` with a dot of one of `keys` on one in `one_in` of its `on` pixels."""
+    rows = [list(row) for row in frame]
+    for y, row in enumerate(rows):
+        for x, c in enumerate(row):
+            n = ((x * 73856093) ^ (y * 19349663) ^ (x * y * 83492791)) >> 4
+            if c in on and n % one_in == 0:
+                row[x] = keys[n // one_in % len(keys)]
+    return ["".join(row) for row in rows]
+
+
 def maple_spring(frames, _):
-    return [swap(f, {"b": "c", "c": "d", "d": "G"}) for f in frames]
+    hand = []
+    for i, f in enumerate(frames[:8]):
+        if light_tone(i):
+            hand.append(dotted(swap(f, BLOSSOM), "zAw", 9, "wwx"))
+        else:
+            hand.append(dotted(swap(f, FRESH), "cdG", 31, "xA"))
+    return hand + [lean(f, MOST["maple"], -1) for f in hand] + [lean(f, MOST["maple"], 1) for f in hand]
 
 
 # Fall's crowns: red, and in the light tone gold or, every other shape, orange.
@@ -258,7 +281,7 @@ def oak_winter(frames, _):
 
 
 def old_spring(frames, _):
-    return [swap(f, {"b": "c", "c": "d", "d": "G"}) for f in frames]
+    return [dotted(swap(f, FRESH), "dG", 6, "wAw") for f in frames]
 
 
 def old_fall(frames, _):

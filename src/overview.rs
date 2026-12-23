@@ -266,12 +266,13 @@ fn grass(season: Season) -> Color {
     }
 }
 
-/// The frame of `map_tree` of a tree in the season, one of two in fall by `h`.
+/// The frame of `map_tree` of a tree in the season, one of two in fall and in
+/// spring by `h`.
 fn tree_look(season: Season, leafy: bool, h: u32) -> u32 {
     match (season, leafy) {
         (Season::Winter, false) => 1,
         (_, false) => 0,
-        (Season::Spring, true) => 2,
+        (Season::Spring, true) => if h.is_multiple_of(4) { 7 } else { 2 },
         (Season::Summer, true) => 3,
         (Season::Fall, true) => 4 + u32::from(h.is_multiple_of(3)),
         (Season::Winter, true) => 6,

@@ -298,6 +298,11 @@ def flat(frame, key):
     return ["".join(key if c != "." else c for c in row) for row in frame]
 
 
+def petals(frame):
+    """What lies under a maple in blossom: the leaves' places, thinner, in petals."""
+    return ["".join({"E": "A", "O": "w", "x": "." if (x + y) % 3 else "z"}.get(c, c) for x, c in enumerate(row)) for y, row in enumerate(frame)]
+
+
 def main():
     sprigs = []
     for index, look in enumerate(SPRIGS):
@@ -312,7 +317,7 @@ def main():
         sprite("reed", (6, 10), reeds),
         sprite("pad", (4, 3), [pad(look, 8, 5) for look in PADS]),
         sprite("ice", (6, 4), ICE + [flat(frame, key) for key in "qt" for frame in ICE]),
-        sprite("litter", (10, 4), LITTER),
+        sprite("litter", (10, 4), LITTER + [petals(frame) for frame in LITTER]),
         sprite("frost", (10, 4), FROST + [drift(seed) for seed in (3, 8, 11)]),
         sprite("puddle", (11, 4), PUDDLES),
         sprite("scrap", (4, 3), SCRAPS),

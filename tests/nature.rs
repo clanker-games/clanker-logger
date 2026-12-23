@@ -71,8 +71,13 @@ fn the_banks_have_reeds_and_winter_s_have_ice() {
 }
 
 #[test]
-fn a_maple_stands_in_its_leaves_in_fall_alone() {
-    assert!(count(&at("maple", Season::Fall), LITTER_TAG) > 5);
+fn a_maple_stands_in_its_leaves_in_fall_and_one_in_blossom_in_its_petals_in_spring() {
+    let fallen = count(&at("maple", Season::Fall), LITTER_TAG);
+    assert!(fallen > 5);
+    let spring = at("maple", Season::Spring);
+    let petals = count(&spring, LITTER_TAG);
+    assert!(petals > 0 && petals < fallen, "{petals} of {fallen}");
+    assert!(sprites(&spring, LITTER_TAG).iter().all(|(_, frame, _)| *frame >= 2), "petals, not leaves");
     assert_eq!(count(&at("maple", Season::Summer), LITTER_TAG), 0);
 }
 

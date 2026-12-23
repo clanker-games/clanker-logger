@@ -1471,6 +1471,7 @@ Turned down: shorter, softer chugs on a faster beat (overlapping chugs still pul
 - **Frost and the woodpile.** In winter `nature::frost` leaves ruts, an iced puddle or crumbs of snow on bare dirt and drifts on the square; the woodpile's stacks are drawn longest at the bottom (the drawing alone: `stock` keeps its order).
 - **Smoke and fire.** A puff is two lobes in three tones, all the train's bodies drawn before their lit sides, so the plume is a cloud and not a string of discs; a burning kiln has a fire in its door, four looks.
 - **Faces.** The talk box has the speaker's face on its corner (`scripts/make_faces.py`, 36 by 36, three frames), in the skin, hair and clothes of their figure; a sign or someone not at the door has none. The text keeps its place and width.
+- **Blossom.** Spring's maples in the light tone blossom in the skin ramp's peach and cream (`trees::in_blossom`), so spring's far bank has its own look as fall's has; `litter`'s petals lie under them, and the map shows them.
 - **Lamps on snow.** Winter's lamps are drawn warmer than the tuning's colors (`SNOW_LIGHT` in `clock.rs`): the snow throws back all three channels, and a lantern on it was a white hole.
 - **The stoop.** Planting, lifting and setting down bend the logger's knees (`fx.stoop`, the six frames from `player::STOOP_FRAMES`). Nothing waits for it: a step in any direction ends it.
 - **Wild geese.** A V of five to eight now and then by day, south in fall and north in spring, over everything, with their shadows to one side (`nature::skeins`); a look alone, in no book.
