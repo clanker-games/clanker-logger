@@ -1,6 +1,5 @@
 """Writes `assets/clouds.sprites`: the shadows of clouds on the land (D112),
-drawn over it a shade darker, their edges broken so they read as soft, and the
-mist that lies on the water of a morning.
+drawn over it a shade darker, their edges broken so they read as soft.
 
 Python's standard library alone, run by hand: `python scripts/make_clouds.py`.
 The same bytes every run; an edit to the art goes here, not in the file.
@@ -33,33 +32,10 @@ def cloud(lobes, most=16):
     return rows
 
 
-# The mist's wisps: each a run of long lobes, over the water at the day's start.
-MIST_WIDE, MIST_TALL = 96, 22
-WISPS = [
-    [(30, 13, 28, 5), (56, 9, 30, 6), (76, 14, 19, 4)],
-    [(22, 8, 21, 4), (48, 13, 34, 6), (74, 8, 20, 5)],
-]
-
-
-def wisp(lobes, most):
-    """One wisp of mist, no more than `most` sixteenths of any part of it there."""
-    rows = []
-    for y in range(MIST_TALL):
-        row = ""
-        for x in range(MIST_WIDE):
-            deep = max(1 - math.hypot((x - cx) / rx, (y - cy) / ry) for cx, cy, rx, ry in lobes)
-            deep += 0.06 * math.sin(x * 0.22 + y * 0.9)
-            row += "S" if min(deep * 1.3, most / 16) > (BAYER[y % 4][x % 4] + 0.5) / 16 else "."
-        rows.append(row)
-    return rows
-
-
 def main():
     frames = "\n\n".join("\n".join(cloud(lobes, most)) for most in (16, 9, 4) for lobes in CLOUDS)
     head = "# The shadows of clouds (D112): two, whole and then thinner twice, as they come\n# and go with the day. Written by `scripts/make_clouds.py`.\n"
-    wisps = "\n\n".join("\n".join(wisp(lobes, most)) for most in (9, 5, 2) for lobes in WISPS)
-    mist = f"# The mist on the water of a morning, two wisps, thinner twice.\nsprite mist\norigin {MIST_WIDE // 2} {MIST_TALL // 2}\n{wisps}\n"
-    OUT.write_text(f"{head}\nsprite cloud_shadow\norigin {WIDE // 2} {TALL // 2}\n{frames}\n\n{mist}", newline="\n")
+    OUT.write_text(f"{head}\nsprite cloud_shadow\norigin {WIDE // 2} {TALL // 2}\n{frames}\n", newline="\n")
 
 
 if __name__ == "__main__":

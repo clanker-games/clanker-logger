@@ -450,16 +450,23 @@ fn skeins(world: &World, view: Rect, d: &mut DrawList) {
     }
 }
 
-/// The tag of the mist, the water each wisp has to itself, its looks, and the
-/// steps from the morning it takes to thin away.
+/// The tag of the mist, the water each wisp has to itself, and the steps from the
+/// morning it takes to thin away.
 pub const MIST_TAG: &str = "mist";
 const MIST_PLACE: (i64, i64) = (112, 30);
-const MIST_LOOKS: u32 = 2;
 const MIST_STEPS: u32 = 2700;
+/// Each wisp's lobes: their middle from the wisp's, and half their width and height.
+const WISPS: [[(f32, f32, f32, f32); 3]; 2] = [
+    [(-20.0, 1.0, 28.0, 5.0), (8.0, -3.0, 30.0, 6.0), (28.0, 2.0, 19.0, 4.0)],
+    [(-26.0, -4.0, 21.0, 4.0), (0.0, 1.0, 34.0, 6.0), (26.0, -4.0, 20.0, 5.0)],
+];
+/// Half a wisp's height, and the rows of pixels each of its runs is.
+const WISP_TALL: i32 = 10;
+const WISP_ROW: i32 = 2;
 
-/// How thin the mist is, 0 the thickest of three, if there is any: it gathers
-/// through the dawn and thins away over the morning's first part.
-fn mist_thin(world: &World) -> Option<u32> {
+/// How thick the mist is, from 0, none, to 1: it gathers through the dawn and
+/// thins away over the morning's first part.
+fn mist_thick(world: &World) -> f32 {
     let [_, _, dawn, end] = world.tuning.clock.bounds();
     let tick = world.clock.tick;
     let share = if tick >= dawn {
@@ -467,13 +474,16 @@ fn mist_thin(world: &World) -> Option<u32> {
     } else {
         1.0 - tick as f32 / MIST_STEPS as f32
     };
-    (share > 0.08).then_some(if share > 0.6 { 0 } else if share > 0.3 { 1 } else { 2 })
+    (share * 1.4).clamp(0.0, 1.0)
 }
 
 /// Mist lying on the water of a dry morning (D112), under every figure, sliding
 /// slowly west and back.
 fn mist(world: &World, map: &Map, view: Rect, d: &mut DrawList) {
-    let Some(thin) = mist_thin(world).filter(|_| seasons::weather(world) == Weather::Clear) else { return };
+    let thick = mist_thick(world);
+    if thick < 0.1 || seasons::weather(world) != Weather::Clear {
+        return;
+    }
     let time = water::time(world) as f32;
     let (wide, tall) = MIST_PLACE;
     for row in (view.y as i64 - 20).div_euclid(tall)..=(view.bottom() as i64 + 20).div_euclid(tall) {
@@ -488,9 +498,36 @@ fn mist(world: &World, map: &Map, view: Rect, d: &mut DrawList) {
                 continue;
             }
             let slide = (time * 0.0016 + row as f32 * 1.7).sin() * 14.0;
-            d.sprite("mist", vec2((home.x + slide).round(), home.y - 2.0))
-                .frame(thin * MIST_LOOKS + (h >> 24) % MIST_LOOKS)
-                .tag(MIST_TAG, (row * 64 + col) as u32 & 0xffff);
+            let at = vec2((home.x + slide).round(), home.y - 2.0);
+            wisp(&WISPS[(h >> 24) as usize % WISPS.len()], at, thick, (row * 64 + col) as u32 & 0xffff, d);
+        }
+    }
+}
+
+/// One wisp at `at`: flat runs of thin white the water shows through, their ends
+/// drawn in and out, and the same again, shorter, in its heart.
+fn wisp(lobes: &[(f32, f32, f32, f32)], at: Vec2, thick: f32, id: u32, d: &mut DrawList) {
+    let color = Color::hex(0xc4cfdc).with_alpha((thick * 84.0) as u8);
+    for share in [1.0, 0.72, 0.4] {
+        for y in (-WISP_TALL..WISP_TALL).step_by(WISP_ROW as usize) {
+            let lean = (y as f32 * 1.9).sin() * 5.0;
+            let mut runs: Vec<(f32, f32)> = (lobes.iter())
+                .filter_map(|&(x, middle, wide, high)| {
+                    let up = (y as f32 + 0.5 - middle) / (high * share);
+                    let half = (up.abs() < 1.0).then(|| (wide * share * (1.0 - up * up).sqrt()).round())?;
+                    Some(((x + lean).round() - half, (x + lean).round() + half))
+                })
+                .collect();
+            runs.sort_by(|a, b| a.0.total_cmp(&b.0));
+            // Lobes that meet are one run, so no part of it is twice as white.
+            let mut left = f32::MIN;
+            for (from, to) in runs {
+                let from = from.max(left);
+                if to > from {
+                    d.rect(Rect::new(at.x + from, at.y + y as f32, to - from, WISP_ROW as f32), color).tag(MIST_TAG, id);
+                    left = to;
+                }
+            }
         }
     }
 }

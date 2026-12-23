@@ -245,22 +245,25 @@ fn frost_lies_on_the_bare_ground_in_winter_alone() {
 
 #[test]
 fn mist_lies_on_the_water_of_a_dry_morning_and_thins_away() {
-    let thin = |world: &World| {
+    let thick = |world: &World| {
         (draw_list(world).tagged(nature::MIST_TAG))
-            .filter_map(|command| match &command.op {
-                Op::Sprite { frame, .. } => Some(*frame / 2),
+            .find_map(|command| match &command.op {
+                Op::Rect { color, .. } => Some(color.a),
                 _ => None,
             })
-            .next()
+            .unwrap_or(0)
     };
     let mut world = at("river", Season::Summer);
     let dawn = world.tuning.clock.bounds()[2];
-    let mut seen = Vec::new();
-    for tick in [dawn + 600, dawn + 3400, 0, 1400, 2100, 2600, 9000] {
+    let seen = [dawn + 600, dawn + 1800, 0, 1400, 2000, 2600, 9000].map(|tick| {
         world.clock.tick = tick;
-        seen.push(thin(&world));
-    }
-    assert_eq!(seen, [Some(2), Some(0), Some(0), Some(1), Some(2), None, None]);
+        thick(&world)
+    });
+    let [first, more, most, less, little, none, day] = seen;
+    assert!(0 < first && first < more && more <= most, "it gathers: {seen:?}");
+    assert!(most > less && less > little && little > 0, "it thins: {seen:?}");
+    assert_eq!((none, day), (0, 0));
+    assert!(most < 128, "the water shows through it");
 }
 
 #[test]
