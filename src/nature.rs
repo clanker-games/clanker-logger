@@ -368,7 +368,7 @@ fn mist_thin(world: &World) -> Option<u32> {
     } else {
         1.0 - tick as f32 / MIST_STEPS as f32
     };
-    (share > 0.08).then(|| if share > 0.6 { 0 } else if share > 0.3 { 1 } else { 2 })
+    (share > 0.08).then_some(if share > 0.6 { 0 } else if share > 0.3 { 1 } else { 2 })
 }
 
 /// Mist lying on the water of a dry morning (D112), sliding slowly west and back.
@@ -658,7 +658,7 @@ fn moonlight(world: &World, map: &Map, d: &mut DrawList) {
         let wide = if full { 3.0 + (h >> 6 & 1) as f32 * 2.0 } else { 1.0 };
         let at = vec2(rect.x + ((h >> 8) % 6) as f32 - (wide / 2.0).floor(), rect.y + ((h >> 12) % 8) as f32);
         let color = if full { Color::hex(0xc4cfdc) } else { Color::hex(0x5289b0) };
-        d.rect(Rect::new(at.x + 1.0, at.y, wide, 1.0), color).tag(MOON_TAG, (cell.row * map.width() + cell.col) as u32);
+        d.rect(Rect::new(at.x + 1.0, at.y, wide, 1.0), color).tag(MOON_TAG, cell.row * map.width() + cell.col);
     }
 }
 
