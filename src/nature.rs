@@ -317,6 +317,7 @@ pub fn draw_air(world: &World, map: &Map, trees: &[Tree], d: &mut DrawList) {
     if clear {
         clouds(world, view, d);
     }
+    skeins(world, view, d);
     for (index, at) in hearths(world).into_iter().enumerate() {
         hearth(world, at, index as u32, d);
     }
@@ -378,6 +379,64 @@ fn clouds(world: &World, view: Rect, d: &mut DrawList) {
                 .frame(thin * CLOUD_LOOKS + (h >> 24) % CLOUD_LOOKS)
                 .blend(Blend::Darker)
                 .tag(CLOUD_TAG, (row * 64 + col) as u32 & 0xffff);
+        }
+    }
+}
+
+/// The tag of the wild geese going over and of their shadows; the width of a lane
+/// of the sky, the way between one skein in it and the next, and their pace.
+pub const SKEIN_TAG: &str = "skein";
+const LANE: i64 = 460;
+const SKEIN_GAP: i64 = 2300;
+const SKEIN_PACE: f32 = 0.8;
+
+/// Wild geese going over by day in a V (D112): south in fall and north again in
+/// spring, above everything, their shadows on the ground well to one side.
+fn skeins(world: &World, view: Rect, d: &mut DrawList) {
+    let way = match seasons::now(world) {
+        Season::Fall => 1.0,
+        Season::Spring => -1.0,
+        _ => return,
+    };
+    if clock::now(world) != Part::Day {
+        return;
+    }
+    let time = water::time(world);
+    let flown = (time as f32 * SKEIN_PACE).floor();
+    let (margin, shade) = (90, vec2(30.0, 52.0));
+    for lane in (view.x as i64 - margin).div_euclid(LANE)..=(view.right() as i64 + margin).div_euclid(LANE) {
+        let here = hash(lane, 0x6e35);
+        // Where the lane's skeins are along it, one each `SKEIN_GAP` pixels.
+        let shift = i64::from(here % 2003) + (flown * way) as i64;
+        for nth in (view.y as i64 - 120 - shift).div_euclid(SKEIN_GAP)..=(view.bottom() as i64 + 120 - shift).div_euclid(SKEIN_GAP) {
+            let h = hash(lane, nth ^ 0x2b7);
+            // Two in three of them went some other way.
+            if !(h >> 14).is_multiple_of(3) {
+                continue;
+            }
+            let lead = vec2(
+                (lane * LANE + 60 + i64::from(h % 340)) as f32 + ((time as f32 * 0.004).sin() * 6.0).round(),
+                (nth * SKEIN_GAP + shift) as f32,
+            );
+            let count = 5 + (h >> 10) % 4;
+            let birds = |d: &mut DrawList, by: Vec2, shadow: bool| {
+                for bird in 0..count {
+                    // The lead, then one to each side in turn, further back.
+                    let back = bird.div_ceil(2) as f32;
+                    let side = if bird % 2 == 0 { 1.0 } else { -1.0 };
+                    let ragged = f32::from((hash(i64::from(bird), i64::from(h)) % 3) as u8);
+                    let at = lead + vec2(side * back * 15.0, -way * (back * 11.0 + ragged)) + by;
+                    let beat = [0, 1, 0, 2][((time / 8 + u64::from(bird) * 3) % 4) as usize];
+                    let frame = beat + if way < 0.0 { 3 } else { 0 };
+                    let sprite = d.sprite("goose_over", at).frame(frame);
+                    match shadow {
+                        true => sprite.blend(Blend::Darker).tag(SKEIN_TAG, bird + 100),
+                        false => sprite.tag(SKEIN_TAG, bird),
+                    }
+                }
+            };
+            birds(d, shade, true);
+            birds(d, Vec2::ZERO, false);
         }
     }
 }

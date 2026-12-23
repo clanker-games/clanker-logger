@@ -266,3 +266,33 @@ fn the_moon_lies_on_the_water_at_night_alone() {
     world.clock.tick = world.tuning.clock.bounds()[1] + 600;
     assert!(sparks(&world) > 3);
 }
+
+#[test]
+fn wild_geese_go_over_south_in_fall_and_north_in_spring_and_at_no_other_time() {
+    let lead = |world: &World| {
+        (draw_list(world).tagged(nature::SKEIN_TAG))
+            .filter(|command| command.tag.is_some_and(|tag| tag.id == 0))
+            .find_map(|command| match &command.op {
+                Op::Sprite { pos, .. } => Some(pos.y),
+                _ => None,
+            })
+    };
+    for (season, south) in [(Season::Fall, true), (Season::Spring, false)] {
+        let mut world = at("clearing", season);
+        let first = (0..360).map(|step| step * 100).find(|&tick| {
+            world.clock.tick = tick;
+            lead(&world).is_some()
+        });
+        let y = lead(&world).unwrap_or_else(|| panic!("geese in {season:?}, not {first:?}"));
+        world.clock.tick += 30;
+        let later = lead(&world).expect("still going over");
+        assert_eq!(later > y, south, "{season:?}: {y} to {later}");
+    }
+    for season in [Season::Summer, Season::Winter] {
+        let mut world = at("clearing", season);
+        for step in 0..360 {
+            world.clock.tick = step * 100;
+            assert_eq!(count(&world, nature::SKEIN_TAG), 0);
+        }
+    }
+}
