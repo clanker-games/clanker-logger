@@ -513,7 +513,7 @@ pub fn draw(world: &World, d: &mut DrawList) {
 pub fn draw_over(world: &World, d: &mut DrawList) {
     if let Some((spot, clear)) = roll_spot(world) {
         let color = if clear { CLEAR_COLOR } else { BLOCKED_COLOR };
-        d.rect_outline(spot.rect(&world.map), color).tag(ROLL_TAG, spot.id);
+        crate::marks::ghost(world, spot.rect(&world.map), color, None, (ROLL_TAG, spot.id), d);
     }
 }
 

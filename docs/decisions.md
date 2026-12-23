@@ -1484,6 +1484,7 @@ Turned down: shorter, softer chugs on a faster beat (overlapping chugs still pul
 - **Pay.** Money come in slides a card with its sum up from behind the menu, or over the logger's head, with a few coins (`fx::draw_pay`, `draw_coins`); one pay soon after another adds to it.
 - **A first find.** An animal new to the book slides in a card with its picture and name (`book::draw_find`), one after another when several come at once; the line above the hint bar still says where the book is.
 - **The turn of a season.** For the first eight seconds of a season's first morning petals, seeds' down, leaves or a flurry blow across from the east (`seasons::draw_turn`).
+- **Marks on the ground.** `marks.rs` draws every zone and every ghost, in place of a plain outline each: four corners and dashes, dim until the logger stands there and then bright and moving; a ghost's have dark between, for the snow, and a fall's run its way.
 - **Pictures in the menus.** `icons.sprites`, 9 by 9, one at the head of each row (`icons::icon`), a band behind the row picked and a bar under the open tab, so a menu is read at a glance. Not one word or column moved but the `>`.
 - **The weathervane.** The barn wears one, into the wind and swinging as the gusts that bend the trees pass it (`barn::vane`).
 - **At ease.** Fifteen seconds idle, facing down with empty hands, the logger stretches, and as long after wipes their brow, in turn (`player::ease`).

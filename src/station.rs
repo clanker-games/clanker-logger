@@ -41,7 +41,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::barn::{BUILDING_KIND, Blocker};
 use crate::wood::Piece;
-use crate::{Event, Facing, Item, World, cow, rail, shop, town, warehouse};
+use crate::{Event, Facing, Item, World, cow, rail, shop, town};
 
 /// The map's place for the station: a cell of its site, under the sign.
 pub const SITE: &str = "station_site";
@@ -596,7 +596,7 @@ pub fn draw_ground(world: &World, d: &mut DrawList) {
     }
     let cars = cars(world);
     d.sprite(siding_sprite(cars), siding_with(&world.map, cars).pos()).tag(SIDING_TAG, 0);
-    d.rect_outline(zone_now(world), warehouse::ZONE_COLOR).tag(ZONE_TAG, 0);
+    crate::marks::zone(world, zone_now(world), (ZONE_TAG, 0), d);
     // The coal bin's bags, in a row inside the zone's top edge (M20).
     let zone = zone_now(world);
     for bag in 0..coal_bags(world) {

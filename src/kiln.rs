@@ -570,7 +570,7 @@ pub fn draw_ground(world: &World, d: &mut DrawList) {
             let zone = zone(world, which);
             let inset = warehouse::ZONE_INSET;
             let outline = Rect::new(zone.x, zone.y + inset, zone.w, zone.h - inset);
-            d.rect_outline(outline, warehouse::ZONE_COLOR).tag(ZONE_TAG, which.id());
+            crate::marks::zone(world, outline, (ZONE_TAG, which.id()), d);
         }
     }
 }

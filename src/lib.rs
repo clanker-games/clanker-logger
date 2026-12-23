@@ -67,6 +67,7 @@ pub mod lessons;
 pub mod tips;
 pub mod kiln;
 pub mod lights;
+pub mod marks;
 pub mod menu;
 pub mod orders;
 pub mod overview;

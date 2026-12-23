@@ -28,7 +28,7 @@ use serde::{Deserialize, Serialize};
 use crate::barn::{BUILDING_KIND, Blocker};
 use crate::station::Offer;
 use crate::wood::{PX_PER_M, Piece};
-use crate::{Event, Item, World, boom, cow, rail, river, shop, town, warehouse, water};
+use crate::{Event, Item, World, boom, cow, rail, river, shop, town, water};
 
 /// A part's box in cells, `((dc, dr), (w, h))` from the mill's site.
 pub type Part = ((i32, i32), (u32, u32));
@@ -425,7 +425,7 @@ pub fn draw_ground(world: &World, view: Rect, d: &mut DrawList) {
     }
     let map = &world.map;
     draw_chute(chute(map), d);
-    d.rect_outline(zone(map), warehouse::ZONE_COLOR).tag(ZONE_TAG, 0);
+    crate::marks::zone(world, zone(map), (ZONE_TAG, 0), d);
     if mill.afloat.is_empty() {
         return;
     }

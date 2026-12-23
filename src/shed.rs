@@ -628,7 +628,7 @@ pub fn draw_shadow(world: &World, d: &mut DrawList) {
 /// The outline of the zone at the shed's door, on the ground.
 pub fn draw_zone(world: &World, d: &mut DrawList) {
     if built(world) {
-        d.rect_outline(zone(world), crate::warehouse::ZONE_COLOR).tag(ZONE_TAG, 0);
+        crate::marks::zone(world, zone(world), (ZONE_TAG, 0), d);
     }
 }
 

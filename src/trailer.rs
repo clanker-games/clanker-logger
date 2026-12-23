@@ -802,7 +802,7 @@ pub fn draw(world: &World, d: &mut DrawList) {
 pub fn draw_over(world: &World, d: &mut DrawList) {
     for trunk in ghosts(world) {
         let color = if haul::put_blocker(world, &trunk).is_some() { BLOCKED_COLOR } else { CLEAR_COLOR };
-        d.rect_outline(trunk.rect(&world.map), color).tag(ROLL_TAG, trunk.id);
+        crate::marks::ghost(world, trunk.rect(&world.map), color, None, (ROLL_TAG, trunk.id), d);
     }
 }
 

@@ -163,7 +163,7 @@ pub fn draw_ground(world: &World, d: &mut DrawList) {
     if !laid(world) || town::here(world) {
         return;
     }
-    d.rect_outline(rect(world), crate::warehouse::ZONE_COLOR).tag(LANDING_TAG, 0);
+    crate::marks::zone(world, rect(world), (LANDING_TAG, 0), d);
     let Some((top, bottom)) = span(world) else { return };
     let x = stop_x(world) - 4.0;
     let mut y = top + 1.0;

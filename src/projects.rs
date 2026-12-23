@@ -1049,7 +1049,7 @@ pub fn pile_rect(map: &Map, project: Project) -> Rect {
 /// The zone of the project taken, flat on the ground.
 pub fn draw_ground(world: &World, d: &mut DrawList) {
     let Some(project) = world.projects.taken else { return };
-    d.rect_outline(zone(&world.town.map, project), crate::warehouse::ZONE_COLOR).tag(ZONE_TAG, 0);
+    crate::marks::zone(world, zone(&world.town.map, project), (ZONE_TAG, 0), d);
 }
 
 /// Each lot's shadow, and the shadows of the benches brought or standing.

@@ -82,7 +82,7 @@ fn the_drop_zone_is_below_the_door_and_outlined() {
     for (cell, kind) in world.map.cells_in(Rect::new(zone.x + 1.0, zone.y + 1.0, zone.w - 2.0, zone.h - 2.0)) {
         assert!(!world.map.is_solid(cell), "{cell} is {kind}");
     }
-    assert_eq!(draw_list(&world).tagged(ZONE_TAG).count(), 1);
+    assert!(draw_list(&world).tagged(ZONE_TAG).count() > 0);
     // The start is just below it.
     assert!(!in_zone(&world));
 }

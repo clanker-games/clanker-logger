@@ -340,5 +340,5 @@ pub fn draw_ground(world: &World, d: &mut DrawList) {
 pub fn draw_over(world: &World, d: &mut DrawList) {
     let Some(trunk) = drop_spot(world) else { return };
     let color = if haul::put_blocker(world, &trunk).is_some() { BLOCKED_COLOR } else { CLEAR_COLOR };
-    d.rect_outline(trunk.rect(&world.map), color).tag(GHOST_TAG, trunk.id);
+    crate::marks::ghost(world, trunk.rect(&world.map), color, None, (GHOST_TAG, trunk.id), d);
 }

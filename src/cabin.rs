@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::barn::BUILDING_KIND;
 use crate::wood::Piece;
-use crate::{Event, Facing, World, clock, station, town, warehouse};
+use crate::{Event, Facing, World, clock, station, town};
 
 /// The map's place for the cabin: the cell before its door.
 pub const SITE: &str = "cabin_site";
@@ -281,7 +281,7 @@ pub fn draw_ground(world: &World, d: &mut DrawList) {
     if world.cabin.whole || !in_view(world) {
         return;
     }
-    d.rect_outline(zone(&world.map), warehouse::ZONE_COLOR).tag(ZONE_TAG, 0);
+    crate::marks::zone(world, zone(&world.map), (ZONE_TAG, 0), d);
 }
 
 /// The cabin's shadow, with the others.

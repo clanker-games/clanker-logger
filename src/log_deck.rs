@@ -202,7 +202,7 @@ pub fn draw_ground(world: &World, d: &mut DrawList) {
     if !laid(world) || town::here(world) {
         return;
     }
-    d.rect_outline(rect(&world.map), crate::warehouse::ZONE_COLOR).tag(DECK_TAG, 0);
+    crate::marks::zone(world, rect(&world.map), (DECK_TAG, 0), d);
 }
 
 /// Once laid, the deck has no tree or stump on it and no grass.

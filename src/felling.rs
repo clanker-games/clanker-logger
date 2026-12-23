@@ -403,7 +403,7 @@ pub fn draw_ground(world: &World, d: &mut DrawList) {
 pub fn draw(world: &World, d: &mut DrawList) {
     let Some(ghost) = ghost(world) else { return };
     let color = if ghost.blocked.is_some() { BLOCKED_COLOR } else { CLEAR_COLOR };
-    d.rect_outline(ghost.rect, color).tag(GHOST_TAG, ghost.tree);
+    crate::marks::ghost(world, ghost.rect, color, Some(ghost.toward), (GHOST_TAG, ghost.tree), d);
 }
 
 /// The box of reach, in the debug layer.

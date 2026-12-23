@@ -353,7 +353,7 @@ pub fn draw_ground(world: &World, d: &mut DrawList) {
 pub fn draw(world: &World, d: &mut DrawList) {
     let Some(trunk) = put_spot(world) else { return };
     let color = if put_blocker(world, &trunk).is_some() { BLOCKED_COLOR } else { CLEAR_COLOR };
-    d.rect_outline(trunk.rect(&world.map), color).tag(PUT_TAG, trunk.id);
+    crate::marks::ghost(world, trunk.rect(&world.map), color, None, (PUT_TAG, trunk.id), d);
 }
 
 /// A press of `a` only with empty hands and cut mode shut; nothing carried

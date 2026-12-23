@@ -523,7 +523,7 @@ pub fn deliver(world: &mut World, events: &mut Vec<Event>) {
 pub fn draw_zone(world: &World, d: &mut DrawList) {
     let zone = drop_zone(&world.map, world.warehouse);
     let outline = Rect::new(zone.x, zone.y + ZONE_INSET, zone.w, zone.h - ZONE_INSET);
-    d.rect_outline(outline, ZONE_COLOR).tag(ZONE_TAG, 0);
+    crate::marks::zone(world, outline, (ZONE_TAG, 0), d);
 }
 
 /// How far below the zone's top its outline's top edge is drawn.
