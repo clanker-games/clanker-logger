@@ -531,6 +531,8 @@ pub const BLOCK: (i64, i64) = (24, 24);
 /// pixels it falls a step, down and to the west.
 pub const DROP_LIFE: i64 = 14;
 pub const DROP_FALL: (f32, f32) = (-1.0, 4.0);
+/// The steps a drop's splash shows.
+const DROP_SPLASH: i64 = 6;
 const DROP: Color = Color::hex(0x9a9ba3);
 const DROP_HEAD: Color = Color::hex(0xf2efe0);
 
@@ -569,12 +571,24 @@ pub fn draw_weather(world: &World, d: &mut DrawList) {
             let index = shifted.div_euclid(turn);
             let age = shifted.rem_euclid(turn);
             let pick = hash(index, col ^ (row << 16));
-            if age >= life || !pick.is_multiple_of(one_in) {
+            // A raindrop's splash shows a moment after it lands (D112).
+            let splash = if weather == Weather::Rain { DROP_SPLASH } else { 0 };
+            if age >= life + splash || !pick.is_multiple_of(one_in) {
                 continue;
             }
             let start = vec2((col * bw) as f32 + ((pick >> 4) % bw as u32) as f32, (row * bh) as f32 + ((pick >> 12) % bh as u32) as f32);
             let id = ((row & 0xffff) << 16 | (col & 0xffff)) as u32;
             match weather {
+                Weather::Rain if age >= life => {
+                    let at = start + vec2(fall.0, fall.1) * (life - 1) as f32;
+                    let at = vec2(at.x.round(), at.y.round());
+                    if !view.contains(at) {
+                        continue;
+                    }
+                    let out = 1.0 + ((age - life) / 3) as f32;
+                    d.rect(Rect::new(at.x - out, at.y - out, 1.0, 1.0), DROP).tag(tag, id);
+                    d.rect(Rect::new(at.x + out, at.y - out, 1.0, 1.0), DROP).tag(tag, id);
+                }
                 Weather::Rain => {
                     let at = start + vec2(fall.0, fall.1) * age as f32;
                     let at = vec2(at.x.round(), at.y.round());

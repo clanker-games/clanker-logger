@@ -21,6 +21,7 @@ import pathlib
 
 from leaves import paint
 
+TOWN = pathlib.Path(__file__).resolve().parent.parent / "assets" / "town.sprites"
 SPRITES = pathlib.Path(__file__).resolve().parent.parent / "assets" / "world.sprites"
 SHAPES = 4
 
@@ -111,6 +112,25 @@ def maple(frame, shape, tone):
     return ["".join(row) for row in paint(rows, CROWN["maple"], clumps, tone, (8, 9))]
 
 
+# The square's old tree, its crown's clumps, back ones first.
+OLD = [
+    (24, 8, 8, 6), (15, 7, 7, 5), (34, 9, 7, 6), (8, 13, 6, 5), (41, 16, 5, 5), (22, 13, 7, 5), (31, 16, 7, 5),
+    (13, 17, 7, 5), (5, 21, 5, 5), (43, 22, 5, 5), (22, 21, 7, 5), (35, 23, 7, 5), (12, 26, 7, 5), (27, 27, 8, 5),
+    (41, 28, 5, 4), (18, 30, 6, 3), (34, 30, 6, 3), (8, 29, 4, 3),
+]
+
+
+def old_tree(lines):
+    """The old tree's crown in `assets/town.sprites`, painted as the others."""
+    start = lines.index("sprite old_tree")
+    at = next(i for i in range(start + 1, len(lines)) if is_row(lines[i]))
+    end = next(i for i in range(at, len(lines)) if not lines[i])
+    rows = [list(line) for line in lines[at:end]]
+    # Only the crown: its keys above the trunk.
+    painted = paint(rows, "bcd", OLD, ("b", "c", "d"), (24, 17), 0.014)
+    return lines[:at] + ["".join(row) for row in painted] + lines[end:]
+
+
 PAINT = {"pine": pine, "maple": maple}
 
 
@@ -146,6 +166,7 @@ def main():
     for name in PAINT:
         lines = rewrite(lines, name)
     SPRITES.write_text("\n".join(lines), newline="\n")
+    TOWN.write_text("\n".join(old_tree(TOWN.read_text().split("\n"))), newline="\n")
 
 
 if __name__ == "__main__":

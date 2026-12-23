@@ -921,6 +921,29 @@ pub fn step(world: &World, events: &mut Vec<Event>) {
     }
 }
 
+/// The steps the bell swings after a stroke, and those it takes each way.
+const SWING_STEPS: u32 = 64;
+const SWING_BEAT: u32 = 8;
+
+/// The frame of the church's bell while it swings (D112), from a stroke of it
+/// until it hangs still; none between.
+pub fn bell_frame(world: &World) -> Option<u32> {
+    if !built(world, Project::Church) {
+        return None;
+    }
+    let tick = world.clock.tick;
+    let [dusk, _, dawn, _] = world.tuning.clock.bounds();
+    let since = [dusk, dawn].into_iter().filter_map(|from| tick.checked_sub(from)).find(|&since| since < BELL_STROKES * BELL_EVERY)?;
+    let since = since % BELL_EVERY;
+    // Out, back through the middle, and out the other way.
+    match since / SWING_BEAT % 4 {
+        _ if since >= SWING_STEPS => None,
+        0 => Some(0),
+        2 => Some(1),
+        _ => None,
+    }
+}
+
 /// Where the church's bell hangs, in the world.
 pub fn bell(map: &Map) -> Option<Vec2> {
     base(map, Project::Church).map(|at| at + BELL)
@@ -1048,6 +1071,11 @@ pub fn draw_lot(world: &World, project: Project, d: &mut DrawList) {
     let index = Project::ALL.iter().position(|&held| held == project).unwrap_or(0);
     let (sprite, frame) = look(world, project);
     d.sprite(crate::seasons::sprite_now(world, sprite), at).frame(frame).tag(LOT_TAG, index as u32);
+    if project == Project::Church
+        && let Some(swing) = bell_frame(world)
+    {
+        d.sprite("church_bell", at + BELL).frame(swing).tag(LOT_TAG, index as u32);
+    }
 }
 
 /// The logs brought, lying in a pile by the lot of the project taken.

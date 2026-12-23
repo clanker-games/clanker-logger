@@ -9,6 +9,13 @@ import math
 SNOW = "w"
 
 
+def speck(x, y, salt):
+    """A number that jumps from pixel to pixel, so no line of leaves shows."""
+    h = (x * 73856093 ^ y * 19349663 ^ salt * 83492791) & 0xFFFFFFFF
+    h = ((h >> 13) ^ h) * 1274126177 & 0xFFFFFFFF
+    return (h >> 16) & 0xFF
+
+
 def paint(grid, keys, clumps, tone, middle, scale=0.03):
     """Paints the pixels of `grid`, a list of lists, whose key is in `keys`:
     `clumps` are ovals `(x, y, rx, ry)`, the ones in front last, `tone` the
@@ -23,21 +30,22 @@ def paint(grid, keys, clumps, tone, middle, scale=0.03):
         for x, y in crown:
             dx, dy = (x + 0.5 - cx) * r / rx, (y + 0.5 - cy) * r / ry
             # Leaves: a clump's edge goes in and out by a pixel.
-            ragged = 0.45 if (x * 7 + y * 4 + index * 3) % 5 < 2 else 0.0
+            ragged = 0.9 if speck(x, y, index) < 90 else 0.0
             out = math.hypot(dx, dy) + ragged
             if out > r + 0.3:
                 # Its own shade on those behind it, below and to the right.
                 if out <= r + 1.2 and dx + dy > 0.5:
                     grid[y][x] = dark
                 continue
-            up = -(dx * 0.55 + dy * 0.85) / r
+            # Lit as a ball is, from a spot up and to its left: a round patch
+            # of light, and a crescent of shade at its far side.
+            spot = math.hypot(dx + r * 0.3, dy + r * 0.42) / r
             shaded = (cx - middle[0]) * scale + (cy - middle[1]) * scale
-            # A few leaves catch the light, or do not, on a big clump.
-            leaf = 0.0
-            if r > 4.5:
-                leaf = 0.22 if (x * 3 + y * 5 + index) % 11 == 0 else -0.2 if (x * 5 + y * 2 + index) % 13 == 0 else 0.0
-            up += leaf
-            grid[y][x] = light if up > 0.36 + shaded else dark if up < -0.66 - shaded else mid
+            # Leaves catch the light, or do not, a dab at a time.
+            dab = speck(x // 2, y, index + 91)
+            leaf = 0.16 if dab < 40 else -0.16 if dab > 216 else 0.0
+            spot -= leaf
+            grid[y][x] = light if spot < 0.5 - shaded else dark if spot > 1.14 - shaded * 0.6 else mid
     return grid
 
 

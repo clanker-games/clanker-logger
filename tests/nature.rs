@@ -120,3 +120,45 @@ fn mown_grass_grows_no_flowers() {
     assert!(!has(&world), "mown at {cell}");
     assert_eq!(seasons::now(&world), Season::Summer);
 }
+
+#[test]
+fn the_church_s_bell_swings_as_it_rings_and_hangs_still_between() {
+    use logger::projects::{BELL_EVERY, BELL_STROKES, bell_frame};
+    let mut world = world_at("church_built");
+    let [dusk, _, dawn, _] = world.tuning.clock.bounds();
+    for from in [dusk, dawn] {
+        let mut seen = std::collections::BTreeSet::new();
+        for tick in from..from + 32 {
+            world.clock.tick = tick;
+            seen.insert(bell_frame(&world));
+        }
+        assert_eq!(seen.into_iter().collect::<Vec<_>>(), [None, Some(0), Some(1)], "out, through the middle and back");
+        world.clock.tick = from + BELL_EVERY - 1;
+        assert_eq!(bell_frame(&world), None, "still before the next stroke");
+        world.clock.tick = from + BELL_STROKES * BELL_EVERY;
+        assert_eq!(bell_frame(&world), None);
+    }
+    let mut none = world_at("square");
+    none.clock.tick = dusk;
+    assert_eq!(bell_frame(&none), None, "no church, no bell");
+}
+
+#[test]
+fn a_fish_leaps_from_open_water_now_and_then_and_never_through_the_ice() {
+    let leaps = |season: Season| {
+        let mut world = at("bridge", season);
+        // Leaves and butterflies are drawn over the land; a leap is over water.
+        (0..60).any(|_| {
+            world.clock.tick += 30;
+            draw_list(&world).tagged(AIR_TAG).any(|command| match &command.op {
+                Op::Rect { rect, .. } => {
+                    let cell = world.map.cell_at(rect.pos());
+                    cell.is_some_and(|cell| logger::water::open(&world.map, cell))
+                }
+                _ => false,
+            })
+        })
+    };
+    assert!(leaps(Season::Summer));
+    assert!(!leaps(Season::Winter));
+}

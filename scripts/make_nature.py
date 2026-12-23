@@ -1,7 +1,8 @@
 """Writes `assets/nature.sprites`: the small life of the ground and the water
 (D112, `src/nature.rs`). `sprig`, what grows in the grass of spring, summer and
 fall; `reed`, at the water's edge; `pad`, lily pads on a pond; `ice`, along
-winter's banks; and `litter`, fall's leaves under a maple.
+winter's banks; `litter`, fall's leaves under a maple; and `church_bell`, the
+bell as it swings.
 
 A sprig and a reed are three frames a look: still, leaning left and leaning
 right, their upper rows moved a pixel. Sprigs are four looks a season, spring's
@@ -76,6 +77,22 @@ LITTER = [
 ]
 
 
+# The church's bell on its swing, over the tower's open top: mouth to the left,
+# then to the right.
+BELL = [
+    "hhhhhhFFhhhh",
+    "hhhhhEEEEhhh",
+    "hhhhFEEEEhhh",
+    "hhhFEEEEhhhh",
+    "hhhFEEEEhhhh",
+    "hhEFEEEEhhhh",
+    "hEFEEEEhhhhh",
+    "hhhEEFhhhhhh",
+    "hhhhhhhhhhhh",
+    "hhhhhhhhhhhh",
+]
+
+
 def lean(rows, over):
     """`rows` with the upper part moved `over`, a pixel at mid height and one
     more at the very top of a tall one."""
@@ -116,6 +133,7 @@ def main():
         sprite("pad", (4, 3), [pad(look, 8, 5) for look in PADS]),
         sprite("ice", (6, 4), ICE),
         sprite("litter", (10, 4), LITTER),
+        sprite("church_bell", (6, 4), [BELL, [row[::-1] for row in BELL]]),
     ]
     OUT.write_text("\n".join(out), newline="\n")
 

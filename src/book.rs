@@ -300,6 +300,36 @@ pub fn draw_fish(d: &mut DrawList, fish: Fish, at: Vec2, id: u32) {
     d.sprite("fish", at).frame(fish.frame()).stretch(16, 8).tag(HUD_TAG, id);
 }
 
+/// Where an entry lives, round its picture (D112): pines and what grows under
+/// them on land, reeds and lily pads on the water. An owl's is the night alone.
+fn draw_place(back: Color, d: &mut DrawList) {
+    let things: &[(&str, u32, f32, f32)] = match back {
+        GRASS_COLOR => &[
+            ("pine", 0, 9.0, 34.0),
+            ("sprig", 12, 26.0, 37.0),
+            ("sprig", 15, 47.0, 24.0),
+            ("sprig", 21, 62.0, 36.0),
+            ("sprig", 18, 116.0, 33.0),
+            ("sprig", 12, 133.0, 20.0),
+            ("pine", 5, 148.0, 32.0),
+            ("pine", 2, 162.0, 37.0),
+        ],
+        WATER_COLOR => &[
+            ("reed", 0, 8.0, 37.0),
+            ("reed", 6, 17.0, 38.0),
+            ("pad", 0, 34.0, 30.0),
+            ("pad", 3, 51.0, 15.0),
+            ("pad", 1, 128.0, 33.0),
+            ("reed", 3, 155.0, 37.0),
+            ("reed", 0, 164.0, 38.0),
+        ],
+        _ => &[],
+    };
+    for &(name, frame, x, y) in things {
+        d.sprite(name, vec2(PICTURE.x + x, PICTURE.y + y)).frame(frame).tag(HUD_TAG, BOOK_ID);
+    }
+}
+
 /// The picture of `entry`, found or not, in `PICTURE`.
 fn draw_picture(world: &World, entry: Entry, d: &mut DrawList) {
     let known = found(world, entry).is_some();
@@ -310,6 +340,9 @@ fn draw_picture(world: &World, entry: Entry, d: &mut DrawList) {
         Entry::Animal(_) => GRASS_COLOR,
     };
     d.rect(PICTURE, back).tag(HUD_TAG, BOOK_ID);
+    if known {
+        draw_place(back, d);
+    }
     d.rect_outline(PICTURE, DIM_COLOR).tag(HUD_TAG, BOOK_ID);
     let foot = vec2(PICTURE.center().x.floor(), PICTURE.bottom() - 8.0);
     match entry {

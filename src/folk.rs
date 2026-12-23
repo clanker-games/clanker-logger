@@ -1231,10 +1231,9 @@ pub fn wrap(text: &str, columns: usize) -> Vec<String> {
 
 /// The talk box, in screen space, over the menu and under the hint bar.
 pub fn draw_talk(world: &World, d: &mut DrawList) {
-    use crate::hud::{BAND_COLOR, HUD_TAG, KEY_COLOR, TEXT_COLOR};
+    use crate::hud::{HUD_TAG, KEY_COLOR, TEXT_COLOR};
     let Some(talk) = world.town.talk else { return };
-    d.rect(BOX, BAND_COLOR).tag(HUD_TAG, TALK_ID);
-    d.rect_outline(BOX, TEXT_COLOR).tag(HUD_TAG, TALK_ID);
+    crate::hud::panel(BOX, TALK_ID, d);
     let left = BOX.x + 6.0;
     d.text(vec2(left, BOX.y + 4.0), talk.title(), KEY_COLOR).tag(HUD_TAG, TALK_ID);
     for (index, line) in talk.lines(world).iter().enumerate() {

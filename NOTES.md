@@ -22,9 +22,13 @@ v0.3, dated today, and commits nothing. -->
 - Deer flick their ears and bound away, rabbits hop off the ground, and the cow swishes its tail, grazes and chews.
 - The truck and the tractor are redrawn, with you in the window at the wheel.
 
+- The train's rods turn as it runs, fish leap, raindrops splash, and the church bell swings when it rings.
+
 ## Controls
 
 ## Interface
+
+- Menus, the map and the talk box sit in a wooden frame, and the book shows each animal and fish where it lives.
 
 ## Fixes
 

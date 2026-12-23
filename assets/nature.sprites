@@ -563,3 +563,27 @@ O.x.OE..OE.O.E..O.E.
 ..Ox.E.O.E.x.EO..x..
 .E...O.xO.O.E..O....
 ......E...x..O......
+
+sprite church_bell
+origin 6 4
+hhhhhhFFhhhh
+hhhhhEEEEhhh
+hhhhFEEEEhhh
+hhhFEEEEhhhh
+hhhFEEEEhhhh
+hhEFEEEEhhhh
+hEFEEEEhhhhh
+hhhEEFhhhhhh
+hhhhhhhhhhhh
+hhhhhhhhhhhh
+
+hhhhFFhhhhhh
+hhhEEEEhhhhh
+hhhEEEEFhhhh
+hhhhEEEEFhhh
+hhhhEEEEFhhh
+hhhhEEEEFEhh
+hhhhhEEEEFEh
+hhhhhhFEEhhh
+hhhhhhhhhhhh
+hhhhhhhhhhhh

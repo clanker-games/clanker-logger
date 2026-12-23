@@ -567,6 +567,13 @@ pub fn signal_frame(rail: &Rail, index: usize) -> u32 {
 pub fn draw_one(world: &World, index: usize, d: &mut DrawList) {
     let (_, at, name, frame, (kind, id)) = drawables(world)[index];
     d.sprite(name, at).frame(frame).tag(kind, id);
+    if let Some(train) = world.rail.train.as_ref().filter(|_| name == "engine") {
+        // Its rods, by how far it has run (D112); running north, they are up by
+        // its front.
+        let up = if train.heading == Facing::Up { 19.0 } else { 0.0 };
+        let turn = train.nose.div_euclid(3).rem_euclid(4) as u32;
+        d.sprite("engine_rods", at - vec2(0.0, up)).frame(turn).tag(kind, id);
+    }
     if let Some(train) = &world.rail.train
         && kind == TRAIN_TAG
         && id > 0

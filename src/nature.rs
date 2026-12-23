@@ -93,6 +93,8 @@ fn sprig(map: &Map, col: i64, row: i64, season: Season) -> Option<(Vec2, u32, u3
     }
     let drift = hash(col.div_euclid(9), row.div_euclid(7) ^ 0x4400);
     let look = if (h >> 6).is_multiple_of(3) { (h >> 8) % LOOKS } else { drift % LOOKS };
+    // Mushrooms are a find: most of theirs are dry grass.
+    let look = if season == Season::Fall && look == 1 && !(h >> 21).is_multiple_of(4) { 0 } else { look };
     let rect = map.cell_rect(Cell::new(col as u32, row as u32));
     let at = vec2(rect.x + 1.0 + ((h >> 12) % 6) as f32, rect.y + 2.0 + ((h >> 16) % 6) as f32);
     Some((at, first + look, h))
@@ -222,6 +224,9 @@ pub fn draw_air(world: &World, map: &Map, trees: &[Tree], d: &mut DrawList) {
     for (index, at) in hearths(world).into_iter().enumerate() {
         hearth(world, at, index as u32, d);
     }
+    if season != Season::Winter {
+        leaps(world, map, view, d);
+    }
     if season == Season::Fall {
         for tree in trees.iter().filter(|tree| tree.species != Species::Pine) {
             falling_leaf(world, map, tree, view, d);
@@ -258,6 +263,51 @@ fn butterfly(map: &Map, corner: Vec2, h: u32, since: i64, id: u32, d: &mut DrawL
         d.rect(Rect::new(at.x, at.y, 1.0, 1.0), Color::hex(0x1a1c2c)).tag(AIR_TAG, id);
     } else {
         d.rect(Rect::new(at.x, at.y - 1.0, 1.0, 2.0), color).tag(AIR_TAG, id);
+    }
+}
+
+/// How often a stretch of water may have a fish leap, and a leap's steps.
+const LEAP_TURN: i64 = 840;
+const LEAP_STEPS: i64 = 34;
+
+/// Now and then a fish leaps, over open water outside winter: up and over in an
+/// arc, a ring where it left and another where it goes back in.
+fn leaps(world: &World, map: &Map, view: Rect, d: &mut DrawList) {
+    for (index, (corner, h, since)) in blocks(world, view, LEAP_TURN, 0x9d).into_iter().enumerate() {
+        if since >= LEAP_STEPS + 18 || !h.is_multiple_of(3) {
+            continue;
+        }
+        let from = corner + vec2(((h >> 5) % 56) as f32 + 4.0, ((h >> 12) % 48) as f32);
+        let way = if (h >> 20).is_multiple_of(2) { 1.0 } else { -1.0 };
+        let to = from + vec2(12.0 * way, 0.0);
+        let open = |at: Vec2| map.cell_at(at).is_some_and(|cell| water::open(map, cell));
+        if !open(from) || !open(to) {
+            continue;
+        }
+        let id = 1000 + index as u32;
+        let ring = |at: Vec2, age: i64, d: &mut DrawList| {
+            if (0..18).contains(&age) {
+                let r = 1.0 + age as f32 / 4.0;
+                for (dx, dy) in [(-r, 0.0), (r, 0.0), (-r * 0.6, -1.0), (r * 0.6, -1.0), (-r * 0.6, 1.0), (r * 0.6, 1.0)] {
+                    let dot = vec2((at.x + dx).round(), (at.y + dy).round());
+                    d.rect(Rect::new(dot.x, dot.y, 1.0, 1.0), Color::hex(0x9a9ba3)).tag(AIR_TAG, id);
+                }
+            }
+        };
+        ring(from, since, d);
+        ring(to, since - LEAP_STEPS, d);
+        if since < LEAP_STEPS {
+            let t = since as f32 / LEAP_STEPS as f32;
+            let at = from + vec2(12.0 * way * t, -4.0 * 11.0 * t * (1.0 - t));
+            let at = vec2(at.x.round(), at.y.round());
+            // Nose up, level, then down.
+            let tilt = if t < 0.35 { 1.0 } else if t < 0.65 { 0.0 } else { -1.0 };
+            for (back, color) in [(0.0, 0x9a9ba3), (1.0, 0xf2efe0), (2.0, 0x9a9ba3), (3.0, 0x686b7a)] {
+                let drop = if back >= 2.0 { tilt } else { 0.0 };
+                d.rect(Rect::new(at.x - back * way, at.y + drop, 1.0, if back == 1.0 { 2.0 } else { 1.0 }), Color::hex(color))
+                    .tag(AIR_TAG, id);
+            }
+        }
     }
 }
 

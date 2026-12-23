@@ -362,8 +362,7 @@ fn dot(d: &mut DrawList, at: Vec2, size: f32, color: Color, mark: Mark) {
 /// The map screen, in screen space, over the frame and under the hint bar.
 pub fn draw(world: &World, d: &mut DrawList) {
     let Some(open) = world.overview else { return };
-    d.rect(PANEL, BAND_COLOR).tag(HUD_TAG, OVERVIEW_ID);
-    d.rect_outline(PANEL, TEXT_COLOR).tag(HUD_TAG, OVERVIEW_ID);
+    crate::hud::panel(PANEL, OVERVIEW_ID, d);
     // The pages along the top, the one shown in cream (D101).
     let mut x = 12.0;
     for page in Page::ALL {

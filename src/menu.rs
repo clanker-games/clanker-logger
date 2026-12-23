@@ -38,7 +38,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::bucking::meters_text;
-use crate::hud::{BAND_COLOR, HUD_TAG, KEY_COLOR, TEXT_COLOR};
+use crate::hud::{HUD_TAG, KEY_COLOR, TEXT_COLOR};
 use crate::projects::{self, Project};
 use crate::quests::Quest;
 use crate::{Event, Item, Store, World, clock, errand, felling, orders, quests, shed, shop, warehouse, workshop};
@@ -913,8 +913,7 @@ pub fn lines(world: &World) -> Vec<String> {
 /// item picked described at the foot under a rule.
 pub fn draw(world: &World, d: &mut DrawList) {
     let Some(menu) = world.menu else { return };
-    d.rect(PANEL, BAND_COLOR).tag(HUD_TAG, MENU_ID);
-    d.rect_outline(PANEL, TEXT_COLOR).tag(HUD_TAG, MENU_ID);
+    crate::hud::panel(PANEL, MENU_ID, d);
     let put = |d: &mut DrawList, y: f32, parts: &[Part]| {
         for part in parts {
             let at = vec2(TEXT_LEFT + 8.0 * part.col as f32, y);

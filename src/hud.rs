@@ -27,6 +27,25 @@ pub const BAND_COLOR: Color = Color::hex(0x1a1c2c);
 pub const KEY_COLOR: Color = Color::hex(0xe8b83f);
 pub const TEXT_COLOR: Color = Color::hex(0xf2efe0);
 
+/// The wood of a panel's frame, from its lit edge to the shade inside it.
+const FRAME: [Color; 3] = [Color::hex(0xa08257), Color::hex(0x85603f), Color::hex(0x36262a)];
+const NAIL: Color = Color::hex(0x9a9ba3);
+
+/// A panel of the menus: the dark board text is read on, in a frame of planed
+/// wood with a nail in each corner (D112), all inside `rect`.
+pub fn panel(rect: Rect, id: u32, d: &mut DrawList) {
+    d.rect(rect, BAND_COLOR).tag(HUD_TAG, id);
+    for (index, color) in FRAME.into_iter().enumerate() {
+        let by = index as f32;
+        let inner = Rect::new(rect.x + by, rect.y + by, rect.w - 2.0 * by, rect.h - 2.0 * by);
+        d.rect_outline(inner, color).tag(HUD_TAG, id);
+    }
+    for (x, y) in [(rect.x, rect.y), (rect.right() - 3.0, rect.y), (rect.x, rect.bottom() - 3.0), (rect.right() - 3.0, rect.bottom() - 3.0)] {
+        d.rect(Rect::new(x, y, 3.0, 3.0), FRAME[1]).tag(HUD_TAG, id);
+        d.rect(Rect::new(x + 1.0, y + 1.0, 1.0, 1.0), NAIL).tag(HUD_TAG, id);
+    }
+}
+
 /// The canvas holds 40 glyphs across.
 pub const COLUMNS: usize = 40;
 
