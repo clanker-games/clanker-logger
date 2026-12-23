@@ -257,59 +257,80 @@ fn block(map: &Map, x: u32, y: u32) -> Option<Color> {
     best.map(|(_, color)| color)
 }
 
-/// The map's grass and trees in the season (D112): the grass, and the shade and
-/// the lit top of a pine's crown and of a leafy tree's.
-struct Look {
-    grass: Color,
-    pine: [Color; 2],
-    leafy: [Color; 2],
-}
-
-impl Look {
-    fn now(world: &World) -> Look {
-        let (grass, pine, leafy) = match crate::seasons::now(world) {
-            Season::Winter => (Color::hex(0xc4cfdc), [0x183230, 0x3a6b51], [0x686b7a, 0x9a9ba3]),
-            Season::Spring => (Color::hex(0x6f9a4e), [0x183230, 0x3a6b51], [0x4a7840, 0xa3b859]),
-            Season::Summer => (GRASS, [0x183230, 0x3a6b51], [0x33593a, 0x6f9a4e]),
-            Season::Fall => (GRASS, [0x183230, 0x3a6b51], [0xa3343a, 0xc4652c]),
-        };
-        Look { grass, pine: pine.map(Color::hex), leafy: leafy.map(Color::hex) }
+/// The map's grass in the season (D112).
+fn grass(season: Season) -> Color {
+    match season {
+        Season::Winter => Color::hex(0xc4cfdc),
+        Season::Spring => Color::hex(0x6f9a4e),
+        Season::Summer | Season::Fall => GRASS,
     }
 }
 
-/// The crowns over `runs`' trees, as runs too: a leafy tree's block in its own
-/// color, and the top of each clump lit, where no tree stands above it.
-fn crowns(world: &World, look: &Look) -> Vec<(u32, u32, u32, Color)> {
-    let map = &world.map;
+/// The frame of `map_tree` of a tree in the season, one of two in fall by `h`.
+fn tree_look(season: Season, leafy: bool, h: u32) -> u32 {
+    match (season, leafy) {
+        (Season::Winter, false) => 1,
+        (_, false) => 0,
+        (Season::Spring, true) => 2,
+        (Season::Summer, true) => 3,
+        (Season::Fall, true) => 4 + u32::from(h.is_multiple_of(3)),
+        (Season::Winter, true) => 6,
+    }
+}
+
+/// The spacing of the map's little trees, across and down, and the least of the
+/// ground of one that has trees on it.
+const STAND: (u32, u32) = (5, 4);
+const LEAST: usize = 5;
+
+/// The map's woods (D112): a little tree wherever the ground round it is mostly
+/// trees, clear of the roads, the water and the buildings. Each is its foot from
+/// the map's top left, and whether it is a leafy one.
+pub fn woods(map: &Map, trees: &[crate::trees::Tree]) -> Vec<(u32, u32, bool)> {
     let (w, h) = (map.width().div_ceil(CELLS), map.height().div_ceil(CELLS));
     let at = |x: u32, y: u32| (y * w + x) as usize;
     let mut leafy = vec![false; (w * h) as usize];
-    for tree in world.trees.iter().filter(|tree| tree.species != Species::Pine) {
+    for tree in trees.iter().filter(|tree| tree.species == Species::Maple) {
         let (x, y) = (tree.trunk.col / CELLS, tree.trunk.row / CELLS);
         if x < w && y < h {
             leafy[at(x, y)] = true;
         }
     }
-    let wood: Vec<bool> = (0..h).flat_map(|y| (0..w).map(move |x| (x, y))).map(|(x, y)| block(map, x, y) == Some(TREES)).collect();
-    let mut found: Vec<(u32, u32, u32, Color)> = Vec::new();
-    for y in 0..h {
-        for x in 0..w {
-            if !wood[at(x, y)] {
+    let ground: Vec<Option<Color>> = (0..h).flat_map(|y| (0..w).map(move |x| (x, y))).map(|(x, y)| block(map, x, y)).collect();
+    let mut found = Vec::new();
+    for row in 0..h / STAND.1 {
+        for col in 0..w / STAND.0 {
+            let jog = crate::trees::hash(col ^ 0x91, row);
+            let x = col * STAND.0 + 2 + (jog >> 9) % 4;
+            let y = row * STAND.1 + 4 + (jog >> 17) % 3;
+            if x + 3 > w || y >= h {
                 continue;
             }
-            let lit = y == 0 || !wood[at(x, y - 1)];
-            let color = match (leafy[at(x, y)], lit) {
-                (true, lit) => look.leafy[usize::from(lit)],
-                (false, true) => look.pine[1],
-                (false, false) => continue,
-            };
-            match found.last_mut() {
-                Some(run) if run.1 == y && run.0 + run.2 == x && run.3 == color => run.2 += 1,
-                _ => found.push((x, y, 1, color)),
+            let around = || (y.saturating_sub(4)..=y).flat_map(|y| (x - 2..=x + 2).map(move |x| (x, y)));
+            let wood = around().filter(|&(x, y)| x < w && ground[at(x, y)] == Some(TREES)).count();
+            let clear = around().all(|(x, y)| x >= w || ground[at(x, y)].is_none_or(|color| color == TREES));
+            if wood >= LEAST && clear {
+                let leaves = around().filter(|&(x, y)| x < w && leafy[at(x, y)]).count();
+                found.push((x, y, leaves * 2 > wood));
             }
         }
     }
     found
+}
+
+/// A map's picture with its top left at `at`: the grass, the water, the roads
+/// and what is built, then its woods.
+fn picture(world: &World, map: &Map, trees: &[crate::trees::Tree], at: Vec2, id: u32, d: &mut DrawList) {
+    let season = crate::seasons::now(world);
+    let size = size(map);
+    d.rect(Rect::new(at.x, at.y, size.x, size.y), grass(season)).tag(HUD_TAG, id);
+    for (x, y, w, color) in runs(map).into_iter().filter(|run| run.3 != TREES) {
+        d.rect(Rect::new(at.x + x as f32, at.y + y as f32, w as f32, 1.0), color).tag(HUD_TAG, id);
+    }
+    for (x, y, leafy) in woods(map, trees) {
+        let look = tree_look(season, leafy, crate::trees::hash(x, y));
+        d.sprite("map_tree", at + vec2(x as f32, y as f32 + 1.0)).frame(look).tag(HUD_TAG, id);
+    }
 }
 
 /// The size of a map on the screen.
@@ -394,7 +415,7 @@ fn side(mark: Mark) -> Side {
     }
 }
 
-/// A label beside a mark at `at`, on an ink band so it reads over the map.
+/// A label beside a mark at `at`, edged in ink so it reads over the map.
 fn label(d: &mut DrawList, at: Vec2, text: &str, side: Side, color: Color) {
     let w = 8.0 * text.len() as f32;
     let top_left = match side {
@@ -403,8 +424,9 @@ fn label(d: &mut DrawList, at: Vec2, text: &str, side: Side, color: Color) {
         Side::Above => vec2(at.x - (w / 2.0).floor(), at.y - 12.0),
         Side::Below => vec2(at.x - (w / 2.0).floor(), at.y + 4.0),
     };
-    let band = Rect::new(top_left.x - 1.0, top_left.y - 1.0, w + 1.0, 9.0);
-    d.rect(band, BAND_COLOR).tag(HUD_TAG, OVERVIEW_ID);
+    for (x, y) in [(-1.0, -1.0), (0.0, -1.0), (1.0, -1.0), (-1.0, 0.0), (1.0, 0.0), (-1.0, 1.0), (0.0, 1.0), (1.0, 1.0)] {
+        d.text(top_left + vec2(x, y), text, BAND_COLOR).tag(HUD_TAG, OVERVIEW_ID);
+    }
     d.text(top_left, text, color).tag(HUD_TAG, OVERVIEW_ID);
 }
 
@@ -415,6 +437,26 @@ fn dot(d: &mut DrawList, at: Vec2, size: f32, color: Color, mark: Mark) {
     let ring = Rect::new(inner.x - 1.0, inner.y - 1.0, size + 2.0, size + 2.0);
     d.rect(ring, BAND_COLOR).tag(HUD_TAG, mark.id());
     d.rect(inner, color).tag(HUD_TAG, mark.id());
+}
+
+/// The building over a place's mark, if one stands there: its frame of
+/// `map_house`.
+fn house(world: &World, mark: Mark) -> Option<u32> {
+    match mark {
+        Mark::Home => Some(0),
+        Mark::Mill => crate::mill::owned(world).then_some(1),
+        Mark::Station => world.station.is_some().then_some(2),
+        Mark::Cabin => Some(3),
+        _ => None,
+    }
+}
+
+/// A place's mark, or its building over it.
+fn place_mark(world: &World, at: Vec2, color: Color, mark: Mark, d: &mut DrawList) {
+    dot(d, at, 2.0, color, mark);
+    if let Some(look) = house(world, mark) {
+        d.sprite("map_house", at + vec2(0.0, 3.0)).frame(look).tag(HUD_TAG, mark.id());
+    }
 }
 
 /// The map screen, in screen space, over the frame and under the hint bar.
@@ -447,16 +489,7 @@ pub fn draw(world: &World, d: &mut DrawList) {
     let area = Rect::new(MAP_AT.x, MAP_AT.y, size(map).x, size(map).y);
     d.rect_outline(Rect::new(area.x - 1.0, area.y - 1.0, area.w + 2.0, area.h + 2.0), DIM_COLOR)
         .tag(HUD_TAG, OVERVIEW_ID);
-    let look = Look::now(world);
-    d.rect(area, look.grass).tag(HUD_TAG, OVERVIEW_ID);
-    for (x, y, w, color) in runs(map) {
-        let run = Rect::new(MAP_AT.x + x as f32, MAP_AT.y + y as f32, w as f32, 1.0);
-        d.rect(run, if color == TREES { look.pine[0] } else { color }).tag(HUD_TAG, OVERVIEW_ID);
-    }
-    for (x, y, w, color) in crowns(world, &look) {
-        let run = Rect::new(MAP_AT.x + x as f32, MAP_AT.y + y as f32, w as f32, 1.0);
-        d.rect(run, color).tag(HUD_TAG, OVERVIEW_ID);
-    }
+    picture(world, map, &world.trees, MAP_AT, OVERVIEW_ID, d);
 
     // The town, a box of its own at the far end of the west road.
     let town = &world.town.map;
@@ -467,11 +500,7 @@ pub fn draw(world: &World, d: &mut DrawList) {
         DIM_COLOR,
     )
     .tag(HUD_TAG, Mark::Town.id());
-    d.rect(town_box, look.grass).tag(HUD_TAG, Mark::Town.id());
-    for (x, y, w, color) in runs(town) {
-        let run = Rect::new(box_at.x + x as f32, box_at.y + y as f32, w as f32, 1.0);
-        d.rect(run, if color == TREES { look.pine[0] } else { color }).tag(HUD_TAG, Mark::Town.id());
-    }
+    picture(world, town, &[], box_at, Mark::Town.id(), d);
     if let Some(west) = map.spawns_of("west").next() {
         let end = place_cell(map, MAP_AT, west);
         let mut x = town_box.right() + 1.0;
@@ -493,7 +522,7 @@ pub fn draw(world: &World, d: &mut DrawList) {
                 Mark::Home => Color::hex(0xd4594a),
                 _ => PLACE_COLOR,
             };
-            dot(d, at, 2.0, color, mark);
+            place_mark(world, at, color, mark, d);
         }
         if let (Some(text), Some(cell)) = (text, cells.first()) {
             let at = place_cell(map, MAP_AT, *cell);
@@ -504,7 +533,7 @@ pub fn draw(world: &World, d: &mut DrawList) {
     // The mill, at its sign till it is bought and then at the mill (D78).
     if let Some(at) = mill_at(world) {
         let at = place(map, MAP_AT, at);
-        dot(d, at, 2.0, PLACE_COLOR, Mark::Mill);
+        place_mark(world, at, PLACE_COLOR, Mark::Mill, d);
         label(d, at, "Mill", side(Mark::Mill), TEXT_COLOR);
     }
 

@@ -194,6 +194,9 @@ pub fn draw_ground(world: &World, map: &Map, trees: &[Tree], view: Rect, d: &mut
             }
         }
     }
+    if season == Season::Winter {
+        ice_edges(map, view, d);
+    }
     for (col, row, kind) in cells(map, view, 12.0) {
         let id = (row * 1000 + col) as u32;
         match kind {
@@ -209,6 +212,36 @@ pub fn draw_ground(world: &World, map: &Map, trees: &[Tree], view: Rect, d: &mut
             "dirt" | "paving" | "ballast" if season == Season::Winter => frost(map, (col, row), kind, id, d),
             "dirt" => scrap(map, (col, row), season, id, d),
             _ => {}
+        }
+    }
+    mist(world, map, view, d);
+}
+
+/// The shapes of a slab of ice: each comes in its own colors, then flat in its
+/// edge's and then in the thin ice's.
+const ICES: u32 = 3;
+
+/// Where the ice of a shore cell lies, `near` pixels toward the land `(dc, dr)`
+/// away.
+fn ice_at(middle: Vec2, dc: i64, dr: i64, near: f32) -> Vec2 {
+    middle + vec2(dc as f32, dr as f32) * near
+}
+
+/// Under winter's ice, where it meets the water: thin ice, then the slab's edge,
+/// all of them before any slab so that they show along the water alone.
+fn ice_edges(map: &Map, view: Rect, d: &mut DrawList) {
+    let shores: Vec<(i64, i64, i64, i64)> = (cells(map, view, 12.0).into_iter())
+        .filter(|&(_, _, kind)| kind == water::WATER_KIND)
+        .filter_map(|(col, row, _)| shore(map, col, row).map(|(dc, dr)| (col, row, dc, dr)))
+        .collect();
+    for (look, near) in [(2, -1.0), (1, 1.0)] {
+        for &(col, row, dc, dr) in &shores {
+            let h = hash(col, row ^ 0x2a00);
+            let middle = map.cell_rect(Cell::new(col as u32, row as u32)).center();
+            d.sprite("ice", ice_at(middle, dc, dr, near))
+                .frame(look * ICES + h % ICES)
+                .flip_x((h >> 4).is_multiple_of(2))
+                .tag(BANK_TAG, (row * 1000 + col) as u32);
         }
     }
 }
@@ -238,8 +271,7 @@ fn bank(world: &World, map: &Map, (col, row): (i64, i64), season: Season, id: u3
         return;
     };
     if season == Season::Winter {
-        let toward = vec2(dc as f32, dr as f32) * 2.0;
-        d.sprite("ice", middle + toward).frame(h % 3).flip_x((h >> 4).is_multiple_of(2)).tag(BANK_TAG, id);
+        d.sprite("ice", ice_at(middle, dc, dr, 2.0)).frame(h % ICES).flip_x((h >> 4).is_multiple_of(2)).tag(BANK_TAG, id);
     }
     let clump = hash(col.div_euclid(4), row.div_euclid(4) ^ 0x700);
     if !clump.is_multiple_of(2) || (h >> 7).is_multiple_of(4) {
@@ -285,7 +317,6 @@ pub fn draw_air(world: &World, map: &Map, trees: &[Tree], d: &mut DrawList) {
     if clear {
         clouds(world, view, d);
     }
-    mist(world, map, view, d);
     for (index, at) in hearths(world).into_iter().enumerate() {
         hearth(world, at, index as u32, d);
     }
@@ -371,7 +402,8 @@ fn mist_thin(world: &World) -> Option<u32> {
     (share > 0.08).then_some(if share > 0.6 { 0 } else if share > 0.3 { 1 } else { 2 })
 }
 
-/// Mist lying on the water of a dry morning (D112), sliding slowly west and back.
+/// Mist lying on the water of a dry morning (D112), under every figure, sliding
+/// slowly west and back.
 fn mist(world: &World, map: &Map, view: Rect, d: &mut DrawList) {
     let Some(thin) = mist_thin(world).filter(|_| seasons::weather(world) == Weather::Clear) else { return };
     let time = water::time(world) as f32;

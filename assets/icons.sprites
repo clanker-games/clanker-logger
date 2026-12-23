@@ -692,3 +692,87 @@ EEEEEEEFF
 ..yyxyi..
 ..nyyim..
 .nnmmmnm.
+
+# The map's little trees (D112), their foot at the bottom middle: a pine, one in
+# snow, then a leafy tree in spring, summer, two of fall, and bare.
+sprite map_tree
+origin 2 6
+..g..
+.ggf.
+.gff.
+ggffe
+.ffe.
+..h..
+
+..w..
+.wgf.
+.gff.
+wgSfe
+.ffe.
+..h..
+
+.....
+.dGd.
+dGddc
+.dcc.
+..h..
+.....
+
+.....
+.dcc.
+dccbb
+.cbb.
+..h..
+.....
+
+.....
+.Oxv.
+xxvvu
+.vvu.
+..h..
+.....
+
+.....
+.EEF.
+EEFFO
+.FFO.
+..h..
+.....
+
+.....
+.p.p.
+..p.o
+.op..
+..o..
+.....
+
+# Its buildings: home, the mill, the station and the cabin.
+sprite map_house
+origin 4 6
+..ppppp..
+.ppppppo.
+.xvvvvvu.
+.xvhhvvu.
+.xvhhvvu.
+.........
+
+..ooooo..
+.oooooko.
+.jiiiiih.
+.jikkiih.
+.jikkiih.
+.........
+
+..uuuuu..
+.uuuuuuh.
+.EEEEEEF.
+.EEhhEEF.
+.EEhhEEF.
+.........
+
+..iiiii..
+.iiiiiih.
+.njjjjji.
+.njhhjji.
+.njhhjji.
+.........

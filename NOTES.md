@@ -40,6 +40,8 @@ v0.3, dated today, and commits nothing. -->
 - What you pick up comes up off the ground into your arms.
 - Left standing, the logger stretches and wipes their brow.
 - Each season blows in on its first morning: petals, seeds, leaves, then snow.
+- The map is a drawn one: little trees where the woods stand, in the season's colors, thinning as you fell them, and little buildings at home, the cabin and what you have built.
+- Winter's ice has an edge, and thin ice past it, where it meets the water.
 - Mist lies on the water of a dry morning and thins away, and at night the moon glitters on it.
 - The marks on the ground are painted corners with dashes between, which wake when you stand in one. Where a tree will fall shows on the snow too, its dashes running the way it falls.
 - The river's mill has a blade on its bench and a trimmed window and door.

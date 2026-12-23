@@ -346,3 +346,26 @@ fn a_list_longer_than_its_room_scrolls_an_entry_at_a_time() {
     assert_eq!(listed(&world), top);
     world.check_invariants().unwrap();
 }
+
+#[test]
+fn the_map_s_little_trees_stand_where_the_woods_do_and_clear_of_everything_else() {
+    let world = world_at("clearing");
+    let map = &world.map;
+    let woods = overview::woods(map, &world.trees);
+    assert!((400..1200).contains(&woods.len()), "{} trees", woods.len());
+    assert!(woods.iter().any(|wood| wood.2) && woods.iter().any(|wood| !wood.2), "pines and maples");
+    let trees = Color::hex(0x183230);
+    for (x, y, w, color) in overview::runs(map).into_iter().filter(|run| run.3 != trees) {
+        let over = woods.iter().find(|&&(at, foot, _)| y <= foot && y + 4 >= foot && x < at + 3 && x + w + 2 > at);
+        assert_eq!(over, None, "over {color:?} at ({x}, {y})");
+    }
+    // Felled, they are gone from it.
+    let mut bare = world.map.clone();
+    let cells: Vec<Cell> = (0..bare.height()).flat_map(|row| (0..bare.width()).map(move |col| Cell::new(col, row))).collect();
+    for cell in cells {
+        if bare.kind(cell) == Some("trunk") {
+            bare.set(cell, "grass");
+        }
+    }
+    assert!(overview::woods(&bare, &[]).is_empty());
+}
