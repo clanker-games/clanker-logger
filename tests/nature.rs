@@ -1,0 +1,122 @@
+//! The small life of the place (D112): what grows in the grass in its season and
+//! bends from the logger's boots, the banks' reeds, pads and ice, fall's leaves,
+//! smoke from the hearths, butterflies by day and fireflies by night. All of it
+//! is the same every time it is drawn, and none of it is the world's.
+
+mod common;
+
+use common::{draw_list, hold, index_of, world_at};
+use engine::prelude::*;
+use logger::World;
+use logger::nature::{self, AIR_TAG, BANK_TAG, HEARTH_TAG, LITTER_TAG, SPRIG_TAG};
+use logger::seasons::{self, Season};
+
+fn at(start: &str, season: Season) -> World {
+    let mut world = world_at(start);
+    logger::scenarios::in_season(&mut world, season);
+    world
+}
+
+fn count(world: &World, tag: &str) -> usize {
+    draw_list(world).tagged(tag).count()
+}
+
+/// The sprite, the frame and the place of each command under `tag`.
+fn sprites(world: &World, tag: &str) -> Vec<(String, u32, Vec2)> {
+    (draw_list(world).tagged(tag))
+        .filter_map(|command| match &command.op {
+            Op::Sprite { name, frame, pos, .. } => Some((name.to_string(), *frame, *pos)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn the_grass_grows_its_season_s_own_on_the_ground_under_every_shadow() {
+    for (season, looks) in [(Season::Spring, 0..12), (Season::Summer, 12..24), (Season::Fall, 24..36)] {
+        let world = at("clearing", season);
+        let list = draw_list(&world);
+        let sprigs = sprites(&world, SPRIG_TAG);
+        assert!((10..=140).contains(&sprigs.len()), "{} sprigs in {season:?}", sprigs.len());
+        assert!(sprigs.iter().all(|(_, frame, _)| looks.contains(frame)), "{season:?}");
+        let last = list.commands().iter().rposition(|c| c.tag.is_some_and(|t| t.kind == SPRIG_TAG)).expect("one");
+        assert!(last < index_of(&list, logger::player::SHADOW_TAG, 0), "under the shadows");
+        assert_eq!(sprigs, sprites(&world, SPRIG_TAG), "the same every time");
+    }
+    assert_eq!(count(&at("clearing", Season::Winter), SPRIG_TAG), 0, "under the snow");
+}
+
+#[test]
+fn a_sprig_bends_away_from_the_logger_s_boots() {
+    let mut world = at("clearing", Season::Summer);
+    let (_, _, root) = sprites(&world, SPRIG_TAG)[0].clone();
+    let near = |world: &World| sprites(world, SPRIG_TAG).into_iter().find(|(_, _, pos)| *pos == root).expect("it").1 % 3;
+    world.player = logger::Player::standing_at((root.x as i32 - 3, root.y as i32));
+    assert_eq!(near(&world), 2, "to the right of them it leans right");
+    world.player = logger::Player::standing_at((root.x as i32 + 3, root.y as i32));
+    assert_eq!(near(&world), 1);
+}
+
+#[test]
+fn the_banks_have_reeds_and_winter_s_have_ice() {
+    let names = |season: Season| -> Vec<String> {
+        sprites(&at("fishing", season), BANK_TAG).into_iter().map(|(name, ..)| name).collect()
+    };
+    for season in [Season::Spring, Season::Summer, Season::Fall] {
+        assert!(names(season).iter().any(|name| name == "reed"), "{season:?}");
+        assert!(names(season).iter().all(|name| name != "ice"), "{season:?}");
+    }
+    assert!(names(Season::Winter).iter().filter(|name| *name == "ice").count() > 10);
+    assert!(names(Season::Winter).iter().all(|name| name != "pad"));
+}
+
+#[test]
+fn a_maple_stands_in_its_leaves_in_fall_alone() {
+    assert!(count(&at("maple", Season::Fall), LITTER_TAG) > 5);
+    assert_eq!(count(&at("maple", Season::Summer), LITTER_TAG), 0);
+}
+
+#[test]
+fn the_hearths_smoke_all_winter_and_never_on_a_summer_s_day() {
+    let winter = at("square", Season::Winter);
+    assert_eq!(nature::hearths(&winter).len(), logger::town::HOMES);
+    assert!(count(&winter, HEARTH_TAG) > 4);
+    assert!(nature::hearths(&at("square", Season::Summer)).is_empty());
+    assert!(nature::hearths(&at("square", Season::Spring)).is_empty(), "a spring day is warm enough");
+    // The cabin's, once it is whole.
+    assert!(nature::hearths(&at("cabin", Season::Winter)).is_empty());
+    assert_eq!(nature::hearths(&at("cabin_whole", Season::Winter)).len(), 1);
+}
+
+#[test]
+fn butterflies_come_by_day_and_fireflies_by_night_in_the_warm_seasons_alone() {
+    let seen = |mut world: World| {
+        (0..12).any(|_| {
+            hold(&mut world, Input::NONE, 60);
+            count(&world, AIR_TAG) > 0
+        })
+    };
+    assert!(seen(at("clearing", Season::Summer)), "a butterfly");
+    assert!(!seen(at("clearing", Season::Winter)));
+    let night = |season: Season| {
+        let mut world = at("clearing", season);
+        let clock = &world.tuning.clock;
+        world.clock.tick = ((clock.day + clock.dusk + 10.0) * 60.0) as u32;
+        assert_eq!(logger::clock::now(&world), logger::clock::Part::Night);
+        world
+    };
+    assert!(seen(night(Season::Summer)), "a firefly");
+    assert!(!seen(night(Season::Spring)));
+}
+
+#[test]
+fn mown_grass_grows_no_flowers() {
+    let mut world = at("clearing", Season::Summer);
+    let (_, _, root) = sprites(&world, SPRIG_TAG)[0].clone();
+    let cell = world.map.cell_at(root - vec2(0.0, 1.0)).expect("on the map");
+    let has = |world: &World| sprites(world, SPRIG_TAG).iter().any(|(_, _, pos)| *pos == root);
+    assert!(has(&world));
+    logger::lawn::mow(&mut world, cell, logger::Facing::Right);
+    assert!(!has(&world), "mown at {cell}");
+    assert_eq!(seasons::now(&world), Season::Summer);
+}

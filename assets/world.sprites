@@ -853,8 +853,8 @@ origin 3 4
 shade topleft
 outline ramp k
 .nnnn.
-nnmmnn
-innnni
+nAzzAn
+iAzyAi
 iiiiii
 iiiiii
 
@@ -868,10 +868,10 @@ iiiiii
 sprite log_butt_across
 origin 0 3
 kk
-nj
-mi
-ni
-mh
+nA
+Az
+Ay
+nz
 kk
 
 # Bark.
@@ -879,23 +879,23 @@ sprite log_across
 origin 0 3
 kk
 jj
+jj
 ii
-ii
-hh
+ih
 kk
 
 kk
+jm
 ji
-ii
-ih
+ij
 hh
 kk
 
 kk
 jj
-hi
+hj
 ii
-hh
+hi
 kk
 
 # The crown's tip, a pixel past the trunk each side.
@@ -913,20 +913,20 @@ kk.efe..
 # The butt, pointing down.
 sprite log_butt_down
 origin 3 0
-knmnmk
-kjiihk
+knAAnk
+kAzyzk
 
 # Bark, pointing down.
 sprite log_down
 origin 3 0
-kjiihk
-kjiihk
+kjjiik
+kjjihk
 
-kjiihk
-kiihhk
+kjjihk
+kmijhk
 
 kjhihk
-kjiihk
+kjjiik
 
 # The tip, pointing down.
 sprite log_tip_down
@@ -1970,8 +1970,8 @@ origin 3 4
 shade topleft
 outline ramp k
 .nnnn.
-nnmmnn
-pnnnnp
+nAzzAn
+pAzyAp
 pppppp
 pppppp
 
@@ -1996,10 +1996,10 @@ kkkkkkkk
 sprite maple_log_butt_across
 origin 0 3
 kk
-nq
-mp
-np
-mo
+nA
+Az
+Ay
+nz
 kk
 
 sprite maple_log_across
@@ -2038,8 +2038,8 @@ kk.cbc..
 
 sprite maple_log_butt_down
 origin 3 0
-knmnmk
-kqppok
+knAAnk
+kAzyzk
 
 sprite maple_log_down
 origin 3 0

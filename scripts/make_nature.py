@@ -1,0 +1,124 @@
+"""Writes `assets/nature.sprites`: the small life of the ground and the water
+(D112, `src/nature.rs`). `sprig`, what grows in the grass of spring, summer and
+fall; `reed`, at the water's edge; `pad`, lily pads on a pond; `ice`, along
+winter's banks; and `litter`, fall's leaves under a maple.
+
+A sprig and a reed are three frames a look: still, leaning left and leaning
+right, their upper rows moved a pixel. Sprigs are four looks a season, spring's
+first, then summer's and fall's. No shade and no outline, so stalks stay thin.
+
+Python's standard library alone, run by hand: `python scripts/make_nature.py`.
+The same bytes every run; an edit to the art goes here, not in the file.
+"""
+
+import pathlib
+
+OUT = pathlib.Path(__file__).resolve().parent.parent / "assets" / "nature.sprites"
+
+SPRIGS = [
+    # Spring: daisies, bluebells, buttercups, new grass.
+    ["..w......", ".wFw..w..", "..w..wFw.", "..b...w..", ".cb..b.d.", "..bc.bcb.", "...bcbb.."],
+    ["...t.....", "..tt..t..", "..ts.tt..", "...b.ts..", ".d.b.b.d.", "..cb.bc..", "...bcb..."],
+    [".F....F..", "FFE..FFE.", ".b.F..b..", ".b.b.b...", "..cbcb.d.", "..bcbbc..", "...bcb..."],
+    ["...G.....", ".G.d..G..", ".d.d.Gd..", "..dcdd.G.", ".cdccdcd.", "..cbcbc..", "...bcb..."],
+    # Summer: seed grass, poppies, white clover, thick grass.
+    ["..n...n..", ".n..n..n.", ".d..d..d.", "..d.dd.d.", "..cdcdd..", "..bcbcb..", "...bab..."],
+    [".x.......", "xvx...x..", ".v...xvx.", ".b....v..", ".cb..b.c.", "..bc.bcb.", "...bab..."],
+    [".w...w...", "wSw.wSw..", ".b...b.w.", ".cb.bcwSw", "..cbcb.b.", ".bccbcbc.", "..bab.b.."],
+    ["....d....", ".d..c..d.", ".c.dc.dc.", "..cdcdc..", ".bcbcbcb.", "..babab..", "...aba..."],
+    # Fall: dry grass, mushrooms, asters, a drift of leaves.
+    ["..F...F..", ".F..F..n.", ".n..E..n.", "..nFn.n..", "..EnEnn..", "..mEmEm..", "...mlm..."],
+    [".........", "...xx....", "..xwvx...", ".xvxxvx..", "...ww.xx.", "...wwxwvx", "...qw..w."],
+    ["..t...t..", ".tFt.tFt.", "..t...t..", "..bt..b..", ".mb.b.bm.", "..mb.bm..", "...mbm..."],
+    [".........", ".........", "....O....", ".E.OEO.x.", "O.xOxEOE.", ".OEOFxOxO", "..xE.OE.."],
+]
+
+REEDS = [
+    ["..i......", "..i...i..", "..i.d.i..", "..b.c.i..", ".cb.c.b..", ".cb.bcb.d", "..bcbcb.c", "..bcbcbc.", "..abcbab.", "...ababa."],
+    [".....d...", ".d...c...", ".c..dc..d", ".c..c..dc", "..c.c.c..", "..cbc.c..", "..bcbcb..", "..bcbcb..", "..ababa..", "...aba..."],
+    ["....i....", ".i..i....", ".i..i..d.", ".i.cb..c.", ".b.cb.cb.", ".bc.b.cb.", "..cbbcb..", "..bcbcb..", "..babab..", "...aba..."],
+]
+# Winter's, dry and standing in the ice.
+DRY = {"a": "h", "b": "m", "c": "n", "d": "F", "i": "i"}
+
+PADS = [
+    [".bccc..", "bcddcc.", "bcc.ccc", ".bbccb."],
+    [".cc..", "bcdc.", "bc.cb", ".bbb."],
+    [".bcc....", "bcdcc.cc", "bcc.cbcd", ".bbb..bb"],
+    ["...w...", "..wzw..", ".bwFwc.", "bccwccc", ".bbccb."],
+]
+
+ICE = [
+    ["...SSSSS....", ".SSwwwSSSS..", "SSwSSSSSwSSS", "SSSSSSwwSSSS", "SSSSwSSSSSSS", ".SSSSSSSSSS.", "..SSqSSSS...", "....SSS....."],
+    ["..SSSS......", ".SSSwwSSSS..", "SSSSSSSwwSS.", "SSwwSSSSSSSS", "SSSSSSSSwSSS", "SSSSSqSSSSS.", ".SSSSSSSSS..", "...SSSS....."],
+    [".....SSSS...", "..SSSwSSSSS.", ".SSwwSSSSSSS", "SSSSSSSSwwSS", "SSSqSSSSSSSS", ".SSSSwwSSSS.", "..SSSSSSSS..", ".....SS....."],
+]
+
+LITTER = [
+    [
+        "......E..O..x.......",
+        "..O..x..E..O...E.O..",
+        ".E..O.OE.xO..OE..x..",
+        "x..E.xO.EO.xE.O.E..O",
+        ".O.xE.OxE.OEx.OxO.E.",
+        "..E.O.xE.O.xO.E..O..",
+        "....x..O.E..O..x....",
+    ],
+    [
+        ".....x...E..O.......",
+        "...E..O.x..E..Ox....",
+        "O.x.OE..OE.O.E..O.E.",
+        ".E.O.xEO.xEO.OxE.O..",
+        "..Ox.E.O.E.x.EO..x..",
+        ".E...O.xO.O.E..O....",
+        "......E...x..O......",
+    ],
+]
+
+
+def lean(rows, over):
+    """`rows` with the upper part moved `over`, a pixel at mid height and one
+    more at the very top of a tall one."""
+    tall = len(rows)
+    out = []
+    for y, row in enumerate(rows):
+        by = over if y < tall - 3 else 0
+        if tall > 8 and y < 3:
+            by = 2 * over
+        width = len(row)
+        out.append("".join(row[x - by] if 0 <= x - by < width else "." for x in range(width)))
+    return out
+
+
+def pad(rows, width, height, bottom=True):
+    side = (width - max(map(len, rows))) // 2
+    rows = [("." * side + row).ljust(width, ".") for row in rows]
+    blank = ["." * width] * (height - len(rows))
+    return blank + rows if bottom else rows + blank
+
+
+def sprite(name, origin, frames):
+    return f"sprite {name}\norigin {origin[0]} {origin[1]}\n" + "\n\n".join("\n".join(frame) for frame in frames) + "\n"
+
+
+def main():
+    sprigs = []
+    for index, look in enumerate(SPRIGS):
+        rows = pad(look, 11, 7)
+        # Mushrooms and a drift of leaves stay as they are.
+        sprigs += [rows] * 3 if index in (9, 11) else [rows, lean(rows, -1), lean(rows, 1)]
+    dry = [["".join(DRY.get(key, key) for key in row) for row in look] for look in REEDS]
+    reeds = [each for look in REEDS + dry for each in (lambda r: (r, lean(r, -1), lean(r, 1)))(pad(look, 13, 10))]
+    out = [
+        "# The small life of the ground and the water (D112). Written by\n# `scripts/make_nature.py`; edit the art there.\n",
+        sprite("sprig", (5, 7), sprigs),
+        sprite("reed", (6, 10), reeds),
+        sprite("pad", (4, 3), [pad(look, 8, 5) for look in PADS]),
+        sprite("ice", (6, 4), ICE),
+        sprite("litter", (10, 4), LITTER),
+    ]
+    OUT.write_text("\n".join(out), newline="\n")
+
+
+if __name__ == "__main__":
+    main()

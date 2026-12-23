@@ -1,0 +1,378 @@
+//! The small life of the place (D112): what grows in the grass and bends in the
+//! wind and round the logger's boots, reeds and lily pads at the water, winter's
+//! ice along the banks, fall's leaves under the maples and coming down off them,
+//! butterflies by day, fireflies on summer's nights, and smoke from the hearths.
+//! All of it is a look, each a hash of where it is and of the clock like the
+//! wind's streaks (D71), so nothing is kept and no rule reads it.
+
+use engine::prelude::*;
+
+use crate::clock::{self, Part};
+use crate::seasons::{self, Season, Weather};
+use crate::trees::{self, Species, Tree};
+use crate::{World, camera, lawn, river, town, water, wind};
+
+/// The tags of what is drawn here.
+pub const SPRIG_TAG: &str = "sprig";
+pub const BANK_TAG: &str = "bank";
+pub const LITTER_TAG: &str = "litter";
+pub const AIR_TAG: &str = "small_life";
+pub const HEARTH_TAG: &str = "hearth";
+
+/// The frames of `nature.sprites`' `sprig` and `reed`: three a look, still,
+/// leaning left and leaning right; four looks of sprig a season; three of reed,
+/// green and then dry.
+const LEANS: u32 = 3;
+const LOOKS: u32 = 4;
+const REEDS: u32 = 3;
+
+/// One grass cell in this many grows a sprig.
+const SPRIG_ONE_IN: u32 = 7;
+
+/// How near the logger's feet a sprig bends away from them, in pixels.
+const BRUSH: (f32, f32) = (7.0, 5.0);
+
+/// The steps a sprig stays bent as a gust goes over it.
+const BEND_STEPS: u64 = 34;
+
+fn hash(a: i64, b: i64) -> u32 {
+    trees::hash(a as u32 ^ 0x6d2b_79f5, (b as u32).wrapping_mul(0x85eb).wrapping_add((a >> 32) as u32 ^ 0x1b87))
+}
+
+/// The cells of `map` in `view` and `margin` pixels round it, with the kind of
+/// each.
+fn cells(map: &Map, view: Rect, margin: f32) -> Vec<(i64, i64, &str)> {
+    let wider = Rect::new(view.x - margin, view.y - margin, view.w + 2.0 * margin, view.h + 2.0 * margin);
+    map.cells_in(wider).into_iter().map(|(cell, kind)| (i64::from(cell.col), i64::from(cell.row), kind)).collect()
+}
+
+fn kind(map: &Map, col: i64, row: i64) -> Option<&str> {
+    (col >= 0 && row >= 0).then(|| map.kind(Cell::new(col as u32, row as u32))).flatten()
+}
+
+/// Which way what grows at `at` leans now: 0 not at all, 1 to the left with a
+/// gust or a breath of air, 1 or 2 away from boots beside it.
+fn lean(world: &World, at: Vec2, h: u32) -> u32 {
+    if !crate::truck::riding(world) {
+        let off = at - world.player.feet();
+        if off.x.abs() < BRUSH.0 && off.y.abs() < BRUSH.1 {
+            return if off.x < 0.0 { 1 } else { 2 };
+        }
+    }
+    let time = water::time(world);
+    let tuning = &world.tuning.wind;
+    let ragged = (h % 97) as f32 / 97.0 * tuning.ragged * 0.4;
+    if wind::breezy(world) {
+        return match wind::gust_at(tuning, time as i64, at.x, ragged) {
+            Some((_, since)) if since < BEND_STEPS => 1,
+            // It swings back past upright once.
+            Some((_, since)) if (BEND_STEPS + 6..BEND_STEPS + 16).contains(&since) => 2,
+            _ => 0,
+        };
+    }
+    // On a calm day a breath of air now and then.
+    u32::from((time + u64::from(h % 1200)) % 1200 < 40)
+}
+
+/// What grows on a cell of grass in `season`, if anything: its root and its
+/// look. Flowers come in drifts, a look to each stretch of ground with others
+/// among it.
+fn sprig(map: &Map, col: i64, row: i64, season: Season) -> Option<(Vec2, u32, u32)> {
+    let first = match season {
+        Season::Spring => 0,
+        Season::Summer => LOOKS,
+        Season::Fall => 2 * LOOKS,
+        Season::Winter => return None,
+    };
+    let h = hash(col ^ 0x31, row);
+    if !h.is_multiple_of(SPRIG_ONE_IN) {
+        return None;
+    }
+    if [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|(dc, dr)| kind(map, col + dc, row + dr) != Some("grass")) {
+        return None;
+    }
+    let drift = hash(col.div_euclid(9), row.div_euclid(7) ^ 0x4400);
+    let look = if (h >> 6).is_multiple_of(3) { (h >> 8) % LOOKS } else { drift % LOOKS };
+    let rect = map.cell_rect(Cell::new(col as u32, row as u32));
+    let at = vec2(rect.x + 1.0 + ((h >> 12) % 6) as f32, rect.y + 2.0 + ((h >> 16) % 6) as f32);
+    Some((at, first + look, h))
+}
+
+/// Whether the water at a cell has land beside it: no more water, ford, bridge
+/// or trestle that way.
+fn shore(map: &Map, col: i64, row: i64) -> Option<(i64, i64)> {
+    let wet = |c: i64, r: i64| {
+        matches!(
+            kind(map, c, r),
+            None | Some(water::WATER_KIND | river::FORD_KIND | river::BRIDGE_KIND | river::GAP_KIND | crate::rail::TRESTLE_KIND)
+        )
+    };
+    [(0, -1), (-1, 0), (1, 0), (0, 1)].into_iter().find(|&(dc, dr)| !wet(col + dc, row + dr))
+}
+
+/// Whether a cell is water one cell in from the bank's own.
+fn near_shore(map: &Map, col: i64, row: i64) -> bool {
+    [(0, -1), (-1, 0), (1, 0), (0, 1)]
+        .iter()
+        .any(|&(dc, dr)| kind(map, col + dc, row + dr) == Some(water::WATER_KIND) && shore(map, col + dc, row + dr).is_some())
+}
+
+/// What lies on the ground and the water of `map`, over the map and under every
+/// shadow and figure.
+pub fn draw_ground(world: &World, map: &Map, trees: &[Tree], view: Rect, d: &mut DrawList) {
+    let season = seasons::now(world);
+    let at_home = !town::here(world);
+    if season == Season::Fall {
+        for tree in trees {
+            let root = trees::root(map, tree);
+            if tree.species != Species::Pine && trees::may_show(root, view) {
+                let h = hash(i64::from(tree.id), 0x11f);
+                d.sprite("litter", root + vec2(((h >> 3) % 5) as f32 - 2.0, 1.0))
+                    .frame(h % 2)
+                    .flip_x((h >> 8).is_multiple_of(2))
+                    .tag(LITTER_TAG, tree.id);
+            }
+        }
+    }
+    for (col, row, kind) in cells(map, view, 12.0) {
+        let id = (row * 1000 + col) as u32;
+        match kind {
+            "grass" => {
+                let Some((at, look, h)) = sprig(map, col, row, season) else { continue };
+                if at_home && lawn::mown(world, Cell::new(col as u32, row as u32)) {
+                    continue;
+                }
+                d.sprite("sprig", at).frame(look * LEANS + lean(world, at, h)).tag(SPRIG_TAG, id);
+            }
+            water::WATER_KIND => bank(world, map, (col, row), season, id, d),
+            _ => {}
+        }
+    }
+}
+
+/// The edge of the water at a cell: reeds in clumps, lily pads on a pond a cell
+/// or two out, and in winter ice along every bank with the reeds dry in it.
+fn bank(world: &World, map: &Map, (col, row): (i64, i64), season: Season, id: u32, d: &mut DrawList) {
+    let h = hash(col, row ^ 0x2a00);
+    let rect = map.cell_rect(Cell::new(col as u32, row as u32));
+    let middle = rect.center();
+    let pond = || !water::on_river(map, Cell::new(col as u32, row as u32));
+    let Some((dc, dr)) = shore(map, col, row) else {
+        if !near_shore(map, col, row) {
+            return;
+        }
+        if season == Season::Winter {
+            return;
+        }
+        let clump = hash(col.div_euclid(5), row.div_euclid(4) ^ 0x900);
+        if clump.is_multiple_of(2) && (h >> 5).is_multiple_of(2) && pond() {
+            // It rides the water: a pixel to a side and back, slowly.
+            let time = water::time(world) + u64::from(h % 200);
+            let ride = if (time / 100).is_multiple_of(2) { 0.0 } else { 1.0 };
+            let look = if season == Season::Summer && (h >> 9).is_multiple_of(4) { 3 } else { (h >> 11) % 3 };
+            d.sprite("pad", middle + vec2(ride, 1.0)).frame(look).flip_x((h >> 3).is_multiple_of(2)).tag(BANK_TAG, id);
+        }
+        return;
+    };
+    if season == Season::Winter {
+        let toward = vec2(dc as f32, dr as f32) * 2.0;
+        d.sprite("ice", middle + toward).frame(h % 3).flip_x((h >> 4).is_multiple_of(2)).tag(BANK_TAG, id);
+    }
+    let clump = hash(col.div_euclid(4), row.div_euclid(4) ^ 0x700);
+    if !clump.is_multiple_of(2) || (h >> 7).is_multiple_of(4) {
+        return;
+    }
+    let at = vec2(rect.x + 1.0 + ((h >> 10) % 6) as f32, rect.bottom() - 1.0 - ((h >> 14) % 3) as f32);
+    let dry = season == Season::Winter || (season == Season::Fall && (h >> 18).is_multiple_of(2));
+    let look = (h >> 20) % REEDS + if dry { REEDS } else { 0 };
+    d.sprite("reed", at).frame(look * LEANS + lean(world, at, h)).tag(BANK_TAG, id);
+}
+
+/// The size of the blocks of ground a butterfly or the fireflies keep to.
+const BLOCK: (i64, i64) = (64, 48);
+
+/// How long a butterfly stays about its block, in steps.
+const FLIGHT: i64 = 1100;
+
+/// A butterfly's wings.
+const WINGS: [Color; 4] = [Color::hex(0xf2efe0), Color::hex(0xe8b83f), Color::hex(0xc4652c), Color::hex(0x5289b0)];
+
+/// The blocks of ground `view` reaches, and a hash of each and of the turn it is
+/// on, `turn` steps long, with the steps into it.
+fn blocks(world: &World, view: Rect, turn: i64, salt: i64) -> Vec<(Vec2, u32, i64)> {
+    let time = water::time(world) as i64;
+    let mut found = Vec::new();
+    for row in (view.y as i64).div_euclid(BLOCK.1)..=(view.bottom() as i64).div_euclid(BLOCK.1) {
+        for col in (view.x as i64).div_euclid(BLOCK.0)..=(view.right() as i64).div_euclid(BLOCK.0) {
+            let here = hash(col ^ salt, row);
+            let shifted = time + i64::from(here % 4099);
+            let h = hash(shifted.div_euclid(turn), i64::from(here));
+            found.push((vec2((col * BLOCK.0) as f32, (row * BLOCK.1) as f32), h, shifted.rem_euclid(turn)));
+        }
+    }
+    found
+}
+
+/// What is in the air low over the ground, over every figure: the hearths' smoke,
+/// butterflies on a dry spring or summer day, and fall's leaves coming down.
+pub fn draw_air(world: &World, map: &Map, trees: &[Tree], d: &mut DrawList) {
+    let view = camera::view(world.camera);
+    let season = seasons::now(world);
+    let clear = seasons::weather(world) == Weather::Clear;
+    for (index, at) in hearths(world).into_iter().enumerate() {
+        hearth(world, at, index as u32, d);
+    }
+    if season == Season::Fall {
+        for tree in trees.iter().filter(|tree| tree.species != Species::Pine) {
+            falling_leaf(world, map, tree, view, d);
+        }
+    }
+    if matches!(season, Season::Spring | Season::Summer) && clear && clock::now(world) == Part::Day {
+        for (index, (corner, h, since)) in blocks(world, view, FLIGHT, 0x33).into_iter().enumerate() {
+            if h.is_multiple_of(4) {
+                butterfly(map, corner, h, since, index as u32, d);
+            }
+        }
+    }
+}
+
+/// A butterfly's flight about its block: from flower to flower, in and out of
+/// two slow turns, its wings open and shut; it comes and goes over the block's
+/// edge of its time by rising out of sight.
+fn butterfly(map: &Map, corner: Vec2, h: u32, since: i64, id: u32, d: &mut DrawList) {
+    let t = since as f32;
+    let (a, b) = (0.011 + (h >> 4) as f32 % 7.0 * 0.001, 0.017 + (h >> 8) as f32 % 5.0 * 0.001);
+    let middle = corner + vec2(BLOCK.0 as f32 / 2.0, BLOCK.1 as f32 / 2.0);
+    let ground = middle + vec2((t * a).sin() * 24.0 + (t * b * 2.3).sin() * 5.0, (t * b).cos() * 15.0);
+    let on_land = map.cell_at(ground).and_then(|cell| map.kind(cell)) == Some("grass");
+    let edge = since.min(FLIGHT - 1 - since);
+    if !on_land || edge < 20 {
+        return;
+    }
+    let bob = (t * 0.21).sin() * 2.0;
+    let at = vec2(ground.x.round(), (ground.y - 7.0 - bob).round());
+    let color = WINGS[(h >> 12) as usize % WINGS.len()];
+    if (since / 5) % 2 == 0 {
+        d.rect(Rect::new(at.x - 1.0, at.y - 1.0, 1.0, 2.0), color).tag(AIR_TAG, id);
+        d.rect(Rect::new(at.x + 1.0, at.y - 1.0, 1.0, 2.0), color).tag(AIR_TAG, id);
+        d.rect(Rect::new(at.x, at.y, 1.0, 1.0), Color::hex(0x1a1c2c)).tag(AIR_TAG, id);
+    } else {
+        d.rect(Rect::new(at.x, at.y - 1.0, 1.0, 2.0), color).tag(AIR_TAG, id);
+    }
+}
+
+/// The steps between a maple's leaves let go, and a leaf's way down.
+const LEAF_TURN: u64 = 520;
+const LEAF_LIFE: u64 = 130;
+
+/// A leaf off `tree` in fall, on its way down out of the crown, if one is.
+fn falling_leaf(world: &World, map: &Map, tree: &Tree, view: Rect, d: &mut DrawList) {
+    let h = hash(i64::from(tree.id), 0x5ea);
+    let shifted = water::time(world) + u64::from(h % 1021);
+    let age = shifted % LEAF_TURN;
+    if age >= LEAF_LIFE {
+        return;
+    }
+    let pick = hash((shifted / LEAF_TURN) as i64, i64::from(tree.id));
+    let t = age as f32 / LEAF_LIFE as f32;
+    let root = trees::root(map, tree);
+    let side = ((pick >> 3) % 17) as f32 - 8.0;
+    let sway = (age as f32 * 0.12).sin() * 2.5;
+    let at = root + vec2(side + sway - 5.0 * t, -20.0 + 22.0 * t);
+    let at = vec2(at.x.round(), at.y.round());
+    if !view.contains(at) {
+        return;
+    }
+    let color = [Color::hex(0xc4652c), Color::hex(0xe8b83f), Color::hex(0xa3343a)][pick as usize % 3];
+    let wide = if (age / 8).is_multiple_of(2) { 2.0 } else { 1.0 };
+    d.rect(Rect::new(at.x, at.y, wide, 1.0), color).tag(AIR_TAG, tree.id);
+}
+
+/// The chimneys of the hearths lit now, their tops: the homes in town and the
+/// cabin once it is whole, all winter through, and on spring's and fall's cold
+/// evenings, nights and mornings.
+pub fn hearths(world: &World) -> Vec<Vec2> {
+    let lit = match seasons::now(world) {
+        Season::Winter => true,
+        Season::Spring | Season::Fall => clock::now(world) != Part::Day,
+        Season::Summer => false,
+    };
+    if !lit {
+        return Vec::new();
+    }
+    // Every home is drawn with its chimney at one place.
+    let top = vec2(30.0, -40.0);
+    if town::here(world) {
+        let mut found: Vec<Vec2> = (0..town::HOMES).map(|home| town::home_base(&world.town.map, home) + top).collect();
+        let lane = [crate::projects::Project::HomeWest, crate::projects::Project::HomeEast];
+        found.extend(
+            (lane.into_iter())
+                .filter(|&home| crate::projects::built(world, home))
+                .filter_map(|home| crate::projects::base(&world.town.map, home))
+                .map(|base| base + top),
+        );
+        found
+    } else if world.cabin.whole {
+        vec![crate::cabin::base(&world.map) + vec2(31.0, -41.0)]
+    } else {
+        Vec::new()
+    }
+}
+
+/// The puffs over a hearth's chimney: steps apart, how long each lasts, and how
+/// far it rises.
+const PUFF_EVERY: u64 = 26;
+const PUFF_LIFE: u64 = 156;
+const PUFF_RISE: f32 = 26.0;
+
+fn hearth(world: &World, top: Vec2, id: u32, d: &mut DrawList) {
+    let view = camera::view(world.camera);
+    if !Rect::new(top.x - 30.0, top.y - 40.0, 40.0, 44.0).overlaps(view) {
+        return;
+    }
+    let tick = water::time(world) + u64::from(id) * 57;
+    let drift = if wind::breezy(world) { 20.0 } else { 7.0 };
+    for k in 0..PUFF_LIFE / PUFF_EVERY {
+        let shifted = tick + k * PUFF_EVERY;
+        let t = (shifted % PUFF_LIFE) as f32 / PUFF_LIFE as f32;
+        let sway = (hash((shifted / PUFF_LIFE) as i64, i64::from(id) * 8 + k as i64) % 3) as f32 - 1.0;
+        let at = top + vec2(sway * 2.0 * t - drift * t * t, -PUFF_RISE * t);
+        let r = if t < 0.6 { 1.2 + 3.0 * t } else { 3.0 * (1.0 - t) / 0.4 };
+        if r >= 0.6 {
+            d.circle(vec2(at.x.round(), at.y.round()), r, crate::smoke::SMOKE).tag(HEARTH_TAG, id * 10 + k as u32);
+        }
+    }
+}
+
+/// The steps a firefly's light comes and goes in, and how long it shows.
+const GLOW_TURN: i64 = 170;
+const GLOW_STEPS: i64 = 58;
+
+/// Fireflies on a dry summer's night, over the night's dark: each a light that
+/// comes, drifts up a little and goes, somewhere else each time.
+pub fn draw_glows(world: &World, map: &Map, d: &mut DrawList) {
+    let part = clock::now(world);
+    if seasons::now(world) != Season::Summer || seasons::weather(world) != Weather::Clear || !matches!(part, Part::Night | Part::Dusk) {
+        return;
+    }
+    let view = camera::view(world.camera);
+    for swarm in 0..3 {
+        for (index, (corner, h, since)) in blocks(world, view, GLOW_TURN + 23 * swarm, 0x71 + swarm).into_iter().enumerate() {
+            if since >= GLOW_STEPS || h.is_multiple_of(3) {
+                continue;
+            }
+            let at = corner + vec2(((h >> 5) % 64) as f32, ((h >> 12) % 48) as f32);
+            let at = at + vec2((since as f32 * 0.07).sin() * 2.0, -(since as f32) * 0.08);
+            let at = vec2(at.x.round(), at.y.round());
+            if !view.contains(at) || !matches!(map.cell_at(at).and_then(|cell| map.kind(cell)), Some("grass" | water::WATER_KIND)) {
+                continue;
+            }
+            let id = index as u32 * 3 + swarm as u32;
+            if (8..GLOW_STEPS - 14).contains(&since) {
+                d.rect(Rect::new(at.x - 1.0, at.y, 3.0, 1.0), Color::hex(0x6f9a4e)).tag(AIR_TAG, id);
+                d.rect(Rect::new(at.x, at.y - 1.0, 1.0, 3.0), Color::hex(0x6f9a4e)).tag(AIR_TAG, id);
+            }
+            d.rect(Rect::new(at.x, at.y, 1.0, 1.0), Color::hex(0xe8b83f)).tag(AIR_TAG, id);
+        }
+    }
+}

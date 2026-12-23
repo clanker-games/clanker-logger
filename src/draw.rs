@@ -77,9 +77,11 @@ pub fn world(world: &World, d: &mut DrawList) {
         town::draw(world, d);
         crate::fx::draw_over(world, d);
         crate::fishing::draw(world, d);
+        crate::nature::draw_air(world, town::map(world), &world.town.pines, d);
         wind::draw(world, town::map(world), &world.town.pines, d);
         crate::seasons::draw_weather(world, d);
         clock::draw_lights(world, d);
+        crate::nature::draw_glows(world, town::map(world), d);
         player::draw_debug(&world.player, d);
         d.camera(vec2(0.0, 0.0));
         crate::fishing::draw_card(world, d);
@@ -109,9 +111,11 @@ pub fn world(world: &World, d: &mut DrawList) {
     animals::draw_flying(world, view, d);
     smoke::draw(world, d);
     crate::kiln::draw_smoke(world, d);
+    crate::nature::draw_air(world, &world.map, &world.trees, d);
     wind::draw(world, &world.map, &world.trees, d);
     crate::seasons::draw_weather(world, d);
     clock::draw_lights(world, d);
+    crate::nature::draw_glows(world, &world.map, d);
     crate::lessons::draw_marker(world, d);
     debug(world, view, d);
     d.camera(vec2(0.0, 0.0));
@@ -134,6 +138,7 @@ fn ground(world: &World, view: Rect, d: &mut DrawList) {
     });
     crate::seasons::draw_puddles(world, &world.map, view, d);
     crate::seasons::draw_tufts(world, &world.map, view, d);
+    crate::nature::draw_ground(world, &world.map, &world.trees, view, d);
     warehouse::draw_zone(world, d);
     crate::workshop::draw_zone(world, d);
     crate::shed::draw_zone(world, d);

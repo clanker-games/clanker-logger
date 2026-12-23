@@ -178,7 +178,7 @@ impl Species {
     /// Its bark's colors, light and dark, and its cut wood's, light and dark,
     /// for a log drawn small: on the sled and on the truck's bed.
     pub fn colors(self) -> [Color; 4] {
-        let cut = [Color::hex(0xa08257), Color::hex(0x7d6449)];
+        let cut = [Color::hex(0xf2c49b), Color::hex(0xa08257)];
         match self {
             Species::Pine => [Color::hex(0x85603f), Color::hex(0x36262a), cut[0], cut[1]],
             Species::Maple => [Color::hex(0x9a9ba3), Color::hex(0x45475a), cut[0], cut[1]],

@@ -101,6 +101,13 @@ fn the_frame_draws_the_map_the_warehouse_and_the_logger_once() {
     assert_eq!(list.tagged(PLAYER_TAG).count(), 1);
 }
 
+/// Whether what `kind` tags lies flat on the ground under every shadow: winter's
+/// tufts (D103), and what grows in the grass and along the banks (D112).
+fn lies_flat(kind: &str) -> bool {
+    use logger::nature::{BANK_TAG, LITTER_TAG, SPRIG_TAG};
+    [logger::seasons::TUFT_TAG, BANK_TAG, LITTER_TAG, SPRIG_TAG].contains(&kind)
+}
+
 #[test]
 fn the_logger_s_shadow_darkens_the_ground_under_their_feet_before_any_figure() {
     let world = world_at("clearing");
@@ -115,7 +122,7 @@ fn the_logger_s_shadow_darkens_the_ground_under_their_feet_before_any_figure() {
     // Winter's tufts (D103) lie flat on the ground, under the shadows.
     let first_figure = (list.commands().iter())
         .position(|c| {
-            let flat = c.tag.is_some_and(|tag| tag.kind == logger::seasons::TUFT_TAG);
+            let flat = c.tag.is_some_and(|tag| lies_flat(tag.kind));
             matches!(c.op, Op::Sprite { .. }) && c.blend != Blend::Darker && !flat
         })
         .expect("figures");
@@ -163,7 +170,7 @@ fn the_world_s_sprites_are_drawn_from_the_top_of_the_screen_down() {
     // winter's tufts (D103) lie flat on the ground under them all.
     let feet: Vec<f32> = (list.commands().iter())
         .filter(|command| !command.debug && command.blend != Blend::Darker)
-        .filter(|command| command.tag.is_none_or(|tag| tag.kind != FLYING_TAG && tag.kind != logger::seasons::TUFT_TAG))
+        .filter(|command| command.tag.is_none_or(|tag| tag.kind != FLYING_TAG && !lies_flat(tag.kind)))
         .filter_map(|command| match &command.op {
             Op::Sprite { pos, .. } => Some(pos.y),
             _ => None,

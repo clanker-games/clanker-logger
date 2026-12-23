@@ -935,6 +935,7 @@ pub fn draw(world: &World, d: &mut DrawList) {
     });
     crate::seasons::draw_puddles(world, map, view, d);
     crate::seasons::draw_tufts(world, map, view, d);
+    crate::nature::draw_ground(world, map, &world.town.pines, view, d);
     crate::fx::draw_marks(world, view, d);
     crate::projects::draw_ground(world, d);
     for (index, store) in Store::TOWN.into_iter().enumerate() {

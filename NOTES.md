@@ -16,6 +16,9 @@ v0.3, dated today, and commits nothing. -->
 - A tree you fell comes down: it cracks, topples and lands in a cloud of dust and needles.
 - The logger swings the axe and leans on a saw, chips fly from every cut, and everyone's arms swing as they walk.
 - Boots and wheels leave tracks in snow and dirt, engines puff exhaust, and a cast splashes.
+- Flowers, tall grass, mushrooms and fallen leaves grow with the seasons and bend in the wind and round your boots.
+- Reeds and lily pads at the water, ice along winter's banks, butterflies by day, fireflies on summer nights, and smoke from the chimneys.
+- Cut logs and stumps show their pale wood.
 - Deer flick their ears and bound away, rabbits hop off the ground, and the cow swishes its tail, grazes and chews.
 - The truck and the tractor are redrawn, with you in the window at the wheel.
 

@@ -692,12 +692,12 @@ origin 7 11
 shade topleft
 outline ramp k
 ...nnnnnnnn...
-.nnnmmmmmmnnn.
-nnmmnnnnnnmmnn
-nnmnnmmmmnnmnn
-nnmmnnnnnnmmnn
-inmnnmmmmnnmni
-iinmmnnnnmmnii
+.nnAAAAAAAAnn.
+nnAAzzzzzzAAnn
+nAAzzAAAAzzAAn
+nAAzAAyyAAzAAn
+inAzzAAAAzzAni
+iinAAzzzzAAnii
 iiinnnnnnnniii
 iiiiiiiiiiiiii
 ihiiiihiiiihii
@@ -723,18 +723,18 @@ kkkkkkkkkkkkkkkkkk
 sprite oak_log_butt_across
 origin 0 7
 kk
-nn
-nm
-mn
-nm
-mn
-nm
-mn
-nm
-mn
-nm
-mn
-nh
+nA
+AA
+Az
+zA
+Ay
+yA
+Ay
+yA
+Az
+zA
+AA
+nz
 kk
 
 # Bark.
@@ -808,8 +808,8 @@ kk.bbab.
 # The butt, pointing down.
 sprite oak_log_butt_down
 origin 7 0
-knnmnmnmnmnmnk
-knmnmnmnmnmnhk
+knAAzAyAyAzAnk
+kAAzAyAyAzAAzk
 
 # Bark, pointing down.
 sprite oak_log_down

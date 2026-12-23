@@ -65,9 +65,9 @@ fn log_colors(species: Species) -> [Color; 6] {
 /// The cut wood of a log's end, the same four rows.
 const CUT_COLORS: [Color; 4] = [
     Color::hex(0xa08257),
-    Color::hex(0x7d6449),
+    Color::hex(0xf2c49b),
+    Color::hex(0xd99a73),
     Color::hex(0xa08257),
-    Color::hex(0x7d6449),
 ];
 /// Pixels of a crown piece's end that are its tip, the sprite's length.
 const TIP: f32 = 8.0;

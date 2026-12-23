@@ -145,12 +145,12 @@ def main():
     ], shaded=False)
     stump = [
         "...nnnnnnnn...",
-        ".nnnmmmmmmnnn.",
-        "nnmmnnnnnnmmnn",
-        "nnmnnmmmmnnmnn",
-        "nnmmnnnnnnmmnn",
-        "inmnnmmmmnnmni",
-        "iinmmnnnnmmnii",
+        ".nnAAAAAAAAnn.",
+        "nnAAzzzzzzAAnn",
+        "nAAzzAAAAzzAAn",
+        "nAAzAAyyAAzAAn",
+        "inAzzAAAAzzAni",
+        "iinAAzzzzAAnii",
         "iiinnnnnnnniii",
         "iiiiiiiiiiiiii",
         "ihiiiihiiiihii",
@@ -165,7 +165,7 @@ def main():
     ], shaded=False)
 
     # The log, 14 thick: 2 cells less a pixel each side, as a pine's is 6.
-    butt_across = ["kk", "nn", "nm", "mn", "nm", "mn", "nm", "mn", "nm", "mn", "nm", "mn", "nh", "kk"]
+    butt_across = ["kk", "nA", "AA", "Az", "zA", "Ay", "yA", "Ay", "yA", "Az", "zA", "AA", "nz", "kk"]
     barks = [
         ["kk", "jj", "ji", "ii", "ih", "ii", "ii", "hi", "ii", "ii", "ih", "ii", "hh", "kk"],
         ["kk", "jj", "ii", "hi", "ii", "ii", "ih", "ii", "ii", "hi", "ii", "ih", "hh", "kk"],

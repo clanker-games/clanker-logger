@@ -57,6 +57,7 @@ pub mod garden;
 pub mod glass;
 pub mod lawn;
 pub mod mower;
+pub mod nature;
 pub mod grinding;
 pub mod haul;
 pub mod log_deck;
@@ -440,6 +441,10 @@ impl Game for World {
         AssetFile {
             name: "snow.sprites",
             bytes: include_bytes!("../assets/snow.sprites"),
+        },
+        AssetFile {
+            name: "nature.sprites",
+            bytes: include_bytes!("../assets/nature.sprites"),
         },
         AssetFile {
             name: "falling.sprites",
