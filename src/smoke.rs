@@ -75,9 +75,12 @@ pub fn puff_at(puff: &Puff, tuning: &RailTuning) -> (Vec2, f32) {
     (at, 1.5 + (tuning.smoke_size * puff.size - 1.5).max(0.0) * swell)
 }
 
+/// The circles a puff is drawn as, each its middle and its radius.
+type Lobes = [(Vec2, f32); 2];
+
 /// The two lobes a puff is made of, so none is a disc: the second to a side its
 /// `seed` picks, and smaller.
-fn lobes(at: Vec2, r: f32, seed: u32) -> [(Vec2, f32); 2] {
+fn lobes(at: Vec2, r: f32, seed: u32) -> Lobes {
     let way = (share(seed, 7) - 0.5) * std::f32::consts::TAU;
     [(at, r * 0.86), (at + vec2(way.cos(), way.sin() * 0.7) * (r * 0.55), r * 0.66)]
 }
@@ -99,7 +102,7 @@ pub fn draw(world: &World, d: &mut DrawList) {
     let tuning = &world.tuning.rail;
     let view = camera::view(world.camera);
     let life = RailTuning::steps(tuning.smoke_life).max(1);
-    let puffs: Vec<([(Vec2, f32); 2], f32, u32)> = (world.rail.puffs.iter())
+    let puffs: Vec<(Lobes, f32, u32)> = (world.rail.puffs.iter())
         .map(|puff| {
             let (at, r) = puff_at(puff, tuning);
             (at, r, puff)

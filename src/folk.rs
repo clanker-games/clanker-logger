@@ -91,6 +91,19 @@ impl Who {
         }
     }
 
+    /// Their face in `faces.sprites`.
+    pub fn face(self) -> &'static str {
+        match self {
+            Who::Mabel => "face_mabel",
+            Who::Otto => "face_otto",
+            Who::June => "face_june",
+            Who::Hank => "face_hank",
+            Who::Rosa => "face_rosa",
+            Who::Nell => "face_nell",
+            Who::Teo => "face_teo",
+        }
+    }
+
     /// Their sprite in `folk.sprites`.
     pub fn sprite(self) -> &'static str {
         match self {
@@ -1217,6 +1230,11 @@ pub fn draw(world: &World, index: usize, d: &mut DrawList) {
 
 /// The talk box's place on the screen: over the hint bar, the width of it.
 pub const BOX: Rect = Rect::new(4.0, 124.0, 312.0, 42.0);
+
+/// The frame of the speaker's face (D112), standing on the box's left end, and
+/// the face's place in it.
+pub const FACE: Rect = Rect::new(4.0, 83.0, 42.0, 42.0);
+const FACE_IN: f32 = 3.0;
 /// The columns of a line of the box's text.
 pub const BOX_COLUMNS: usize = 37;
 /// The tag of the talk box, under the HUD's tag.
@@ -1250,6 +1268,17 @@ pub fn draw_talk(world: &World, d: &mut DrawList) {
     d.text(vec2(left, BOX.y + 4.0), talk.title(), KEY_COLOR).tag(HUD_TAG, TALK_ID);
     for (index, line) in talk.lines(world).iter().enumerate() {
         d.text(vec2(left, BOX.y + 16.0 + 10.0 * index as f32), line, TEXT_COLOR).tag(HUD_TAG, TALK_ID);
+    }
+    // Whoever is speaking, in a frame of their own on the box's corner (D112).
+    if !matches!(talk.say, Say::Sign(_) | Say::Left(_)) {
+        let time = crate::water::time(world);
+        let look = if time % 190 < 8 {
+            2
+        } else {
+            u32::from(time % 100 < 54 && (time / 7) % 2 == 1)
+        };
+        crate::hud::panel(FACE, TALK_ID, d);
+        d.sprite(talk.who.face(), FACE.pos() + vec2(FACE_IN, FACE_IN)).frame(look).tag(HUD_TAG, TALK_ID);
     }
 }
 

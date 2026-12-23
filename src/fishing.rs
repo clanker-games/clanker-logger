@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::book::{self, Entry};
 use crate::clock::Part;
-use crate::hud::{BAND_COLOR, HUD_TAG, KEY_COLOR, TEXT_COLOR};
+use crate::hud::{HUD_TAG, KEY_COLOR, TEXT_COLOR};
 use crate::menu::DIM_COLOR;
 use crate::seasons::{Season, Weather};
 use crate::{Event, Facing, Item, World, clock, seasons, shop, town, trees, water};
@@ -35,7 +35,7 @@ pub const CARD_ID: u32 = 5;
 pub const CARD: Rect = Rect::new(60.0, 14.0, 200.0, 46.0);
 
 /// The line's color, cream, and the rod's, bark.
-const LINE_COLOR: Color = Color::hex(0xf2efe0);
+const LINE_COLOR: Color = Color::hex(0xc4cfdc);
 const ROD_COLOR: Color = Color::hex(0x5c3f2f);
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -412,23 +412,90 @@ pub fn bobber(cast: &Cast) -> (Vec2, u32) {
     }
 }
 
-/// The rod, the line and the bobber, in the world, over the figures.
+/// The steps the bobber is in the air at a cast, and the first of them, with
+/// the rod still drawn back (D112): the drawing's alone, for the line is out
+/// from the press.
+pub const FLY_STEPS: u32 = 18;
+const BACK_STEPS: u32 = 5;
+/// The steps between two rings round the bobber, and how long one spreads.
+const RING_TURN: u32 = 96;
+const RING_STEPS: u32 = 30;
+
+/// The rod, the line and the bobber, in the world, over the figures: the rod
+/// drawn back and thrown, the line sagging as it waits and straight at a bite,
+/// the rod bent to it.
 pub fn draw(world: &World, d: &mut DrawList) {
     let Some(cast) = &world.fishing else { return };
     let (tip, hand) = (tip(world), hand(world));
-    d.line(hand, tip, ROD_COLOR).tag(ROD_TAG, 0);
-    let (at, frame) = bobber(cast);
-    if !matches!(cast.state, State::Card { .. }) {
-        d.line(tip, at - vec2(0.0, 2.0), LINE_COLOR).tag(ROD_TAG, 1);
-        d.sprite("bobber", at).frame(frame).tag(BOBBER_TAG, 0);
+    let bite = matches!(cast.state, State::Bite { .. });
+    let card = matches!(cast.state, State::Card { .. });
+    let back = cast.age < BACK_STEPS && !card;
+    let toward = (cast.at - tip).normalized();
+    let tip = if back {
+        vec2(2.0 * hand.x - tip.x, tip.y - 1.0)
+    } else if bite {
+        whole(tip + toward * 2.5 + vec2(0.0, 1.5))
+    } else {
+        tip
+    };
+    if !card && cast.age > FLY_STEPS {
+        rings(cast, bite, d);
+    }
+    // The rod in two halves, so it bends.
+    let middle = whole((hand + tip) / 2.0 - vec2(0.0, if bite { 1.5 } else { 0.0 }));
+    d.line(hand, middle, ROD_COLOR).tag(ROD_TAG, 0);
+    d.line(middle, tip, ROD_COLOR).tag(ROD_TAG, 0);
+    if card {
+        return;
+    }
+    let (rest, frame) = bobber(cast);
+    let (at, sag) = if cast.age < FLY_STEPS {
+        // Up and over from the rod to the water.
+        let t = cast.age.saturating_sub(BACK_STEPS) as f32 / (FLY_STEPS - BACK_STEPS) as f32;
+        (whole(tip + (rest - tip) * t - vec2(0.0, 40.0 * t * (1.0 - t))), -4.0 * t)
+    } else if bite {
+        (rest, 0.0)
+    } else {
+        // Slack once it lies on the water.
+        (rest, 5.0_f32.min((cast.age - FLY_STEPS) as f32 * 0.25))
+    };
+    let end = at - vec2(0.0, 2.0);
+    let mut from = tip;
+    for part in 1..=LINE_PARTS {
+        let t = part as f32 / LINE_PARTS as f32;
+        let to = whole(tip + (end - tip) * t + vec2(0.0, 4.0 * sag * t * (1.0 - t)));
+        d.line(from, to, LINE_COLOR).tag(ROD_TAG, 1);
+        from = to;
+    }
+    d.sprite("bobber", at).frame(frame).tag(BOBBER_TAG, 0);
+}
+
+fn whole(at: Vec2) -> Vec2 {
+    vec2(at.x.round(), at.y.round())
+}
+
+/// The straight pieces the line is drawn in.
+const LINE_PARTS: u32 = 8;
+
+/// A ring spreading round the bobber now and then, and one after another at a
+/// bite: its two sides, paler as it is young.
+fn rings(cast: &Cast, bite: bool, d: &mut DrawList) {
+    let turn = if bite { RING_STEPS / 2 } else { RING_TURN };
+    let age = (cast.age - FLY_STEPS) % turn;
+    if age >= RING_STEPS {
+        return;
+    }
+    let r = 2.0 + (age as f32 * 0.2).floor();
+    let color = Color::hex(if age < RING_STEPS / 2 { 0xc4cfdc } else { 0x5289b0 });
+    for (x, y, w) in [(-r - 1.0, -1.0, 1.0), (r, -1.0, 1.0), (-r, 0.0, 2.0), (r - 2.0, 0.0, 2.0), (-r + 1.0, -2.0, 2.0), (r - 3.0, -2.0, 2.0)] {
+        d.rect(Rect::new(cast.at.x.round() + x, cast.at.y.round() + y, w, 1.0), color).tag(BOBBER_TAG, 1);
     }
 }
 
 /// The catch's card, in screen space: the fish, its name and its length.
 pub fn draw_card(world: &World, d: &mut DrawList) {
     let Some(Cast { state: State::Card { fish, cm, new, best, .. }, .. }) = world.fishing else { return };
-    d.rect(CARD, BAND_COLOR).tag(HUD_TAG, CARD_ID);
-    d.rect_outline(CARD, TEXT_COLOR).tag(HUD_TAG, CARD_ID);
+    crate::hud::panel(CARD, CARD_ID, d);
     let picture = Rect::new(CARD.x + 6.0, CARD.y + 6.0, 44.0, 34.0);
     d.rect(picture, book::WATER_COLOR).tag(HUD_TAG, CARD_ID);
     book::draw_fish(d, fish, vec2(picture.center().x, picture.center().y + 8.0), CARD_ID);

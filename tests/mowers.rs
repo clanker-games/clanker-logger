@@ -156,6 +156,8 @@ fn the_riding_mower_is_driven_faster_than_a_walk_and_mows_a_wider_strip() {
     let after = world.mowers.riding.expect("the riding mower").at;
     assert_eq!(after.1, before.1);
     let moved = after.0 - before.0;
+    // Cut grass flies up from under it (D112).
+    assert!(world.fx.bits.iter().any(|bit| bit.stuff == logger::fx::Stuff::Chip), "clippings");
     assert!((88..=91).contains(&moved), "drove {moved} px in a second");
     // Its deck mowed two rows of the grass it crossed, light.
     let rows: Vec<u32> = (40..60).filter(|&row| lawn::mown(&world, cell(17, row))).collect();

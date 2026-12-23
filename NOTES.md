@@ -25,6 +25,8 @@ v0.3, dated today, and commits nothing. -->
 - The church is white at last, with colored glass in its windows, and the stage has red curtains.
 - Roofs are laid in weathered shingles, the townsfolk nod as they talk, and in winter you can see everyone's breath.
 - Windows glow at night with someone indoors, and now and then someone walks past them.
+- A mower throws up the grass it cuts.
+- A cast flies out, the line sags on the water, and the rod bends when something bites.
 - The train's smoke billows, and you can see the fire in a burning kiln.
 - Winter leaves ruts and iced puddles in the yard and snow on the square, and the woodpile stands with its longest logs at the bottom.
 
@@ -32,6 +34,8 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
+- You see the face of whoever you talk to, and they blink and speak.
+- The map wears the season, and shows which woods are maple.
 - Menus, the map and the talk box sit in a wooden frame, and the book shows each animal and fish where it lives.
 
 ## Fixes

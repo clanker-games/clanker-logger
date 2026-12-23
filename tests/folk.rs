@@ -241,6 +241,10 @@ fn a_facing_someone_talks_a_line_at_a_time_and_a_or_b_closes_it() {
     assert_eq!(bar(&world), "Z talk");
     let events = no_calls(press(&mut world, A));
     let first = world.town.talk.expect("the talk box is open");
+    let face = |world: &World| {
+        draw_list(world).commands().iter().any(|c| matches!(&c.op, Op::Sprite { name, .. } if **name == *Who::Mabel.face()))
+    };
+    assert!(face(&world), "her face is on the box");
     let Say::Line(line) = first.say else { panic!("{first:?} is not a line") };
     assert_eq!(events, [Event::Talked { who: Who::Mabel, line }]);
     assert_eq!(first.title(), "Mabel");

@@ -378,6 +378,11 @@ fn the_rod_the_line_and_the_bobber_are_drawn_and_the_bobber_dips_at_a_bite() {
     let mut world = world_at("fishing");
     assert!(!draw_list(&world).commands().iter().any(|c| c.tag.is_some_and(|tag| tag.kind == ROD_TAG)));
     press(&mut world, A);
+    // Thrown, it flies out over the logger, then lies on the water (D112).
+    let list = draw_list(&world);
+    let Op::Sprite { pos, .. } = &list.commands()[index_of(&list, BOBBER_TAG, 0)].op else { panic!() };
+    assert!(pos.distance(world.fishing.expect("a line out").at) > 8.0, "in the air");
+    held(&mut world, Input::NONE, fishing::FLY_STEPS);
     let list = draw_list(&world);
     let (rod, line, bobber) = (index_of(&list, ROD_TAG, 0), index_of(&list, ROD_TAG, 1), index_of(&list, BOBBER_TAG, 0));
     let player = index_of(&list, logger::player::PLAYER_TAG, 0);

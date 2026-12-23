@@ -117,6 +117,8 @@ pub struct Fx {
     pub rolled: Option<Vec2>,
     /// Which foot came down last.
     pub left: bool,
+    /// The cells of lawn mown a step ago, once counted.
+    pub mown: Option<u32>,
 }
 
 /// The palette's colors of what flies.
@@ -263,6 +265,11 @@ pub fn step(world: &mut World, events: &[Event]) {
     for event in events {
         feed(world, &mut fx, event);
     }
+    // The bobber comes down where it was thrown.
+    if let Some(cast) = world.fishing.as_ref().filter(|cast| cast.age == crate::fishing::FLY_STEPS) {
+        fx.splash(cast.at, 5, 0.7);
+    }
+    clippings(world, &mut fx);
     vehicle(world, &mut fx);
     breath(world, &mut fx);
     let over = fx.bits.len().saturating_sub(MOST_BITS);
@@ -445,7 +452,6 @@ fn feed(world: &World, fx: &mut Fx, event: &Event) {
                 fx.puff(at + vec2(over * 3.0, 0.0), 0.0, vec2(over * 0.2, 0.0), 0.04, 20, dust(world));
             }
         }
-        Event::Cast { x, y } => fx.splash(vec2(*x, *y), 5, 0.7),
         Event::Bite { .. } => {
             if let Some(cast) = &world.fishing {
                 fx.splash(cast.at, 4, 0.7);
@@ -550,6 +556,16 @@ fn exhaust(world: &World) -> Option<(Vec2, f32, Vec2)> {
         return Some((riding.rect().center() + way * 6.0, 4.0, way * 0.12));
     }
     None
+}
+
+/// Grass thrown up by a mower from each cell it has just cut.
+fn clippings(world: &World, fx: &mut Fx) {
+    let cut = world.lawn.cells.len() as u32;
+    let before = fx.mown.replace(cut).unwrap_or(cut);
+    for mown in world.lawn.cells.iter().skip(before as usize).take(4) {
+        let at = world.map.cell_rect(mown.cell()).center();
+        fx.chips(at, 1.0, vec2(0.0, 0.0), 3, 0.7, &FRESH);
+    }
 }
 
 /// The exhaust of the vehicle driven, quicker as it moves, and its wheels' marks

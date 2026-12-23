@@ -23,7 +23,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::hud::{BAND_COLOR, HUD_TAG, KEY_COLOR, TEXT_COLOR};
 use crate::menu::DIM_COLOR;
-use crate::{World, clock, river, town};
+use crate::seasons::Season;
+use crate::{Species, World, clock, river, town};
 
 /// The id its draw commands are tagged with, under the HUD's tag.
 pub const OVERVIEW_ID: u32 = 2;
@@ -209,7 +210,9 @@ fn color_of(kind: &str) -> Option<(u8, Color)> {
     Some((rank, Color::hex(hex)))
 }
 
-/// The grass the map is laid on.
+/// The trees' color in `color_of`, which the season's stands in for.
+const TREES: Color = Color::hex(0x183230);
+/// The grass the map is laid on, in summer.
 const GRASS: Color = Color::hex(0x4a7840);
 /// The places' marks, the landings among them.
 const PLACE_COLOR: Color = Color::hex(0x9a9ba3);
@@ -252,6 +255,61 @@ fn block(map: &Map, x: u32, y: u32) -> Option<Color> {
         }
     }
     best.map(|(_, color)| color)
+}
+
+/// The map's grass and trees in the season (D112): the grass, and the shade and
+/// the lit top of a pine's crown and of a leafy tree's.
+struct Look {
+    grass: Color,
+    pine: [Color; 2],
+    leafy: [Color; 2],
+}
+
+impl Look {
+    fn now(world: &World) -> Look {
+        let (grass, pine, leafy) = match crate::seasons::now(world) {
+            Season::Winter => (Color::hex(0xc4cfdc), [0x183230, 0x3a6b51], [0x686b7a, 0x9a9ba3]),
+            Season::Spring => (Color::hex(0x6f9a4e), [0x183230, 0x3a6b51], [0x4a7840, 0xa3b859]),
+            Season::Summer => (GRASS, [0x183230, 0x3a6b51], [0x33593a, 0x6f9a4e]),
+            Season::Fall => (GRASS, [0x183230, 0x3a6b51], [0xa3343a, 0xc4652c]),
+        };
+        Look { grass, pine: pine.map(Color::hex), leafy: leafy.map(Color::hex) }
+    }
+}
+
+/// The crowns over `runs`' trees, as runs too: a leafy tree's block in its own
+/// color, and the top of each clump lit, where no tree stands above it.
+fn crowns(world: &World, look: &Look) -> Vec<(u32, u32, u32, Color)> {
+    let map = &world.map;
+    let (w, h) = (map.width().div_ceil(CELLS), map.height().div_ceil(CELLS));
+    let at = |x: u32, y: u32| (y * w + x) as usize;
+    let mut leafy = vec![false; (w * h) as usize];
+    for tree in world.trees.iter().filter(|tree| tree.species != Species::Pine) {
+        let (x, y) = (tree.trunk.col / CELLS, tree.trunk.row / CELLS);
+        if x < w && y < h {
+            leafy[at(x, y)] = true;
+        }
+    }
+    let wood: Vec<bool> = (0..h).flat_map(|y| (0..w).map(move |x| (x, y))).map(|(x, y)| block(map, x, y) == Some(TREES)).collect();
+    let mut found: Vec<(u32, u32, u32, Color)> = Vec::new();
+    for y in 0..h {
+        for x in 0..w {
+            if !wood[at(x, y)] {
+                continue;
+            }
+            let lit = y == 0 || !wood[at(x, y - 1)];
+            let color = match (leafy[at(x, y)], lit) {
+                (true, lit) => look.leafy[usize::from(lit)],
+                (false, true) => look.pine[1],
+                (false, false) => continue,
+            };
+            match found.last_mut() {
+                Some(run) if run.1 == y && run.0 + run.2 == x && run.3 == color => run.2 += 1,
+                _ => found.push((x, y, 1, color)),
+            }
+        }
+    }
+    found
 }
 
 /// The size of a map on the screen.
@@ -389,8 +447,13 @@ pub fn draw(world: &World, d: &mut DrawList) {
     let area = Rect::new(MAP_AT.x, MAP_AT.y, size(map).x, size(map).y);
     d.rect_outline(Rect::new(area.x - 1.0, area.y - 1.0, area.w + 2.0, area.h + 2.0), DIM_COLOR)
         .tag(HUD_TAG, OVERVIEW_ID);
-    d.rect(area, GRASS).tag(HUD_TAG, OVERVIEW_ID);
+    let look = Look::now(world);
+    d.rect(area, look.grass).tag(HUD_TAG, OVERVIEW_ID);
     for (x, y, w, color) in runs(map) {
+        let run = Rect::new(MAP_AT.x + x as f32, MAP_AT.y + y as f32, w as f32, 1.0);
+        d.rect(run, if color == TREES { look.pine[0] } else { color }).tag(HUD_TAG, OVERVIEW_ID);
+    }
+    for (x, y, w, color) in crowns(world, &look) {
         let run = Rect::new(MAP_AT.x + x as f32, MAP_AT.y + y as f32, w as f32, 1.0);
         d.rect(run, color).tag(HUD_TAG, OVERVIEW_ID);
     }
@@ -404,10 +467,10 @@ pub fn draw(world: &World, d: &mut DrawList) {
         DIM_COLOR,
     )
     .tag(HUD_TAG, Mark::Town.id());
-    d.rect(town_box, GRASS).tag(HUD_TAG, Mark::Town.id());
+    d.rect(town_box, look.grass).tag(HUD_TAG, Mark::Town.id());
     for (x, y, w, color) in runs(town) {
         let run = Rect::new(box_at.x + x as f32, box_at.y + y as f32, w as f32, 1.0);
-        d.rect(run, color).tag(HUD_TAG, Mark::Town.id());
+        d.rect(run, if color == TREES { look.pine[0] } else { color }).tag(HUD_TAG, Mark::Town.id());
     }
     if let Some(west) = map.spawns_of("west").next() {
         let end = place_cell(map, MAP_AT, west);
