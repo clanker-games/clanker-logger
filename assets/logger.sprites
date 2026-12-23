@@ -4,7 +4,7 @@
 # the right-facing frames to face left. Frame 18 sits, facing down (D70), as
 # the townsfolk's does (D54); 19 sits facing up, seen from behind, and 20
 # facing right, flipped to face left (D87). Frames 21 and 22 blink, facing down
-# and right (D112).
+# and right (D112). 23 to 26 are at ease, 27 to 32 stooping.
 sprite logger
 origin 4 14
 shade topleft
@@ -195,6 +195,32 @@ part side_sit
 ......ss
 .....kkk
 
+# Stooping (D112): the knees bent, and the arms down to the ground ahead.
+part legs_bent
+.ssssss.
+.ss..ss.
+.kk..kk.
+
+part arms_down
+v......v
+vv....vv
+.z....z.
+
+part side_bent
+..sssss.
+..ss.ss.
+..kk.kk.
+
+part arm_dip
+...uvv..
+.....vz.
+
+part arm_down
+...uv...
+....vv..
+.....vv.
+......z.
+
 # Down: idle, idle a breath lower, then the walk.
 pose legs_stand 0 11 body_front 0 6 head_front 0 0
 pose legs_stand 0 11 body_front 0 7 head_front 0 1
@@ -233,6 +259,14 @@ pose legs_stand 0 11 body_ease 0 6 head_front 0 0 arms_half 0 4
 pose legs_stand 0 11 body_ease 0 6 head_front_shut 0 0 arms_up 0 0
 pose legs_stand 0 11 body_brow 0 6 head_front_shut 0 0 arm_brow 0 2
 pose legs_stand 0 11 body_brow 0 6 head_front_shut 0 0 arm_brow 1 2
+
+# Stooping, half way and right down: facing down, up and right (D112).
+pose legs_bent 0 11 body_front 0 7 head_front 0 2
+pose legs_sit 0 12 body_ease 0 8 head_front 0 4 arms_down 0 10
+pose legs_bent 0 11 body_back 0 7 head_back 0 2
+pose legs_sit 0 12 body_back 0 8 head_back 0 4
+pose side_bent 0 11 body_side 0 7 head_side 0 2 arm_dip 0 9
+pose side_bent 0 11 body_side 0 8 head_side 1 4 arm_down 0 10
 
 # The logger's cap alone, drawn over a tree that hides them, so they are never
 # lost in the woods. Frame 0 faces down or up, frame 1 right. Its origin is the

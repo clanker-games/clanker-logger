@@ -1046,7 +1046,7 @@ pub fn draw(world: &World, d: &mut DrawList) {
             Thing::TruckTrailer => errand::draw_trailer(world, d),
             Thing::Player => {
                 haul::draw_load(world, true, d);
-                crate::seasons::dressed(world, d, |d| player::draw(&world.player, &world.tuning, player::at_ease(world), d));
+                crate::seasons::dressed(world, d, |d| player::draw(&world.player, &world.tuning, player::at_ease(world), crate::fx::stoop(world), d));
                 haul::draw_load(world, false, d);
             }
         }

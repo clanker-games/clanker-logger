@@ -141,6 +141,8 @@ pub struct Fx {
     pub pay: Option<Pay>,
     /// The steps since what is in the arms was picked up, while it comes up.
     pub lift: Option<u32>,
+    /// The logger's stoop to the ground: its age and how long it takes (D112).
+    pub stoop: Option<(u32, u32)>,
     /// The animals new to the book whose cards are to show, the first's now.
     pub finds: Vec<Find>,
 }
@@ -312,6 +314,7 @@ fn age(fx: &mut Fx) {
         }
     }
     fx.lift = fx.lift.map(|age| age + 1).filter(|&age| age < LIFT_STEPS);
+    fx.stoop = fx.stoop.map(|(age, steps)| (age + 1, steps)).filter(|&(age, steps)| age < steps);
     fx.pay = fx.pay.map(|pay| Pay { age: pay.age + 1, ..pay }).filter(|pay| pay.age < PAY_STEPS);
     for bit in &mut fx.bits {
         bit.age += 1;
@@ -471,6 +474,9 @@ fn feed(world: &World, fx: &mut Fx, event: &Event) {
             }
         }
         Event::PutDown { trunk } | Event::RolledOff { trunk } => {
+            if matches!(event, Event::PutDown { .. }) && world.tractor.as_ref().is_none_or(|tractor| !tractor.driven) {
+                fx.stoop = Some((0, STOOP_STEPS - 8));
+            }
             if let Some(trunk) = world.trunks.iter().find(|each| each.id == *trunk) {
                 settle(world, fx, trunk);
             }
@@ -478,8 +484,10 @@ fn feed(world: &World, fx: &mut Fx, event: &Event) {
         Event::Planted { cell, .. } => {
             let at = world.map.cell_rect(*cell).center() + vec2(0.0, 2.0);
             fx.chips(at, 1.0, vec2(0.0, 0.0), 6, 0.7, &EARTH);
+            fx.stoop = Some((0, STOOP_STEPS));
         }
         Event::Placed { cell, .. } => {
+            fx.stoop = Some((0, STOOP_STEPS - 6));
             let at = world.map.cell_rect(*cell).center() + vec2(0.0, 3.0);
             for over in [-1.0, 1.0] {
                 fx.puff(at + vec2(over * 3.0, 0.0), 0.0, vec2(over * 0.2, 0.0), 0.04, 20, dust(world));
@@ -520,6 +528,7 @@ fn feed(world: &World, fx: &mut Fx, event: &Event) {
         }
         Event::Lifted { .. } | Event::PickedUp { .. } => {
             fx.lift = Some(0);
+            fx.stoop = Some((0, LIFT_STEPS));
             let feet = world.player.feet();
             for side in [-1.0, 1.0] {
                 fx.puff(feet + vec2(side * 5.0, 1.0), 0.0, vec2(side * 0.18, 0.0), 0.04, 16, dust(world));
@@ -553,10 +562,11 @@ fn settle(world: &World, fx: &mut Fx, trunk: &Trunk) {
     let rect = trunk.rect(&world.map);
     let color = dust(world);
     let middle = rect.center();
+    // Beside the log and not over it, where dust on dirt would seem to eat it.
     let ends = if trunk.toward.is_across() {
-        [vec2(rect.x + 1.0, rect.bottom()), vec2(rect.right() - 1.0, rect.bottom())]
+        [vec2(rect.x - 1.0, rect.bottom() - 1.0), vec2(rect.right() + 1.0, rect.bottom() - 1.0)]
     } else {
-        [vec2(middle.x, rect.y + 1.0), vec2(middle.x, rect.bottom())]
+        [vec2(rect.x - 3.0, rect.bottom() - 3.0), vec2(rect.right() + 3.0, rect.bottom() - 3.0)]
     };
     for at in ends {
         let out = if at.x < middle.x { -0.15 } else { 0.15 };
@@ -738,6 +748,17 @@ pub fn lift(world: &World) -> f32 {
     let Some(age) = world.fx.lift else { return 0.0 };
     let left = 1.0 - (age + 1) as f32 / LIFT_STEPS as f32;
     (LIFT_UP * left * left).round()
+}
+
+/// The steps the logger takes to stoop, plant a sapling and stand up again, and
+/// those of them that go on the way down and on the way up.
+pub const STOOP_STEPS: u32 = 24;
+const STOOP_EASE: u32 = 4;
+
+/// How far the logger stoops now: 0 not at all, 1 half way, 2 right down.
+pub fn stoop(world: &World) -> u32 {
+    let Some((age, steps)) = world.fx.stoop else { return 0 };
+    if age < STOOP_EASE || age + STOOP_EASE >= steps { 1 } else { 2 }
 }
 
 /// The steps money come in shows, those within which the next adds to it, and
@@ -966,6 +987,11 @@ fn draw_puff(bit: &Bit, at: Vec2, id: u32, d: &mut DrawList) {
         put(-2.0, -1.0, 5.0, 3.0);
         put(-1.0, -2.0, 3.0, 5.0);
         put(2.0 * side - 0.5 + 0.5 * side, -2.0, 1.0, 2.0);
+        // Dust and snow catch the light on top.
+        if bit.color == DUST || bit.color == SNOW[0] {
+            let lit = if bit.color == DUST { WOOD[0] } else { Color::hex(0xf2efe0) };
+            d.rect(Rect::new(at.x - 1.0, at.y - 2.0, 2.0, 1.0), lit).tag(BIT_TAG, id);
+        }
     } else if life < 0.85 {
         put(-2.0, -1.0, 2.0, 1.0);
         put(1.0, -2.0, 2.0, 1.0);

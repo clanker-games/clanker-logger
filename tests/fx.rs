@@ -5,7 +5,7 @@
 
 mod common;
 
-use common::{LEFT, RIGHT, UP, after, draw_list, held, world_at};
+use common::{LEFT, RIGHT, UP, after, draw_list, held, hold, press, world_at};
 use engine::prelude::*;
 use logger::fx::{self, BIT_TAG, CRACK_STEPS, FALL_STEPS, FALL_TAG, MARK_TAG, MOST_BITS, MOST_MARKS, Stuff};
 use logger::haul::LOAD_TAG;
@@ -175,4 +175,30 @@ fn a_load_comes_up_off_the_ground_into_the_arms() {
     let (first, last) = (heights[0], heights[heights.len() - 1]);
     assert!(first > last + 4.0, "{heights:?}");
     assert!(heights.windows(2).all(|pair| pair[1] <= pair[0]), "{heights:?}");
+}
+
+#[test]
+fn the_logger_stoops_to_plant_and_stands_up_again_unless_they_walk_off() {
+    use logger::player::{PLAYER_TAG, STOOP_FRAMES};
+    let frame = |world: &World| {
+        (draw_list(world).tagged(PLAYER_TAG))
+            .find_map(|command| match &command.op {
+                Op::Sprite { name, frame, .. } if *name == "logger" => Some(*frame),
+                _ => None,
+            })
+            .expect("the logger")
+    };
+    let mut world = world_at("planting");
+    press(&mut world, Input { right: true, ..Input::NONE });
+    let events = press(&mut world, Input { a: true, ..Input::NONE });
+    assert!(events.iter().any(|event| matches!(event, Event::Planted { .. })), "{events:?}");
+    let side = STOOP_FRAMES + 4;
+    assert_eq!(frame(&world), side, "on the way down");
+    let mut walked = world.clone();
+    hold(&mut world, Input::NONE, 8);
+    assert_eq!(frame(&world), side + 1, "right down");
+    hold(&mut world, Input::NONE, fx::STOOP_STEPS);
+    assert!(frame(&world) < STOOP_FRAMES, "up again");
+    hold(&mut walked, Input { left: true, ..Input::NONE }, 3);
+    assert!(frame(&walked) < STOOP_FRAMES, "off already");
 }

@@ -407,8 +407,13 @@ pub fn at_ease(world: &crate::World) -> bool {
         || world.cow.as_ref().is_some_and(|cow| cow.led))
 }
 
-/// The logger, `free` if they are at ease.
-pub fn draw(player: &Player, tuning: &Tuning, free: bool, d: &mut DrawList) {
+/// The first frame of the logger stooping (D112): half way and right down, facing
+/// down, up and right.
+pub const STOOP_FRAMES: u32 = 27;
+
+/// The logger, `free` if they are at ease, stooping by `stoop` (`fx::stoop`)
+/// while they stand.
+pub fn draw(player: &Player, tuning: &Tuning, free: bool, stoop: u32, d: &mut DrawList) {
     if let Some(pose) = pose(player, &tuning.tools) {
         d.sprite("logger_work", player.feet())
             .frame(way(player.facing) * WORK_POSES + pose)
@@ -418,7 +423,11 @@ pub fn draw(player: &Player, tuning: &Tuning, free: bool, d: &mut DrawList) {
     }
     let tuning = &tuning.player;
     let standing = player.facing == Facing::Down && player.walk == 0;
-    let eased = if free && standing { ease(player.idle) } else { None };
+    let eased = match stoop {
+        1.. if player.walk == 0 => Some(STOOP_FRAMES + way(player.facing) * 2 + stoop - 1),
+        _ if free && standing => ease(player.idle),
+        _ => None,
+    };
     d.sprite("logger", player.feet())
         .frame(eased.unwrap_or_else(|| blink(player.frame(tuning), player.idle, 0, BLINK_FRAMES)))
         .flip_x(player.facing == Facing::Left)

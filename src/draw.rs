@@ -373,7 +373,7 @@ fn figures(world: &World, things: &[(i32, Thing)], d: &mut DrawList) {
             Thing::Player => {
                 player::draw_tool(&world.player, &world.tuning.tools, true, d);
                 haul::draw_load(world, true, d);
-                crate::seasons::dressed(world, d, |d| player::draw(&world.player, &world.tuning, player::at_ease(world), d));
+                crate::seasons::dressed(world, d, |d| player::draw(&world.player, &world.tuning, player::at_ease(world), crate::fx::stoop(world), d));
                 player::draw_tool(&world.player, &world.tuning.tools, false, d);
                 haul::draw_load(world, false, d);
             }
