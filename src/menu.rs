@@ -88,6 +88,13 @@ pub const ABOUT_LINES: usize = 2;
 pub const DIM_COLOR: Color = Color::hex(0x9a9ba3);
 pub const SHORT_COLOR: Color = Color::hex(0xd4594a);
 
+/// The left edge of the picture at a row's head (D112), and the band behind the
+/// row picked: a shade off the panel's ink.
+const ICON_X: f32 = TEXT_LEFT + 5.0;
+/// The left edge of the `>` before the row picked, clear of the picture.
+const CARET_X: f32 = TEXT_LEFT - 4.0;
+pub const BAND_COLOR: Color = Color::hex(0x2a2d42);
+
 /// A tab of the menu.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -991,11 +998,23 @@ pub fn draw(world: &World, d: &mut DrawList) {
     put(d, TABS_Y, &tabs(world, menu.tab));
     let rule = Rect::new(TEXT_LEFT, RULE_Y, 8.0 * COLUMNS as f32, 1.0);
     d.rect(rule, DIM_COLOR).tag(HUD_TAG, MENU_ID);
+    // The open tab stands on the rule, and a band lies behind the row picked.
+    if let Some(open) = tabs(world, menu.tab).iter().find(|part| part.color == KEY_COLOR) {
+        let under = Rect::new(TEXT_LEFT + 8.0 * open.col as f32, RULE_Y - 1.0, 8.0 * open.text.len() as f32 - 1.0, 2.0);
+        d.rect(under, KEY_COLOR).tag(HUD_TAG, MENU_ID);
+    }
     let picked = (row_count(world, menu.tab) > 0).then_some(menu.row as usize);
+    if let Some(place) = shown(world).iter().position(|(index, _)| picked == Some(*index)) {
+        let y = ROWS_Y + ROW_H * place as f32 - 1.0;
+        d.rect(Rect::new(PANEL.x + 3.0, y, PANEL.w - 6.0, ROW_H), BAND_COLOR).tag(HUD_TAG, MENU_ID);
+    }
     for (place, (index, row)) in shown(world).iter().enumerate() {
         let (index, y) = (*index, ROWS_Y + ROW_H * place as f32);
+        if let Some(icon) = crate::icons::icon(world, menu.tab, index) {
+            crate::icons::draw(icon, vec2(ICON_X, y - 1.0), d);
+        }
         if picked == Some(index) {
-            put(d, y, &[part(0, ">", KEY_COLOR)]);
+            d.text(vec2(CARET_X, y), ">", KEY_COLOR).tag(HUD_TAG, MENU_ID);
             if let Some(share) = workshop::progress(world).or_else(|| shed::progress(world)) {
                 let (x, w) = (TEXT_LEFT + 8.0 * STATUS_COL as f32, 8.0 * BAR_GLYPHS as f32);
                 let top = y + (8.0 - BAR_H) / 2.0;

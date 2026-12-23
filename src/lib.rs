@@ -89,6 +89,7 @@ pub mod town;
 pub mod folk;
 pub mod fx;
 pub mod giants;
+pub mod icons;
 pub mod jinker;
 pub mod quests;
 pub mod tractor;
@@ -462,6 +463,10 @@ impl Game for World {
         AssetFile {
             name: "faces.sprites",
             bytes: include_bytes!("../assets/faces.sprites"),
+        },
+        AssetFile {
+            name: "icons.sprites",
+            bytes: include_bytes!("../assets/icons.sprites"),
         },
         AssetFile {
             name: "falling.sprites",

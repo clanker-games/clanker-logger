@@ -40,6 +40,9 @@ v0.3, dated today, and commits nothing. -->
 - What you pick up comes up off the ground into your arms.
 - Left standing, the logger stretches and wipes their brow.
 - Each season blows in on its first morning: petals, seeds, leaves, then snow.
+- Every row of a menu has a little picture: the wood, the good, what is for sale, or the face of who asks. The row picked is lit and the open tab underlined.
+- In the book, an animal or a fish not found yet is a dark wood or water with a question mark, and the owl has its moon.
+- A weathercock on the barn turns with the wind.
 - Moths circle the lamps at night.
 - At night the church's colored windows and the nursery's glass glow.
 - Winter leaves ruts and iced puddles in the yard and snow on the square, and the woodpile stands with its longest logs at the bottom.

@@ -38,10 +38,12 @@ pub const PICTURE: Rect = Rect::new(136.0, 23.0, 172.0, 40.0);
 /// The line along a page's foot.
 pub const FOOT_Y: f32 = 155.0;
 
-/// The colors behind a picture: grass, water, and the ink of one not found.
+/// The colors behind a picture, grass and water, the night an owl calls in,
+/// and the dark over one not found.
 pub const GRASS_COLOR: Color = Color::hex(0x4a7840);
 pub const WATER_COLOR: Color = Color::hex(0x2f5e86);
-const UNKNOWN_COLOR: Color = Color::hex(0x1e3658);
+const NIGHT_COLOR: Color = Color::hex(0x1e3658);
+const DARK_COLOR: Color = Color::hex(0x5a64a0);
 
 /// Pixels in from the view's edges, and up from the hint bar and the tips'
 /// band, that an animal must be to count as in view.
@@ -301,7 +303,7 @@ pub fn draw_fish(d: &mut DrawList, fish: Fish, at: Vec2, id: u32) {
 }
 
 /// Where an entry lives, round its picture (D112): pines and what grows under
-/// them on land, reeds and lily pads on the water. An owl's is the night alone.
+/// them on land, reeds and lily pads on the water.
 fn draw_place(back: Color, d: &mut DrawList) {
     let things: &[(&str, u32, f32, f32)] = match back {
         GRASS_COLOR => &[
@@ -348,7 +350,7 @@ pub fn draw_find(world: &World, d: &mut DrawList) {
     let back = match find.entry {
         Entry::Animal(Kind::Duck | Kind::Goose) => WATER_COLOR,
         Entry::Animal(_) => GRASS_COLOR,
-        _ => UNKNOWN_COLOR,
+        _ => NIGHT_COLOR,
     };
     d.rect(tile, back).tag(FIND_TAG, 0);
     let foot = vec2(tile.center().x, tile.bottom() - 3.0);
@@ -367,20 +369,23 @@ pub fn draw_find(world: &World, d: &mut DrawList) {
 fn draw_picture(world: &World, entry: Entry, d: &mut DrawList) {
     let known = found(world, entry).is_some();
     let back = match entry {
-        _ if !known => UNKNOWN_COLOR,
         Entry::Fish(_) | Entry::Animal(Kind::Duck | Kind::Goose) => WATER_COLOR,
-        Entry::Owl => UNKNOWN_COLOR,
-        Entry::Animal(_) => GRASS_COLOR,
+        Entry::Owl | Entry::Animal(_) => GRASS_COLOR,
     };
     d.rect(PICTURE, back).tag(HUD_TAG, BOOK_ID);
-    if known {
-        draw_place(back, d);
+    draw_place(back, d);
+    // One not found yet, or only heard, is somewhere out there in the dark.
+    if !known || entry == Entry::Owl {
+        d.rect(PICTURE, DARK_COLOR).blend(Blend::Multiply).tag(HUD_TAG, BOOK_ID);
+    }
+    if known && entry == Entry::Owl {
+        d.sprite("moon", vec2(PICTURE.right() - 38.0, PICTURE.y + 13.0)).tag(HUD_TAG, BOOK_ID);
     }
     d.rect_outline(PICTURE, DIM_COLOR).tag(HUD_TAG, BOOK_ID);
     let foot = vec2(PICTURE.center().x.floor(), PICTURE.bottom() - 8.0);
     match entry {
         _ if !known => {
-            d.text(vec2(foot.x - 4.0, PICTURE.center().y - 4.0), "?", DIM_COLOR).tag(HUD_TAG, BOOK_ID);
+            d.text(vec2(foot.x - 4.0, PICTURE.center().y - 4.0), "?", TEXT_COLOR).tag(HUD_TAG, BOOK_ID);
         }
         Entry::Owl => {
             d.text(vec2(foot.x - 28.0, PICTURE.center().y - 4.0), "hoo-hoo", TEXT_COLOR).tag(HUD_TAG, BOOK_ID);
@@ -440,6 +445,8 @@ pub fn draw_page(world: &World, entries: &[Entry], row: usize, d: &mut DrawList)
         let y = LIST_AT.y + ROW * (index - top) as f32;
         let known = found(world, entry).is_some();
         if index == row {
+            let band = Rect::new(LIST_AT.x - 2.0, y - 1.0, PICTURE.x - LIST_AT.x - 4.0, ROW);
+            d.rect(band, crate::menu::BAND_COLOR).tag(HUD_TAG, BOOK_ID);
             d.text(vec2(LIST_AT.x, y), ">", KEY_COLOR).tag(HUD_TAG, BOOK_ID);
         }
         let (name, color) = if known { (entry.name(), TEXT_COLOR) } else { ("???", DIM_COLOR) };

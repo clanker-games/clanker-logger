@@ -400,3 +400,35 @@ fn a_picture_of_what_is_picked_hangs_under_the_panel_and_stays_on_its_board() {
     }
     assert!(SAMPLE.bottom() <= 170.0, "over the hint bar");
 }
+
+#[test]
+fn every_row_of_a_menu_has_a_picture_that_is_in_the_assets_and_clear_of_its_text() {
+    use logger::icons::{self, ICON_ID, SIZE};
+    let assets = engine::assets::Assets::of::<World>().expect("the assets load");
+    let there = |(name, frame): icons::Icon| {
+        let sprite = assets.sprite(name).unwrap_or_else(|| panic!("no {name}"));
+        assert!((frame as usize) < sprite.frame_count(), "{name} has no frame {frame}");
+        assert_eq!((sprite.width() as f32, sprite.height() as f32), (SIZE, SIZE), "{name}");
+    };
+    Item::ALL.into_iter().for_each(|item| there(icons::item(item)));
+    let mut world = open();
+    for tab in [Tab::Orders, Tab::Stock, Tab::Scrap, Tab::Shop] {
+        world.menu = Some(Menu { tab, row: 0, store: Store::Warehouse, work: 0 });
+        let count = row_count(&world, tab) as usize;
+        assert!((0..count).all(|row| icons::icon(&world, tab, row).is_some_and(|icon| {
+            there(icon);
+            true
+        })));
+        assert_eq!(icons::icon(&world, tab, count), None);
+        let list = draw_list(&world);
+        let drawn: Vec<Vec2> = (list.tagged(HUD_TAG))
+            .filter(|command| command.tag.is_some_and(|tag| tag.id == ICON_ID))
+            .filter_map(|command| match &command.op {
+                Op::Sprite { pos, .. } => Some(*pos),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(drawn.len(), count);
+        assert!(drawn.iter().all(|at| at.x + SIZE <= logger::menu::TEXT_LEFT + 16.0 && PANEL.contains(*at)));
+    }
+}

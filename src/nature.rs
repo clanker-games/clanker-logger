@@ -282,7 +282,7 @@ pub fn draw_air(world: &World, map: &Map, trees: &[Tree], d: &mut DrawList) {
     let view = camera::view(world.camera);
     let season = seasons::now(world);
     let clear = seasons::weather(world) == Weather::Clear;
-    if clear && clock::now(world) == Part::Day {
+    if clear {
         clouds(world, view, d);
     }
     for (index, at) in hearths(world).into_iter().enumerate() {
@@ -315,9 +315,21 @@ pub const CLOUD_TAG: &str = "cloud_shadow";
 const SKY: (i64, i64) = (420, 230);
 const CLOUD_PACE: i64 = 9;
 
+/// The looks of a cloud, whole and thinner, and the steps each thinner one
+/// stays as the day begins and ends.
+const CLOUD_LOOKS: u32 = 2;
+const CLOUD_FADE: u32 = 150;
+
 /// The shadows of clouds drifting west over the land on a clear day (D112), on
-/// all that stands there as on the ground, a shade darker.
+/// all that stands there as on the ground, a shade darker. They thicken out of
+/// the morning and thin away before dusk.
 fn clouds(world: &World, view: Rect, d: &mut DrawList) {
+    let (tick, day) = (world.clock.tick, (world.tuning.clock.day * 60.0) as u32);
+    let near = tick.min(day.saturating_sub(tick)) / CLOUD_FADE;
+    if tick >= day || near == 0 {
+        return;
+    }
+    let thin = 3 - near.min(3);
     let west = water::time(world) as i64 / CLOUD_PACE;
     let (left, right) = (view.x as i64 + west - 100, view.right() as i64 + west + 100);
     for row in (view.y as i64 - 50).div_euclid(SKY.1)..=(view.bottom() as i64 + 50).div_euclid(SKY.1) {
@@ -331,7 +343,7 @@ fn clouds(world: &World, view: Rect, d: &mut DrawList) {
                 (row * SKY.1 + i64::from((h >> 14) % 140)) as f32 + 45.0,
             );
             d.sprite("cloud_shadow", at)
-                .frame((h >> 24) % 2)
+                .frame(thin * CLOUD_LOOKS + (h >> 24) % CLOUD_LOOKS)
                 .blend(Blend::Darker)
                 .tag(CLOUD_TAG, (row * 64 + col) as u32 & 0xffff);
         }

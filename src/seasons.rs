@@ -253,7 +253,7 @@ pub fn walk(world: &World, map: &Map) -> crate::player::PlayerTuning {
 /// dirt and tired grass.
 pub fn ground_grade(season: Season) -> &'static [(char, char)] {
     match season {
-        Season::Winter => &[('a', 'q'), ('b', 'S'), ('c', 'S'), ('d', 'w'), ('G', 'w'), ('m', 'S'), ('n', 'm'), ('E', 'w'), ('F', 'S'), ('p', 'q'), ('q', 'S')],
+        Season::Winter => &[('a', 'q'), ('b', 'S'), ('c', 'S'), ('d', 'w'), ('G', 'w'), ('m', 'S'), ('n', 'm'), ('E', 'w'), ('F', 'S'), ('o', 'p'), ('p', 'q'), ('q', 'S')],
         Season::Spring => &[('b', 'c'), ('c', 'd'), ('d', 'G')],
         Season::Summer => &[],
         Season::Fall => &[('l', 'h'), ('m', 'l'), ('n', 'm'), ('d', 'F'), ('G', 'E')],

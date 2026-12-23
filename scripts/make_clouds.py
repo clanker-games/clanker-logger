@@ -19,21 +19,22 @@ CLOUDS = [
 ]
 
 
-def cloud(lobes):
+def cloud(lobes, most=16):
+    """One cloud, no more than `most` sixteenths of any part of it shaded."""
     rows = []
     for y in range(TALL):
         row = ""
         for x in range(WIDE):
             deep = max(1 - math.hypot((x - cx) / rx, (y - cy) / ry) for cx, cy, rx, ry in lobes)
             deep += 0.035 * math.sin(x * 0.31 + y * 0.2) + 0.03 * math.sin(x * 0.13 - y * 0.41)
-            row += "k" if deep * 5 > (BAYER[y % 4][x % 4] + 0.5) / 16 else "."
+            row += "k" if min(deep * 5, most / 16) > (BAYER[y % 4][x % 4] + 0.5) / 16 else "."
         rows.append(row)
     return rows
 
 
 def main():
-    frames = "\n\n".join("\n".join(cloud(lobes)) for lobes in CLOUDS)
-    head = "# The shadows of clouds (D112). Written by `scripts/make_clouds.py`.\n"
+    frames = "\n\n".join("\n".join(cloud(lobes, most)) for most in (16, 9, 4) for lobes in CLOUDS)
+    head = "# The shadows of clouds (D112): two, whole and then thinner twice, as they come\n# and go with the day. Written by `scripts/make_clouds.py`.\n"
     OUT.write_text(f"{head}\nsprite cloud_shadow\norigin {WIDE // 2} {TALL // 2}\n{frames}\n", newline="\n")
 
 

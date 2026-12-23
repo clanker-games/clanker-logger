@@ -13,7 +13,7 @@ use engine::assets::Assets;
 use engine::prelude::*;
 use logger::trees::{FRAMES, LOOKS, TREE_TAG};
 use logger::wind::{self, LEAF_TAG, STREAK_TAG};
-use logger::{PLAYER_TAG, Species, World};
+use logger::{PLAYER_TAG, Species, World, barn};
 
 /// The first calm day after the first.
 fn calm_day(world: &World) -> u32 {
@@ -212,4 +212,19 @@ fn the_town_pines_sway_too() {
         streaks |= !tagged(&list, STREAK_TAG).is_empty();
     }
     assert!(leaned && streaks);
+}
+
+#[test]
+fn the_barns_weathervane_stands_on_its_roof_and_swings_in_a_gust() {
+    let mut world = world_at("barn");
+    assert!(draw_list(&world).tagged(barn::VANE_TAG).count() == 1);
+    // A breezy day, some gusts on: the first is (`breezy_day`).
+    let mut seen = std::collections::BTreeSet::new();
+    for tick in (0..4000).step_by(10) {
+        world.clock.tick = tick;
+        seen.insert(barn::vane(&world));
+    }
+    assert_eq!(seen.into_iter().collect::<Vec<_>>(), [0, 1, 2]);
+    let before = world_at("clearing");
+    assert_eq!(draw_list(&before).tagged(barn::VANE_TAG).count(), 0, "no barn, no vane");
 }

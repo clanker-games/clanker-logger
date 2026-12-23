@@ -279,6 +279,25 @@ pub fn draw_shadow(world: &World, d: &mut DrawList) {
 pub fn draw(world: &World, d: &mut DrawList) {
     let Some(barn) = world.barn else { return };
     d.sprite(crate::seasons::sprite_now(world, sprite(barn)), base(world)).tag(BARN_TAG, 0);
+    if barn.built {
+        d.sprite("vane", base(world) + VANE).frame(vane(world)).tag(VANE_TAG, 0);
+    }
+}
+
+/// The tag of the weathervane, and its foot on the ridge of the roof, from the
+/// barn's bottom left.
+pub const VANE_TAG: &str = "weathervane";
+const VANE: Vec2 = vec2(24.0, -47.0);
+
+/// How the weathervane stands (D112): into the wind, swinging about it now and
+/// then, and to and fro as a gust passes.
+pub fn vane(world: &World) -> u32 {
+    let time = crate::water::time(world);
+    let gust = crate::wind::gust_at(&world.tuning.wind, time as i64, base(world).x, 0.0);
+    if let Some((_, since)) = gust.filter(|&(_, since)| since < 130 && crate::wind::breezy(world)) {
+        return [1, 2, 1, 0, 1, 2, 2, 1, 0, 0, 1, 1, 0][(since / 10) as usize % 13];
+    }
+    [0, 0, 0, 0, 1, 1, 0, 0][(time / 45) as usize % 8]
 }
 
 /// A barn there is has been bought, and one bought is there; its lot is
