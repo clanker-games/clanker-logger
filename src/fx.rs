@@ -119,6 +119,8 @@ pub struct Fx {
     pub left: bool,
     /// The cells of lawn mown a step ago, once counted.
     pub mown: Option<u32>,
+    /// The last turn of the truck and of the tractor.
+    pub turns: crate::turns::Turns,
 }
 
 /// The palette's colors of what flies.
@@ -271,6 +273,7 @@ pub fn step(world: &mut World, events: &[Event]) {
     }
     clippings(world, &mut fx);
     vehicle(world, &mut fx);
+    crate::turns::step(world, &mut fx.turns);
     breath(world, &mut fx);
     let over = fx.bits.len().saturating_sub(MOST_BITS);
     fx.bits.drain(..over);

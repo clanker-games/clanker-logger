@@ -29,7 +29,7 @@ use crate::player::BEAT_START;
 use crate::trees::TRUNK_KIND;
 use crate::truck::{self, Size};
 use crate::wood::Piece;
-use crate::{Event, Facing, Item, World, barn, felling, grinding, shop, town};
+use crate::{Event, Facing, Item, World, barn, felling, grinding, shop, town, turns};
 
 /// The tags of the tractor and its shadow, and of an attachment drawn on it
 /// and its shadow, by its end (the front 0, the rear 1).
@@ -884,6 +884,10 @@ pub fn foot(tractor: &Tractor) -> i32 {
 /// The tractor's shadow and its attachments', with the others.
 pub fn draw_shadow(world: &World, d: &mut DrawList) {
     let Some(tractor) = &world.tractor else { return };
+    if let Some(corner) = turns::seen(world, turns::TRACTOR) {
+        turns::draw_shadow("tractor_turn", corner_pair(tractor), corner, tractor.middle() + SHADOW, TRACTOR_SHADOW_TAG, d);
+        return;
+    }
     for part in parts(tractor) {
         let (tag, id) = match part.end {
             None => (TRACTOR_SHADOW_TAG, 0),
@@ -908,6 +912,11 @@ pub fn draw(world: &World, d: &mut DrawList) {
         Some(step) if step % 4 < 2 => vec2(0.0, -1.0),
         _ => Vec2::ZERO,
     };
+    if let Some(corner) = turns::seen(world, turns::TRACTOR) {
+        turns::draw("tractor_turn", corner_pair(tractor), corner, tractor.middle() + shake, TRACTOR_TAG, d);
+        crate::grapple::draw_held(tractor, d);
+        return;
+    }
     for part in parts(tractor) {
         let (tag, id) = match part.end {
             None => (TRACTOR_TAG, 0),
@@ -925,6 +934,13 @@ pub fn draw(world: &World, d: &mut DrawList) {
         }
     }
     crate::grapple::draw_held(tractor, d);
+}
+
+/// The frames of the tractor from a corner (D112) with what is on it: nothing,
+/// something ahead, behind, or both.
+fn corner_pair(tractor: &Tractor) -> u32 {
+    let on = |end| u32::from(tractor.on(end).and_then(Attachment::views).is_some());
+    on(End::Front) + 2 * on(End::Rear)
 }
 
 /// The footprint and each end's reach, in the debug layer.

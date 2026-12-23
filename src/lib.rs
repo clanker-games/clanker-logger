@@ -101,6 +101,7 @@ pub mod truck;
 pub mod truck_trailer;
 pub mod warehouse;
 pub mod water;
+pub mod turns;
 pub mod wheels;
 pub mod wind;
 pub mod wood;
@@ -445,6 +446,10 @@ impl Game for World {
         AssetFile {
             name: "nature.sprites",
             bytes: include_bytes!("../assets/nature.sprites"),
+        },
+        AssetFile {
+            name: "turns.sprites",
+            bytes: include_bytes!("../assets/turns.sprites"),
         },
         AssetFile {
             name: "faces.sprites",

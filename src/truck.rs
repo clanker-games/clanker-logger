@@ -27,6 +27,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::player::{self, BEAT_START, BODY_H, BODY_W, STEPS_PER_S};
 use crate::wood::{PX_PER_M, Piece};
+use crate::turns::{self, Corner};
 use crate::{Armful, Event, Facing, Item, World, felling, haul, map_rect, rail, shop, warehouse};
 
 /// The tags of the truck, its shadow and a piece on its bed, by the piece's id.
@@ -736,6 +737,10 @@ pub fn foot(truck: &Truck) -> i32 {
 /// with the other shadows.
 pub fn draw_shadow(world: &World, d: &mut DrawList) {
     let Some(truck) = world.truck.as_ref().filter(|truck| truck.errand.is_none()) else { return };
+    if let Some(corner) = turns::seen(world, turns::TRUCK) {
+        turns::draw_shadow("truck_turn", 0, corner, truck.middle() + SHADOW, TRUCK_SHADOW_TAG, d);
+        return;
+    }
     d.sprite(sprite(truck.facing), truck.middle() + SHADOW)
         .flip_x(truck.facing == Facing::Left)
         .blend(Blend::Darker)
@@ -748,6 +753,10 @@ pub fn draw(world: &World, d: &mut DrawList) {
     if truck.errand.is_some() {
         return;
     }
+    if let Some(corner) = turns::seen(world, turns::TRUCK) {
+        draw_corner(&on_bed(world, truck), corner, d);
+        return;
+    }
     d.sprite(sprite(truck.facing), truck.middle())
         .flip_x(truck.facing == Facing::Left)
         .tag(TRUCK_TAG, 0);
@@ -756,6 +765,18 @@ pub fn draw(world: &World, d: &mut DrawList) {
         draw_driver(world, "truck_driver", truck.middle(), truck.facing, d);
     }
     draw_bed(&on_bed(world, truck), truck.middle(), &TRUCK_BED, d);
+}
+
+/// The truck from a corner as it turns (D112), its pieces a load of logs and
+/// its goods in a heap in the middle of its bed.
+fn draw_corner(truck: &Truck, corner: Corner, d: &mut DrawList) {
+    turns::draw("truck_turn", u32::from(!truck.load.is_empty()), corner, truck.middle(), TRUCK_TAG, d);
+    let (dx, dy) = (if corner.right { -4.0 } else { 4.0 }, if corner.coming { -2.0 } else { 2.0 });
+    let floor = if truck.load.is_empty() { -5.0 } else { -9.0 };
+    for (k, load) in truck.goods.iter().enumerate() {
+        let one = Armful { good: load.good, count: 1 };
+        haul::draw_armful(one, truck.middle() + vec2(dx, dy + floor - 3.0 * k as f32), TRUCK_LOAD_TAG, d);
+    }
 }
 
 /// The tag of the logger seen at a wheel.

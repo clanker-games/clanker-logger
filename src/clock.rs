@@ -12,6 +12,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::lights::{Spec, put};
+use crate::projects::Project;
 use crate::{Event, Facing, World, errand, orders, planting, rail, town, tractor, truck};
 
 pub const LANTERN_TAG: &str = "lantern";
@@ -24,6 +25,8 @@ pub const HOME_WINDOW_TAG: &str = "home_window";
 /// The glass of a lit window (D112), and the light at the cabin's.
 pub const PANE_TAG: &str = "lit_pane";
 pub const CABIN_WINDOW_TAG: &str = "cabin_window";
+/// The light through the church's glass and the nursery's.
+pub const GLASS_TAG: &str = "lit_glass";
 /// The headlights of the vehicle the logger drives (D80): the truck's, id 0,
 /// or the tractor's, id 1.
 pub const HEADLIGHT_TAG: &str = "headlights";
@@ -430,6 +433,19 @@ pub fn draw_lights(world: &World, d: &mut DrawList) {
             for (index, window) in town::HOME_WINDOWS.iter().enumerate() {
                 let at = town::home_base(map, home) + *window;
                 put(d, Spec::round(at, tuning.window_radius, lamp, 3, HOME_WINDOW_TAG, (2 * home + index) as u32));
+            }
+        }
+        // A lamp left on in the church, through its colored glass, and one over
+        // the nursery's seedlings (D112).
+        let warm = [
+            (Project::Church, &[(12.0, -18.0, 1.1), (59.0, -18.0, 1.1), (36.0, -39.0, 0.7), (36.0, -57.0, 0.6)][..]),
+            (Project::Nursery, &[(16.0, -14.0, 1.1), (40.0, -14.0, 1.1)][..]),
+        ];
+        for (nth, (project, spots)) in warm.into_iter().enumerate() {
+            let Some(base) = crate::projects::base(map, project).filter(|_| crate::projects::built(world, project)) else { continue };
+            for (index, &(x, y, share)) in spots.iter().enumerate() {
+                let at = base + vec2(x, y);
+                put(d, Spec::round(at, tuning.window_radius * share, lamp, 3, GLASS_TAG, (4 * nth + index) as u32));
             }
         }
         // The stage's lanterns, once it stands (D88).

@@ -30,6 +30,8 @@ v0.3, dated today, and commits nothing. -->
 - A cast flies out, the line sags on the water, and the rod bends when something bites.
 - The train's smoke billows, and you can see the fire in a burning kiln.
 - Garden beds, planters and Mabel's roses stand dry under the snow in winter.
+- The truck and the tractor swing round their corners instead of snapping from one side to the next.
+- At night the church's colored windows and the nursery's glass glow.
 - Winter leaves ruts and iced puddles in the yard and snow on the square, and the woodpile stands with its longest logs at the bottom.
 
 ## Controls
