@@ -60,20 +60,20 @@ kind path_gravel
 # so the order keeps look-alikes together: the warehouse's floor is dirt, the
 # dirt under it shows as a shoulder along the road's gravel (stones on dirt)
 # and the track's, and the pond, on top, gets a muddy, pebbly bank.
-ground grass bc noise 9
-ground dirt mn streaks 12 2 1
-ground decor_dirt mn streaks 12 2 1
-ground building mn streaks 12 2 1
+ground grass bcccccdd noise 8 tones 120 warp 3 20
+ground dirt mnnnnn noise 11 even warp 3 9
+ground decor_dirt mnnnnn noise 11 even warp 3 9
+ground building mnnnnn noise 11 even warp 3 9
 ground bed lm noise 3
-ground gravel mpq cells 2
-ground decor_gravel mpq cells 2
+ground gravel mpmqm cells 3
+ground decor_gravel mpmqm cells 3
 ground paving opq cells 7 edge 0 1
 ground fixture opq cells 7 edge 0 1
-ground ballast op cells 4
-ground rail op cells 4
-ground water rs noise 12 edge 2 8
+ground ballast oppp cells 4
+ground rail oppp cells 4
+ground water rsssssst streaks 24 4 0 even warp 4 16 edge 2 8 rim bottomright
 ground ford st noise 5 edge 2 8
-ground bridge_gap rs noise 12 edge 0 1
+ground bridge_gap rsssssst streaks 24 4 0 even warp 4 16 edge 0 1
 ground trestle hij streaks 8 1 0 edge 0 1
 ground bridge hij streaks 8 1 0 edge 0 1
 ground jetty hij streaks 8 1 0 edge 0 1

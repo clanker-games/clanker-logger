@@ -466,7 +466,7 @@ pub fn draw(world: &World, d: &mut DrawList) {
             Some(middle) => place(&world.town.map, town_at(world), middle),
             None => place(map, MAP_AT, truck.middle()),
         };
-        dot(d, at, 2.0, Color::hex(0x5f82bd), Mark::Truck);
+        dot(d, at, 2.0, Color::hex(0x5289b0), Mark::Truck);
     }
     if let Some(tractor) = &world.tractor {
         dot(d, place(map, MAP_AT, tractor.middle()), 2.0, TRACTOR_COLOR, Mark::Tractor);
@@ -629,7 +629,7 @@ pub fn key_at(world: &World) -> Vec<(f32, f32, Color, &'static str)> {
         entries.push((TEXT_COLOR, "Cow"));
     }
     if world.truck.is_some() {
-        entries.push((Color::hex(0x5f82bd), "Truck"));
+        entries.push((Color::hex(0x5289b0), "Truck"));
     }
     if world.tractor.is_some() {
         entries.push((TRACTOR_COLOR, "Tractor"));

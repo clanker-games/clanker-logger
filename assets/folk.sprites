@@ -138,24 +138,24 @@ part head_side
 ...www..
 
 part body_front
-.CCBBCC.
-CCCCCCCC
-CCCCCCCC
-ABBBBBBA
+.ssrrss.
+ssssssss
+ssssssss
+ArrrrrrA
 .iiiiii.
 
 part body_back
-.CCCCCC.
-CCCCCCCC
-CCCCCCCC
-ABBBBBBA
+.ssssss.
+ssssssss
+ssssssss
+ArrrrrrA
 .iiiiii.
 
 part body_side
-..CCCC..
-..CCCC..
-..CACC..
-..CCCC..
+..ssss..
+..ssss..
+..sAss..
+..ssss..
 ..iiii..
 
 part legs_stand
@@ -246,54 +246,54 @@ part body_front
 gggggggg
 gggggggg
 AffffffA
-.CCCCCC.
+.ssssss.
 
 part body_back
 .gggggg.
 gggggggg
 gggggggg
 AffffffA
-.CCCCCC.
+.ssssss.
 
 part body_side
 ..gggg..
 ..gggg..
 ..gAgg..
 ..gggg..
-..CCCC..
+..ssss..
 
 part legs_stand
-.CC..CC.
-.CC..CC.
+.ss..ss.
+.ss..ss.
 .kk..kk.
 
 part legs_left
-.CC..CC.
-.kk..CC.
+.ss..ss.
+.kk..ss.
 .....kk.
 
 part legs_right
-.CC..CC.
-.CC..kk.
+.ss..ss.
+.ss..kk.
 .kk.....
 
 part legs_side_stand
-...CC...
-...CC...
+...ss...
+...ss...
 ...kkk..
 
 part legs_side_stride
-..C..C..
-.C....C.
+..s..s..
+.s....s.
 kk....kk
 
 part legs_side_pass
-...CC...
-...CC...
+...ss...
+...ss...
 ..kkk...
 
 part legs_sit
-.CCCCCC.
+.ssssss.
 .kk..kk.
 
 pose legs_stand 0 11 body_front 0 6 head_front 0 0
@@ -350,54 +350,54 @@ part body_front
 FFFFFFFF
 FFFFFFFF
 zEEEEEEz
-.BBBBBB.
+.rrrrrr.
 
 part body_back
 .FFFFFF.
 FFFFFFFF
 FFFFFFFF
 zEEEEEEz
-.BBBBBB.
+.rrrrrr.
 
 part body_side
 ..FFFF..
 ..FFFF..
 ..FzFF..
 ..FFFF..
-..BBBB..
+..rrrr..
 
 part legs_stand
-.BB..BB.
-.BB..BB.
+.rr..rr.
+.rr..rr.
 .kk..kk.
 
 part legs_left
-.BB..BB.
-.kk..BB.
+.rr..rr.
+.kk..rr.
 .....kk.
 
 part legs_right
-.BB..BB.
-.BB..kk.
+.rr..rr.
+.rr..kk.
 .kk.....
 
 part legs_side_stand
-...BB...
-...BB...
+...rr...
+...rr...
 ...kkk..
 
 part legs_side_stride
-..B..B..
-.B....B.
+..r..r..
+.r....r.
 kk....kk
 
 part legs_side_pass
-...BB...
-...BB...
+...rr...
+...rr...
 ..kkk...
 
 part legs_sit
-.BBBBBB.
+.rrrrrr.
 .kk..kk.
 
 pose legs_stand 0 11 body_front 0 6 head_front 0 0
@@ -558,54 +558,54 @@ part body_front
 xxxxxxxx
 xxxxxxxx
 zvvvvvvz
-.CCCCCC.
+.ssssss.
 
 part body_back
 .xxxxxx.
 xxxxxxxx
 xxxxxxxx
 zvvvvvvz
-.CCCCCC.
+.ssssss.
 
 part body_side
 ..xxxx..
 ..xxxx..
 ..xzxx..
 ..xxxx..
-..CCCC..
+..ssss..
 
 part legs_stand
-.CC..CC.
-.CC..CC.
+.ss..ss.
+.ss..ss.
 .kk..kk.
 
 part legs_left
-.CC..CC.
-.kk..CC.
+.ss..ss.
+.kk..ss.
 .....kk.
 
 part legs_right
-.CC..CC.
-.CC..kk.
+.ss..ss.
+.ss..kk.
 .kk.....
 
 part legs_side_stand
-...CC...
-...CC...
+...ss...
+...ss...
 ...kkk..
 
 part legs_side_stride
-..C..C..
-.C....C.
+..s..s..
+.s....s.
 kk....kk
 
 part legs_side_pass
-...CC...
-...CC...
+...ss...
+...ss...
 ..kkk...
 
 part legs_sit
-.CCCCCC.
+.ssssss.
 .kk..kk.
 
 pose legs_stand 0 11 body_front 0 6 head_front 0 0
@@ -662,54 +662,54 @@ part body_front
 nnnnnnnn
 nnnnnnnn
 ymmmmmmy
-.BBBBBB.
+.rrrrrr.
 
 part body_back
 .nnnnnn.
 nnnnnnnn
 nnnnnnnn
 ymmmmmmy
-.BBBBBB.
+.rrrrrr.
 
 part body_side
 ..nnnn..
 ..nnnn..
 ..nynn..
 ..nnnn..
-..BBBB..
+..rrrr..
 
 part legs_stand
-.BB..BB.
-.BB..BB.
+.rr..rr.
+.rr..rr.
 .kk..kk.
 
 part legs_left
-.BB..BB.
-.kk..BB.
+.rr..rr.
+.kk..rr.
 .....kk.
 
 part legs_right
-.BB..BB.
-.BB..kk.
+.rr..rr.
+.rr..kk.
 .kk.....
 
 part legs_side_stand
-...BB...
-...BB...
+...rr...
+...rr...
 ...kkk..
 
 part legs_side_stride
-..B..B..
-.B....B.
+..r..r..
+.r....r.
 kk....kk
 
 part legs_side_pass
-...BB...
-...BB...
+...rr...
+...rr...
 ..kkk...
 
 part legs_sit
-.BBBBBB.
+.rrrrrr.
 .kk..kk.
 
 pose legs_stand 0 11 body_front 0 6 head_front 0 0

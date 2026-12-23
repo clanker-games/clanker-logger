@@ -2,9 +2,9 @@
 library alone, run by hand from the game's folder, `python scripts/make_giant.py`,
 and no part of the build. Run again, it writes the same bytes.
 
-A giant is drawn as clumps of leaves, each an oval laid over the ones before
-with its lower edge a shade darker, so the crown reads as many clumps and not
-one blob, on a thick grey-brown trunk with a flared root. Two shapes, a broad
+A giant is drawn as clumps of leaves, each an oval laid over the ones before,
+lit from the top left (`leaves.paint`, D112), so the crown reads as many clumps
+and not one blob, on a thick grey-brown trunk with a flared root. Two shapes, a broad
 round crown and a wider one of two lobes with its limbs showing, then the two
 in the light tone, a shade up the grass ramp (D51), then the four leaning a
 pixel left and a pixel right at the top (D71), as `make_sway.py` does for the
@@ -13,6 +13,8 @@ log, 2 cells thick, follow.
 """
 
 import pathlib
+
+from leaves import paint
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "assets" / "giants.sprites"
 
@@ -42,8 +44,9 @@ SHAPES = [
     ],
 ]
 
-LEAF, LEAF_DARK = "b", "a"
-LIGHT = {"b": "c", "a": "b"}
+# The crown's keys, dark to light, the light tone a shade up (D51).
+LEAF, LEAF_DARK, LEAF_LIGHT = "b", "a", "c"
+LIGHT = {"a": "b", "b": "c", "c": "d"}
 BARK, BARK_DARK = "i", "h"
 
 
@@ -58,11 +61,10 @@ def crown(shape):
     for clump in shape:
         for y in range(H):
             for x in range(W):
-                d = inside(x, y, clump)
-                if d <= 1.0:
-                    low = y + 0.5 > clump[1] + clump[3] * 0.2 and x + 0.5 > clump[0] - clump[2] * 0.5
-                    grid[y][x] = LEAF_DARK if (d > 0.6 and low) else LEAF
-    return grid
+                if inside(x, y, clump) <= 1.0:
+                    grid[y][x] = LEAF
+    # The first is the crown's body, behind the clumps.
+    return paint(grid, LEAF, shape[1:], (LEAF_DARK, LEAF, LEAF_LIGHT), (18, 20), 0.016)
 
 
 def trunk(grid, limbs):
@@ -71,13 +73,14 @@ def trunk(grid, limbs):
         half = 5 if y < H - 4 else 5 + (y - (H - 5))
         for x in range(FOOT[0] - half, FOOT[0] + half):
             if grid[y][x] == "." or y > 36:
-                fissure = (x * 7 + y * 3) % 11 == 0 or x == FOOT[0] - 1 and y % 4 == 0
+                # Bark in long plates, the cracks between them running down.
+                fissure = x % 3 == (y // 9) % 3 and (y + x * 5) % 9 < 6
                 grid[y][x] = BARK_DARK if fissure else BARK
     # Limbs between the lobes.
     if limbs:
         for i in range(9):
             for x, y in ((17 - i // 2, 30 - i), (19 + i // 2, 29 - i)):
-                if grid[y][x] in (LEAF, LEAF_DARK, "."):
+                if grid[y][x] in (LEAF, LEAF_DARK, LEAF_LIGHT, "."):
                     grid[y][x] = BARK_DARK
     return grid
 

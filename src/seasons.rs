@@ -253,10 +253,10 @@ pub fn walk(world: &World, map: &Map) -> crate::player::PlayerTuning {
 /// dirt and tired grass.
 pub fn ground_grade(season: Season) -> &'static [(char, char)] {
     match season {
-        Season::Winter => &[('a', 'p'), ('b', 'q'), ('c', 'w'), ('d', 'w'), ('n', 'q'), ('E', 'w'), ('F', 'q')],
-        Season::Spring => &[('b', 'c'), ('c', 'd')],
+        Season::Winter => &[('a', 'q'), ('b', 'S'), ('c', 'S'), ('d', 'w'), ('G', 'w'), ('m', 'S'), ('n', 'm'), ('E', 'w'), ('F', 'S')],
+        Season::Spring => &[('b', 'c'), ('c', 'd'), ('d', 'G')],
         Season::Summer => &[],
-        Season::Fall => &[('l', 'h'), ('m', 'l'), ('n', 'm'), ('d', 'F'), ('c', 'j')],
+        Season::Fall => &[('l', 'h'), ('m', 'l'), ('n', 'm'), ('d', 'F'), ('G', 'E')],
     }
 }
 
@@ -269,12 +269,12 @@ pub fn outfit(season: Season) -> &'static [(char, char)] {
         Season::Winter => &[
             ('F', 'u'),
             ('E', 'v'),
-            ('u', 'B'),
-            ('v', 'C'),
-            ('x', 'D'),
-            ('B', 'o'),
-            ('C', 'p'),
-            ('D', 'q'),
+            ('u', 'r'),
+            ('v', 's'),
+            ('x', 't'),
+            ('r', 'o'),
+            ('s', 'p'),
+            ('t', 'q'),
         ],
         Season::Spring => &[('F', 'l'), ('E', 'm'), ('u', 'a'), ('v', 'c'), ('x', 'd')],
         Season::Summer => &[],
@@ -303,15 +303,70 @@ pub fn dressed(world: &World, d: &mut DrawList, draw: impl FnOnce(&mut DrawList)
 }
 
 /// The sprite of a grown tree of `species` in `season`: the pine's and the
-/// maple's of their own; the giant oak's as drawn all year.
+/// maple's of their own, and the giant oak's (D112).
 pub fn tree_sprite(species: Species, season: Season) -> &'static str {
     match (species, season) {
         (Species::Pine, Season::Winter) => "pine_winter",
         (Species::Maple, Season::Winter) => "maple_winter",
         (Species::Maple, Season::Spring) => "maple_spring",
         (Species::Maple, Season::Fall) => "maple_fall",
+        (Species::Oak, Season::Winter) => "giant_oak_winter",
+        (Species::Oak, Season::Spring) => "giant_oak_spring",
+        (Species::Oak, Season::Fall) => "giant_oak_fall",
         _ => species.sprite(),
     }
+}
+
+/// What has snow on it in winter (D112): each sprite and the one of it under
+/// snow, in `assets/snow.sprites`, written by `scripts/make_snow.py`.
+pub const SNOWED: [(&str, &str); 29] = [
+    ("warehouse", "warehouse_snow"),
+    ("workshop", "workshop_snow"),
+    ("barn", "barn_snow"),
+    ("station", "station_snow"),
+    ("mill", "mill_snow"),
+    ("cabin", "cabin_snow"),
+    ("cabin_ruin", "cabin_ruin_snow"),
+    ("kiln_big", "kiln_big_snow"),
+    ("farm", "farm_snow"),
+    ("hardware", "hardware_snow"),
+    ("garage", "garage_snow"),
+    ("goods", "goods_snow"),
+    ("home", "home_snow"),
+    ("lane_home", "lane_home_snow"),
+    ("saw_shed", "saw_shed_snow"),
+    ("church", "church_snow"),
+    ("stage", "stage_snow"),
+    ("bridge_sign", "bridge_sign_snow"),
+    ("well", "well_snow"),
+    ("board", "board_snow"),
+    ("bench", "bench_snow"),
+    ("lamp", "lamp_snow"),
+    ("birdhouse_post", "birdhouse_post_snow"),
+    ("signpost", "signpost_snow"),
+    ("signpost_side", "signpost_side_snow"),
+    ("mailbox", "mailbox_snow"),
+    ("mailbox_side", "mailbox_side_snow"),
+    ("picnic", "picnic_snow"),
+    ("picnic_side", "picnic_side_snow"),
+];
+
+/// The sprite in `season` of a building or a thing drawn as `sprite`: in
+/// winter with snow on it, if it has one so (`SNOWED`), and the square's old
+/// tree of each season's own (D112); everything else as it is all year.
+pub fn dressed_sprite(sprite: &'static str, season: Season) -> &'static str {
+    match (sprite, season) {
+        ("old_tree", Season::Winter) => "old_tree_winter",
+        ("old_tree", Season::Spring) => "old_tree_spring",
+        ("old_tree", Season::Fall) => "old_tree_fall",
+        (_, Season::Winter) => SNOWED.iter().find(|(plain, _)| *plain == sprite).map_or(sprite, |(_, snowed)| snowed),
+        _ => sprite,
+    }
+}
+
+/// `dressed_sprite` today.
+pub fn sprite_now(world: &World, sprite: &'static str) -> &'static str {
+    dressed_sprite(sprite, now(world))
 }
 
 /// The sprite of a young tree of `species` in `season`.

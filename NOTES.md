@@ -11,6 +11,9 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- The whole world is repainted: softer snow, grass, dirt and water, pines and maples with boughs and leaves you can see, and a few new colors.
+- Winter looks like winter: bare maples and oaks, snow on the pines' boughs and on every roof. Fall's maples turn red, orange and gold, and the old oaks change with the year too.
+
 ## Controls
 
 ## Interface

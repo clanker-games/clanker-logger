@@ -8,6 +8,7 @@ a grass_deep   #22402f
 b grass_dark   #33593a
 c grass        #4a7840
 d grass_light  #6f9a4e
+G grass_bright #a3b859
 
 # Pine needles, bluer and darker than the grass so trees stand off it.
 e pine_dark    #183230
@@ -24,13 +25,16 @@ l dirt_dark    #5e4a3c
 m dirt         #7d6449
 n dirt_light   #a08257
 
-# Gravel, steel and the warehouse roof, and cream at its light end for
-# winter's snow (D96), so shadows on the snow step down to stone_light.
+# Gravel, steel and the warehouse roof, then winter's snow (D96, D112): the
+# blue of snow in shade and the cream of snow in the sun, so a shadow on the
+# snow steps down to the shade's blue and one on that to stone_light.
 o stone_dark   #45475a
 p stone        #686b7a
 q stone_light  #9a9ba3
+S snow_shade   #c4cfdc
 
-# Water.
+# Water, and denim, which shares its blues (D112): the logger's jeans, the blue
+# houses and the neighbours' shirts.
 r water_deep   #1e3658
 s water        #2f5e86
 t water_light  #5289b0
@@ -45,22 +49,20 @@ y skin_dark    #a3644f
 z skin         #d99a73
 A skin_light   #f2c49b
 
-# Denim.
-B denim_dark   #26375e
-C denim        #3c5a91
-D denim_light  #5f82bd
-
 # The logger's cap, and flowers.
 F yellow_dark  #b07a2a
 E yellow       #e8b83f
 
-ramp grass a b c d
+# Fall's leaves, and embers.
+O rust         #c4652c
+
+ramp grass a b c d G
 ramp pine e f g
 ramp bark h i j
 ramp dirt l m n
-ramp stone o p q w
+ramp stone o p q S w
 ramp water r s t
 ramp red u v x
 ramp skin y z A
-ramp denim B C D
 ramp yellow F E
+ramp rust i O E

@@ -581,7 +581,7 @@ pub fn draw_shadow(world: &World, d: &mut DrawList) {
 /// A kiln among the figures, and its bags against its front.
 pub fn draw(world: &World, which: Which, d: &mut DrawList) {
     let base = base(world, which);
-    d.sprite(sprite(world, which), base).tag(KILN_TAG, which.id());
+    d.sprite(crate::seasons::sprite_now(world, sprite(world, which)), base).tag(KILN_TAG, which.id());
     let house = rect(world, which, house(which));
     let bags = world.kilns.of(which).bags;
     let first = vec2(house.right() - 6.0, house.bottom() + 7.0);

@@ -632,7 +632,7 @@ pub fn draw(world: &World, d: &mut DrawList) {
     if !owned(world) {
         return;
     }
-    d.sprite("workshop", base(world)).tag(LEAN_TO_TAG, 0);
+    d.sprite(crate::seasons::sprite_now(world, "workshop"), base(world)).tag(LEAN_TO_TAG, 0);
     if !shop::owned(world, Item::Rack) {
         return;
     }

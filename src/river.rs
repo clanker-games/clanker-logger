@@ -133,7 +133,7 @@ pub fn draw_sign(world: &World, d: &mut DrawList) {
         return;
     }
     if let Some(foot) = sign(&world.map) {
-        d.sprite("bridge_sign", foot).tag(SIGN_TAG, 0);
+        d.sprite(crate::seasons::sprite_now(world, "bridge_sign"), foot).tag(SIGN_TAG, 0);
     }
 }
 

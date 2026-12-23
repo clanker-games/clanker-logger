@@ -949,12 +949,12 @@ pub fn draw(world: &World, d: &mut DrawList) {
     }
     for (index, prop) in props.iter().enumerate() {
         if let Some(offset) = prop.shadow {
-            d.sprite(prop.sprite, prop.at + offset).frame(prop.frame).blend(Blend::Darker).tag(PROP_SHADOW_TAG, index as u32);
+            d.sprite(crate::seasons::dressed_sprite(prop.sprite, season), prop.at + offset).frame(prop.frame).blend(Blend::Darker).tag(PROP_SHADOW_TAG, index as u32);
         }
     }
     for (index, prop) in changes.iter().enumerate() {
         if let Some(offset) = prop.shadow {
-            d.sprite(prop.sprite, prop.at + offset)
+            d.sprite(crate::seasons::dressed_sprite(prop.sprite, season), prop.at + offset)
                 .frame(prop.frame)
                 .blend(Blend::Darker)
                 .tag(CHANGE_SHADOW_TAG, index as u32);
@@ -1012,16 +1012,16 @@ pub fn draw(world: &World, d: &mut DrawList) {
             Thing::Shop(index) => {
                 let store = Store::TOWN[index];
                 let at = base(map, store);
-                d.sprite(store.sprite(), at).tag(SHOP_TAG, index as u32);
+                d.sprite(crate::seasons::sprite_now(world, store.sprite()), at).tag(SHOP_TAG, index as u32);
                 let sign = store.sign();
                 let left = at.x + (SHOP_W - 8.0 * sign.len() as f32) / 2.0;
                 d.text(vec2(left, at.y - SIGN_UP), sign, SIGN_COLOR).tag(SIGN_TAG, index as u32);
             }
             Thing::Home(home) => {
-                d.sprite("home", home_base(map, home)).frame(home as u32).tag(HOME_TAG, home as u32);
+                d.sprite(crate::seasons::sprite_now(world, "home"), home_base(map, home)).frame(home as u32).tag(HOME_TAG, home as u32);
             }
             Thing::Prop(index) => {
-                d.sprite(props[index].sprite, props[index].at).tag(PROP_TAG, index as u32);
+                d.sprite(crate::seasons::dressed_sprite(props[index].sprite, season), props[index].at).tag(PROP_TAG, index as u32);
             }
             Thing::Change(index) => {
                 let prop = changes[index];

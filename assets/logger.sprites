@@ -22,7 +22,7 @@ part body_front
 vvuvvuvv
 vvvvvvvv
 zvvvvvvz
-.CCCCCC.
+.ssssss.
 
 part head_back
 ..EEEE..
@@ -37,21 +37,21 @@ part body_back
 vvvvvvvv
 vvuvvuvv
 zvvvvvvz
-.CCCCCC.
+.ssssss.
 
 part legs_stand
-.CC..CC.
-.CC..CC.
+.ss..ss.
+.ss..ss.
 .kk..kk.
 
 part legs_left
-.CC..CC.
-.kk..CC.
+.ss..ss.
+.kk..ss.
 .....kk.
 
 part legs_right
-.CC..CC.
-.CC..kk.
+.ss..ss.
+.ss..kk.
 .kk.....
 
 part head_side
@@ -67,36 +67,36 @@ part body_side
 ..vvvv..
 ..vzvv..
 ..vvvv..
-..CCCC..
+..ssss..
 
 part side_stand
-...CC...
-...CC...
+...ss...
+...ss...
 ...kkk..
 
 part side_stride
-..C..C..
-.C....C.
+..s..s..
+.s....s.
 kk....kk
 
 part side_pass
-...CC...
-...CC...
+...ss...
+...ss...
 ..kkk...
 
 # Seated, from in front: knees toward the viewer, the feet below them.
 part legs_sit
-.CCCCCC.
+.ssssss.
 .kk..kk.
 
 # Seated, from behind (D87): the seat under them, the legs out of sight.
 part legs_sit_back
-.CCCCCC.
+.ssssss.
 
 # Seated, from the side (D87): the thigh out ahead, the shin and foot down.
 part side_sit
-..CCCCCC
-......CC
+..ssssss
+......ss
 .....kkk
 
 # Down: idle, idle a breath lower, then the walk.

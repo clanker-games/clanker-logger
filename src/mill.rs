@@ -397,7 +397,7 @@ pub fn sign_foot(world: &World) -> Option<i32> {
 /// The sign, among the figures, while the mill is not bought.
 pub fn draw_sign(world: &World, d: &mut DrawList) {
     if let Some(foot) = sign(&world.map).filter(|_| !owned(world)) {
-        d.sprite("bridge_sign", foot).tag(SIGN_TAG, 0);
+        d.sprite(crate::seasons::sprite_now(world, "bridge_sign"), foot).tag(SIGN_TAG, 0);
     }
 }
 
@@ -476,7 +476,7 @@ pub fn draw_shadow(world: &World, d: &mut DrawList) {
 
 /// The mill, among the figures.
 pub fn draw_house(world: &World, d: &mut DrawList) {
-    d.sprite("mill", house_base(&world.map)).tag(MILL_TAG, 0);
+    d.sprite(crate::seasons::sprite_now(world, "mill"), house_base(&world.map)).tag(MILL_TAG, 0);
 }
 
 /// A mill there is has been bought, and one bought is there; its footprint

@@ -41,7 +41,7 @@ pub const FOOT_Y: f32 = 155.0;
 /// The colors behind a picture: grass, water, and the ink of one not found.
 pub const GRASS_COLOR: Color = Color::hex(0x4a7840);
 pub const WATER_COLOR: Color = Color::hex(0x2f5e86);
-const UNKNOWN_COLOR: Color = Color::hex(0x26375e);
+const UNKNOWN_COLOR: Color = Color::hex(0x1e3658);
 
 /// Pixels in from the view's edges, and up from the hint bar and the tips'
 /// band, that an animal must be to count as in view.

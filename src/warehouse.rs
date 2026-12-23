@@ -532,7 +532,7 @@ pub const ZONE_INSET: f32 = 3.0;
 /// The warehouse's sprite, its origin at its base, and the workshop's lean-to
 /// against it once owned (D53).
 pub fn draw(world: &World, d: &mut DrawList) {
-    d.sprite("warehouse", world.warehouse_base()).tag(WAREHOUSE_TAG, 0);
+    d.sprite(crate::seasons::sprite_now(world, "warehouse"), world.warehouse_base()).tag(WAREHOUSE_TAG, 0);
     crate::workshop::draw(world, d);
 }
 

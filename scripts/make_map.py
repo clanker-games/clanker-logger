@@ -43,7 +43,7 @@ HEADER = [
         "# so no one walks it, and the train, which reads no cells, runs over it.\n"
         "kind trestle solid",
     ),
-    ("ground water rs noise 12 edge 2 8", "ground trestle hij streaks 8 1 0 edge 0 1"),
+    ("ground water rsssssst streaks 24 4 0 even warp 4 16 edge 2 8 rim bottomright", "ground trestle hij streaks 8 1 0 edge 0 1"),
     (
         "kind trestle solid",
         "# The river's ways over (D47): the ford, shallow water that the logger and the\n"
@@ -54,7 +54,7 @@ HEADER = [
         "kind bridge\n"
         "kind bridge_gap solid",
     ),
-    ("ground water rs noise 12 edge 2 8", "ground ford st noise 5 edge 2 8\nground bridge_gap rs noise 12 edge 0 1"),
+    ("ground water rsssssst streaks 24 4 0 even warp 4 16 edge 2 8 rim bottomright", "ground ford st noise 5 edge 2 8\nground bridge_gap rsssssst streaks 24 4 0 even warp 4 16 edge 0 1"),
     ("ground trestle hij streaks 8 1 0 edge 0 1", "ground bridge hij streaks 8 1 0 edge 0 1"),
     (
         "scatter rail rail_right 100 left:rail",

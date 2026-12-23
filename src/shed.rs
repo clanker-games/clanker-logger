@@ -635,7 +635,7 @@ pub fn draw_zone(world: &World, d: &mut DrawList) {
 /// The shed, or its site, among the figures.
 pub fn draw(world: &World, d: &mut DrawList) {
     let Some(shed) = &world.shed else { return };
-    d.sprite(sprite(shed), base(world)).tag(SHED_TAG, 0);
+    d.sprite(crate::seasons::sprite_now(world, sprite(shed)), base(world)).tag(SHED_TAG, 0);
 }
 
 /// The cradle's skids, and the giant on them if there is one, among the

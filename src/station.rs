@@ -560,7 +560,7 @@ pub fn sign_foot(world: &World) -> Option<i32> {
 /// The sign, among the figures, while it has something to sell.
 pub fn draw_sign(world: &World, d: &mut DrawList) {
     if let Some(foot) = sign(&world.map).filter(|_| next(world).is_some()) {
-        d.sprite("bridge_sign", foot).tag(SIGN_TAG, 0);
+        d.sprite(crate::seasons::sprite_now(world, "bridge_sign"), foot).tag(SIGN_TAG, 0);
     }
 }
 
@@ -620,7 +620,7 @@ pub fn draw_shadow(world: &World, d: &mut DrawList) {
 
 /// The depot, among the figures.
 pub fn draw_house(world: &World, d: &mut DrawList) {
-    d.sprite("station", house_base(&world.map)).tag(STATION_TAG, 0);
+    d.sprite(crate::seasons::sprite_now(world, "station"), house_base(&world.map)).tag(STATION_TAG, 0);
 }
 
 /// Flatcar `index` on its siding, and its logs, among the figures.

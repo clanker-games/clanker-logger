@@ -122,9 +122,11 @@ fn the_logger_s_shadow_darkens_the_ground_under_their_feet_before_any_figure() {
     assert!(shadow < first_figure, "the shadow is drawn on the ground, under every figure");
 
     // On the yard's dirt, the ground round the feet takes the next darker shade
-    // of the dirt's ramp: dirt_light to dirt, dirt to dirt_dark.
+    // of the dirt's ramp: dirt_light to dirt, dirt to dirt_dark; and the snow
+    // lying on it in winter to stone_light.
     let (dirt_dark, dirt, dirt_light) =
         (Color::hex(0x5e4a3c), Color::hex(0x7d6449), Color::hex(0xa08257));
+    let (snow_shade, stone_light) = (Color::hex(0xc4cfdc), Color::hex(0x9a9ba3));
     let mut moved = world.clone();
     moved.player.body.y -= 16;
     let (with, without) = (render(&world, Overlay::Off), render(&moved, Overlay::Off));
@@ -132,7 +134,7 @@ fn the_logger_s_shadow_darkens_the_ground_under_their_feet_before_any_figure() {
     let darkened = (-4..4).flat_map(|dx| (-2..1).map(move |dy| (dx, dy))).any(|(dx, dy)| {
         let (x, y) = ((feet.x as i32 + dx) as u32, (feet.y as i32 + dy) as u32);
         let (w, wo) = (with.pixel(x, y), without.pixel(x, y));
-        (wo == dirt && w == dirt_dark) || (wo == dirt_light && w == dirt)
+        (wo == dirt && w == dirt_dark) || (wo == dirt_light && w == dirt) || (wo == snow_shade && w == stone_light)
     });
     assert!(darkened, "the dirt under the logger's feet is a shade darker");
 }

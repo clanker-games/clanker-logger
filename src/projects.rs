@@ -1047,7 +1047,7 @@ pub fn draw_lot(world: &World, project: Project, d: &mut DrawList) {
     let Some(at) = base(&world.town.map, project) else { return };
     let index = Project::ALL.iter().position(|&held| held == project).unwrap_or(0);
     let (sprite, frame) = look(world, project);
-    d.sprite(sprite, at).frame(frame).tag(LOT_TAG, index as u32);
+    d.sprite(crate::seasons::sprite_now(world, sprite), at).frame(frame).tag(LOT_TAG, index as u32);
 }
 
 /// The logs brought, lying in a pile by the lot of the project taken.

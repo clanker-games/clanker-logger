@@ -433,6 +433,8 @@ fn the_turned_yard_stands_each_good_on_its_cells_drawn_each_way() {
     for (good, facing, name, flip) in cases {
         let decor = turned(&world, good, facing);
         let (drawn, flipped, _) = sprite_of(&world, DECOR_TAG, decor.id);
+        // Winter lays snow on some of them (D112).
+        let name = logger::seasons::sprite_now(&world, name);
         assert_eq!((drawn, flipped), (name, flip), "{good:?} facing {facing:?}");
     }
     // A mirrored good keeps to its own cells: its pixels lie in them.

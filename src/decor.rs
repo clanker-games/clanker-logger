@@ -804,7 +804,7 @@ pub fn draw(world: &World, index: usize, d: &mut DrawList) {
     }
     let base = base(&world.map, decor);
     let (name, at, flip) = sprite(decor.good, decor.facing);
-    d.sprite(name, base + at).frame(frame(world, decor.good)).flip_x(flip).tag(DECOR_TAG, decor.id);
+    d.sprite(crate::seasons::sprite_now(world, name), base + at).frame(frame(world, decor.good)).flip_x(flip).tag(DECOR_TAG, decor.id);
     if decor.good == Good::Posts && posts_in(world, Cell::new(decor.cell.col + 1, decor.cell.row)) {
         d.sprite("fence_rail", base).tag(DECOR_TAG, decor.id);
     }

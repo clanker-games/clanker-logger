@@ -278,7 +278,7 @@ pub fn draw_shadow(world: &World, d: &mut DrawList) {
 /// The barn, or its site, among the figures.
 pub fn draw(world: &World, d: &mut DrawList) {
     let Some(barn) = world.barn else { return };
-    d.sprite(sprite(barn), base(world)).tag(BARN_TAG, 0);
+    d.sprite(crate::seasons::sprite_now(world, sprite(barn)), base(world)).tag(BARN_TAG, 0);
 }
 
 /// A barn there is has been bought, and one bought is there; its lot is
