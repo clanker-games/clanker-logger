@@ -140,6 +140,16 @@ def stage():
         c = flags[i % 3]
         fill(g, x, 6, x + 3, 7, c)
         g[7][x + 1] = c
+    # A red curtain drawn back to each post (D112), tied halfway down.
+    for y in range(7, FOOT):
+        deep = 5 - (y - 7) // 3 if y < 16 else 2 if y < 18 else 4
+        for x in range(deep):
+            c = "u" if x % 3 == 2 or y == FOOT - 1 else "v"
+            g[y][2 + x] = c
+            g[y][W - 3 - x] = c
+    for x in range(2):
+        g[16][2 + x] = "E"
+        g[16][W - 3 - x] = "E"
     # A lantern hung inside each post.
     for x in (5, W - 8):
         fill(g, x, 7, x + 3, 8, "o")
@@ -278,38 +288,56 @@ def church_frame():
 
 def church():
     g = grid(CW, CH)
-    # The roof: wooden shingles in rows, darker at the eaves.
-    fill(g, 2, 14, CW - 2, 28, "i")
-    for y in range(15, 28, 3):
-        for x in range(2 + (y % 2) * 2, CW - 2, 4):
-            g[y][x] = "h"
-    fill(g, 2, 26, CW - 2, 28, "h")
-    fill(g, 2, 14, CW - 2, 15, "j")
-    # The walls: pale boards upright, a seam every fourth.
+    # The roof (D112): slate in courses laid seam to seam, one here and there
+    # bleached, a pale ridge and dark eaves.
+    fill(g, 2, 14, CW - 2, 28, "p")
+    fill(g, 2, 14, CW - 2, 15, "q")
+    for course, y in enumerate(range(15, 27, 3)):
+        for x in range(2, CW - 2):
+            g[y + 2][x] = "o"
+        for x in range(2 + (course % 2) * 3, CW - 2, 6):
+            fill(g, x, y, x + 1, y + 2, "o")
+            if (x * 7 + y * 5) % 11 < 3:
+                fill(g, x + 1, y, min(x + 6, CW - 2), y + 1, "q")
+    fill(g, 2, 26, CW - 2, 28, "o")
+    # The walls: white clapboard, a seam every third, in the shade of the eaves
+    # at the top, on a footing of stone.
     for y in range(28, CH):
         for x in range(2, CW - 2):
-            g[y][x] = "m" if x % 4 == 0 else "n"
-    for x in range(2, CW - 2):
-        g[CH - 1][x] = "l"
-    # Four tall windows, two each side, arched, a glint in each.
+            g[y][x] = "S" if y % 3 == 0 else "w"
+    fill(g, 2, 28, CW - 2, 30, "q")
+    fill(g, 2, CH - 3, CW - 2, CH, "p")
+    for x in range(4, CW - 2, 5):
+        g[CH - 2][x] = "o"
+    fill(g, 2, CH - 1, CW - 2, CH, "o")
+    for x in (2, CW - 3):
+        fill(g, x, 28, x + 1, CH - 3, "S")
+    # Four tall windows, two each side, arched, in lights of colored glass.
+    glass = ["tt", "tt", "EE", "Et", "tg", "gt", "tt", "oo", "vt", "vv", "tv", "tt", "EE", "tE", "tt", "ss", "ss"]
     for x0 in (7, 17, 49, 59):
-        fill(g, x0, 36, x0 + 6, 54, "o")
+        fill(g, x0, 36, x0 + 6, 55, "o")
         fill(g, x0 + 1, 34, x0 + 5, 36, "o")
-        fill(g, x0 + 1, 37, x0 + 5, 53, "t")
         fill(g, x0 + 2, 35, x0 + 4, 37, "t")
-        g[44][x0 + 1:x0 + 5] = ["o"] * 4
-        g[39][x0 + 2] = "q"
-        g[40][x0 + 1] = "q"
-    # The tower over the door: boards, a louvred belfry, the bell in it, and
-    # a cap of shingles.
-    fill(g, TX0, 2, TX1, CH, "n")
-    for y in range(14, CH):
-        g[y][TX0] = "j"
-        g[y][TX1 - 1] = "j"
-    fill(g, TX0, 0, TX1, 3, "h")
-    fill(g, TX0 + 2, 0, TX1 - 2, 1, "i")
+        for row, pair in enumerate(glass):
+            for at, c in enumerate((pair[0], pair[1], pair[1], pair[0])):
+                g[37 + row][x0 + 1 + at] = c
+        g[36][x0 + 2] = "w"
+        fill(g, x0 - 1, 55, x0 + 7, 56, "q")
+    # The tower over the door: white boards between corner posts, an open
+    # belfry with its bell, and a cap of slate.
+    fill(g, TX0, 2, TX1, CH - 3, "w")
+    for y in range(15, CH - 3, 3):
+        fill(g, TX0, y, TX1, y + 1, "S")
+    for y in range(14, CH - 3):
+        g[y][TX0] = "S"
+        g[y][TX1 - 1] = "q"
+    fill(g, TX0, 0, TX1, 3, "o")
+    fill(g, TX0 + 1, 1, TX1 - 1, 2, "p")
+    fill(g, TX0 + 2, 0, TX1 - 2, 1, "q")
     fill(g, TX0 + 2, 3, TX1 - 2, 13, "h")
-    fill(g, TX0, 13, TX1, 15, "j")
+    fill(g, TX0 + 2, 11, TX1 - 2, 12, "S")
+    fill(g, TX0, 13, TX1, 15, "S")
+    fill(g, TX0, 14, TX1, 15, "q")
     bx, by = BELL
     fill(g, bx - 2, by - 3, bx + 2, by + 3, "E")
     fill(g, bx - 3, by + 1, bx + 3, by + 3, "E")
@@ -317,21 +345,34 @@ def church():
     g[by + 3][bx] = "F"
     for y in range(by - 2, by + 3):
         g[y][bx - 2] = "F"
-    # A round window over the door, and the door: two leaves of dark boards,
-    # arched, with iron straps.
-    fill(g, bx - 3, 20, bx + 3, 26, "o")
-    fill(g, bx - 2, 21, bx + 2, 25, "t")
+    # A round window over the door, a flower of glass, and the door: two leaves
+    # of dark boards, arched, with iron straps, in a frame.
+    fill(g, bx - 3, 20, bx + 3, 28, "o")
+    fill(g, bx - 4, 21, bx + 4, 27, "o")
+    for y in range(21, 27):
+        for x in range(bx - 3, bx + 3):
+            dx, dy = abs(x + 0.5 - bx), abs(y + 0.5 - 24)
+            if dx + dy < 5:
+                g[y][x] = "E" if dx + dy < 1.5 else "v" if dx < 1 or dy < 1 else "t"
+    fill(g, CDOOR[0] - 1, 43, CDOOR[1] + 1, CH - 2, "q")
+    fill(g, CDOOR[0], 41, CDOOR[1], 43, "q")
     fill(g, CDOOR[0], 44, CDOOR[1], CH, "h")
     fill(g, CDOOR[0] + 1, 42, CDOOR[1] - 1, 44, "h")
     fill(g, CDOOR[0] + 1, 45, CDOOR[1] - 1, CH - 1, "i")
-    for x in range(CDOOR[0] + 1, CDOOR[1] - 1):
-        g[50][x] = "o"
-        g[57][x] = "o"
-    g[48][bx] = "h"
+    fill(g, CDOOR[0] + 1, 43, CDOOR[1] - 1, 45, "i")
     for y in range(45, CH - 1):
+        for x in (CDOOR[0] + 2, CDOOR[1] - 4):
+            g[y][x] = "j"
+    for x in range(CDOOR[0] + 1, CDOOR[1] - 1):
+        g[49][x] = "o"
+        g[57][x] = "o"
+    for y in range(43, CH - 1):
         g[y][bx] = "h"
+    g[53][bx - 1] = "E"
+    g[53][bx + 1] = "E"
     # Steps before the door.
-    fill(g, CDOOR[0] - 1, CH - 2, CDOOR[1] + 1, CH, "p")
+    fill(g, CDOOR[0] - 2, CH - 3, CDOOR[1] + 2, CH - 2, "q")
+    fill(g, CDOOR[0] - 2, CH - 2, CDOOR[1] + 2, CH, "p")
     return g
 
 
