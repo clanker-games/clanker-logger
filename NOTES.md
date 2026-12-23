@@ -29,7 +29,7 @@ v0.3, dated today, and commits nothing. -->
 - The bridge has planks and beams, and the railway lies on gravel.
 - A cast flies out, the line sags on the water, and the rod bends when something bites.
 - The train's smoke billows, and you can see the fire in a burning kiln.
-- Garden beds, planters and Mabel's roses stand dry under the snow in winter.
+- Garden beds, planters and Mabel's roses stand dry under the snow in winter, and the fountain and the bird bath freeze.
 - The truck and the tractor swing round their corners instead of snapping from one side to the next.
 - The townsfolk pass the time: knitting, reading, whittling, a mug of something hot, a guitar, and Hank with his line in the pond.
 - The gravel road is a packed road with pebbles in it, snowed over in winter.

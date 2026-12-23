@@ -74,6 +74,50 @@ DRY = [
     ("decor", "planter", 4),
     ("decor", "planter_side", 2),
 ]
+# What the frost stops: the garden's water, frozen where it ran.
+ICED = {
+    "bird_bath": [
+        ["..wwww..", "qwwwwwSq", "pSttSttp", ".pppppp.", "...qp...", "...qp...", "...qp...", "...qp...", "..qqpp..", ".wwpooo."],
+    ],
+    "fountain": [
+        [
+            "................",
+            ".......w........",
+            "......www.......",
+            ".....tSqSt......",
+            ".....tqqpS......",
+            ".....SqppS......",
+            ".....S.q.t......",
+            "..wwwwwwwwwwwq..",
+            ".qwwwwSppwwwwwp.",
+            "qptSwwwSSwwwStpq",
+            "qpSttSttSttStSpq",
+            "qqwwpppppwwppwqq",
+            ".qpwopppopwpopp.",
+            ".qpoppopppoppop.",
+            "..oppoppoppoppo.",
+            "...oooooooooo...",
+        ],
+        [
+            "................",
+            ".......w........",
+            "......www.......",
+            ".....tSqSt......",
+            ".....tqqpw......",
+            ".....SqppS......",
+            ".....w.q.t......",
+            "..wwwwwwwwwwwq..",
+            ".qwwwwSppwwwwwp.",
+            "qptSwwwSSwwwStpq",
+            "qpwttSttwttStSpq",
+            "qqwwpppppwwppwqq",
+            ".qpwopppopwpopp.",
+            ".qpoppopppoppop.",
+            "..oppoppoppoppo.",
+            "...oooooooooo...",
+        ],
+    ],
+}
 PETALS, GREENS = "xvuEFtw", "abcdefgG"
 
 
@@ -206,6 +250,8 @@ def main():
     for file, name, soil in DRY:
         head, frames = read(text[file], name)
         write(name, head, [roses(f) if soil is None else dry(f, soil) for f in frames])
+    for name, frames in ICED.items():
+        write(name, read(text["garden"], name)[0], frames)
     OUT.write_text("\n".join(out) + "\n", newline="\n")
 
 

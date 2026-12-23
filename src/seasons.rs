@@ -319,7 +319,7 @@ pub fn tree_sprite(species: Species, season: Season) -> &'static str {
 
 /// What has snow on it in winter (D112): each sprite and the one of it under
 /// snow, in `assets/snow.sprites`, written by `scripts/make_snow.py`.
-pub const SNOWED: [(&str, &str); 39] = [
+pub const SNOWED: [(&str, &str); 41] = [
     ("warehouse", "warehouse_snow"),
     ("workshop", "workshop_snow"),
     ("barn", "barn_snow"),
@@ -354,6 +354,8 @@ pub const SNOWED: [(&str, &str); 39] = [
     ("stool", "stool_snow"),
     ("chair", "chair_snow"),
     ("roses", "roses_snow"),
+    ("bird_bath", "bird_bath_snow"),
+    ("fountain", "fountain_snow"),
     ("tulips", "tulips_snow"),
     ("daisies", "daisies_snow"),
     ("bluebells", "bluebells_snow"),
