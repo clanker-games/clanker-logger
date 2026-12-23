@@ -11,6 +11,16 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+## Controls
+
+## Interface
+
+## Fixes
+
+# v0.21 · 2026-12-23
+
+## Gameplay
+
 - The whole world is repainted: softer snow, grass, dirt and water, pines and maples with boughs and leaves you can see, and a few new colors.
 - Winter looks like winter: bare maples and oaks, snow on the pines' boughs and on every roof. Fall's maples turn red, orange and gold, and the old oaks change with the year too.
 - A tree you fell comes down: it cracks, topples and lands in a cloud of dust and needles.
@@ -58,8 +68,6 @@ v0.3, dated today, and commits nothing. -->
 - At night the church's colored windows and the nursery's glass glow.
 - Winter leaves ruts and iced puddles in the yard, wheel tracks along the snowy road and snow on the square, Hank fishes through a hole in the ice, and the woodpile stands with its longest logs at the bottom.
 
-## Controls
-
 ## Interface
 
 - Shops, the workshop and the warehouse show a picture of what you have picked.
@@ -69,8 +77,6 @@ v0.3, dated today, and commits nothing. -->
 - The binoculars have metal rims and a glint on the glass.
 - Money you earn shows as a card with the sum and a burst of coins.
 - Menus, the map and the talk box sit in a wooden frame, and the book shows each animal and fish where it lives.
-
-## Fixes
 
 # v0.20 · 2026-12-23
 
