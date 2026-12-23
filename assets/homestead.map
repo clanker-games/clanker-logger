@@ -65,8 +65,8 @@ ground dirt mnnnnn noise 11 even warp 3 9
 ground decor_dirt mnnnnn noise 11 even warp 3 9
 ground building mnnnnn noise 11 even warp 3 9
 ground bed lm noise 3
-ground gravel mpmqm cells 3
-ground decor_gravel mpmqm cells 3
+ground gravel mmpmmmqm noise 2
+ground decor_gravel mmpmmmqm noise 2
 ground paving opq cells 7 edge 0 1
 ground fixture opq cells 7 edge 0 1
 ground ballast ppoppppq noise 2
