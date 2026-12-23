@@ -108,13 +108,15 @@ fn sprig(map: &Map, col: i64, row: i64, season: Season) -> Option<(Vec2, u32, u3
 /// Whether the water at a cell has land beside it: no more water, ford, bridge
 /// or trestle that way.
 fn shore(map: &Map, col: i64, row: i64) -> Option<(i64, i64)> {
-    let wet = |c: i64, r: i64| {
-        matches!(
-            kind(map, c, r),
-            None | Some(water::WATER_KIND | river::FORD_KIND | river::BRIDGE_KIND | river::GAP_KIND | crate::rail::TRESTLE_KIND)
-        )
-    };
-    [(0, -1), (-1, 0), (1, 0), (0, 1)].into_iter().find(|&(dc, dr)| !wet(col + dc, row + dr))
+    [(0, -1), (-1, 0), (1, 0), (0, 1)].into_iter().find(|&(dc, dr)| !wet(map, col + dc, row + dr))
+}
+
+/// Whether a cell is water or what stands over it, or off the map.
+fn wet(map: &Map, col: i64, row: i64) -> bool {
+    matches!(
+        kind(map, col, row),
+        None | Some(water::WATER_KIND | river::FORD_KIND | river::BRIDGE_KIND | river::GAP_KIND | crate::rail::TRESTLE_KIND)
+    )
 }
 
 /// Whether a cell is water one cell in from the bank's own.
@@ -228,7 +230,7 @@ pub fn draw_ground(world: &World, map: &Map, trees: &[Tree], view: Rect, d: &mut
         }
     }
     if season == Season::Winter {
-        ice_edges(map, view, d);
+        ice(map, view, d);
     }
     for (col, row, kind) in cells(map, view, 12.0) {
         let id = (row * 1000 + col) as u32;
@@ -251,32 +253,54 @@ pub fn draw_ground(world: &World, map: &Map, trees: &[Tree], view: Rect, d: &mut
     mist(world, map, view, d);
 }
 
-/// The shapes of a slab of ice: each comes in its own colors, then flat in its
-/// edge's and then in the thin ice's.
+/// The looks of the snow lying on the ice.
 const ICES: u32 = 3;
+/// The ice of a shore from the water in: thin ice, the slab's edge and the slab,
+/// each a circle a cell of this radius; then the snow behind it, on the bank.
+const ICE: [(Color, f32); 3] = [(Color::hex(0x5289b0), 7.0), (Color::hex(0x9a9ba3), 6.0), (Color::hex(0xc4cfdc), 5.0)];
+const ICE_BANK: f32 = 6.5;
 
-/// Where the ice of a shore cell lies, `near` pixels toward the land `(dc, dr)`
-/// away.
-fn ice_at(middle: Vec2, dc: i64, dr: i64, near: f32) -> Vec2 {
-    middle + vec2(dc as f32, dr as f32) * near
-}
-
-/// Under winter's ice, where it meets the water: thin ice, then the slab's edge,
-/// all of them before any slab so that they show along the water alone.
-fn ice_edges(map: &Map, view: Rect, d: &mut DrawList) {
-    let shores: Vec<(i64, i64, i64, i64)> = (cells(map, view, 12.0).into_iter())
-        .filter(|&(_, _, kind)| kind == water::WATER_KIND)
-        .filter_map(|(col, row, _)| shore(map, col, row).map(|(dc, dr)| (col, row, dc, dr)))
-        .collect();
-    for (look, near) in [(2, -1.0), (1, 1.0)] {
-        for &(col, row, dc, dr) in &shores {
-            let h = hash(col, row ^ 0x2a00);
-            let middle = map.cell_rect(Cell::new(col as u32, row as u32)).center();
-            d.sprite("ice", ice_at(middle, dc, dr, near))
-                .frame(look * ICES + h % ICES)
-                .flip_x((h >> 4).is_multiple_of(2))
-                .tag(BANK_TAG, (row * 1000 + col) as u32);
+/// Winter's ice along every bank: each part of it along the whole shore before
+/// the next, so it is one sheet with a scalloped edge.
+fn ice(map: &Map, view: Rect, d: &mut DrawList) {
+    let mut shores: Vec<(Vec2, Vec<Vec2>, u32)> = Vec::new();
+    for (col, row, _) in cells(map, view, 16.0).into_iter().filter(|cell| cell.2 == water::WATER_KIND) {
+        if shore(map, col, row).is_none() {
+            continue;
         }
+        let round = [(0, -1), (-1, 0), (1, 0), (0, 1), (-1, -1), (1, -1), (-1, 1), (1, 1)];
+        let lands = round.into_iter().filter(|(dc, dr)| !wet(map, col + dc, row + dr)).map(|(dc, dr)| vec2(dc as f32, dr as f32));
+        let mut lands: Vec<Vec2> = lands.collect();
+        // An inlet a cell wide is frozen over.
+        if lands.iter().any(|land| land.x * land.y == 0.0 && lands.contains(&-*land)) {
+            lands.push(Vec2::ZERO);
+        }
+        let (middle, id) = (map.cell_rect(Cell::new(col as u32, row as u32)).center(), (row * 1000 + col) as u32);
+        // In a corner it lies farther out, so a pond is round.
+        let beside = lands.iter().filter(|land| land.x * land.y == 0.0).fold(Vec2::ZERO, |sum, &land| sum + land);
+        if beside.x * beside.y != 0.0 {
+            shores.push((middle - beside * 2.5, Vec::new(), id));
+            lands.push(Vec2::ZERO);
+        }
+        shores.push((middle, lands, id));
+    }
+    for (part, (color, r)) in ICE.into_iter().enumerate() {
+        if part == ICE.len() - 1 {
+            for (middle, lands, id) in &shores {
+                for &land in lands {
+                    d.circle(*middle + land * 5.0, ICE_BANK, color).tag(BANK_TAG, *id);
+                }
+            }
+        }
+        for (middle, _, id) in &shores {
+            // Broad here and narrow there, a few cells alike.
+            let share = (hash(i64::from(*id), 0x2a00) % 3) as f32 * 0.5 + ((middle.x * 0.11).sin() + (middle.y * 0.13).cos()) * 1.1;
+            d.circle(*middle, r + share, color).tag(BANK_TAG, *id);
+        }
+    }
+    for (middle, _, id) in &shores {
+        let h = hash(i64::from(*id), 0x2a01);
+        d.sprite("ice", *middle).frame(h % ICES).flip_x((h >> 4).is_multiple_of(2)).tag(BANK_TAG, *id);
     }
 }
 
@@ -287,7 +311,7 @@ fn bank(world: &World, map: &Map, (col, row): (i64, i64), season: Season, id: u3
     let rect = map.cell_rect(Cell::new(col as u32, row as u32));
     let middle = rect.center();
     let pond = || !water::on_river(map, Cell::new(col as u32, row as u32));
-    let Some((dc, dr)) = shore(map, col, row) else {
+    if shore(map, col, row).is_none() {
         if !near_shore(map, col, row) {
             return;
         }
@@ -303,9 +327,6 @@ fn bank(world: &World, map: &Map, (col, row): (i64, i64), season: Season, id: u3
             d.sprite("pad", middle + vec2(ride, 1.0)).frame(look).flip_x((h >> 3).is_multiple_of(2)).tag(BANK_TAG, id);
         }
         return;
-    };
-    if season == Season::Winter {
-        d.sprite("ice", ice_at(middle, dc, dr, 2.0)).frame(h % ICES).flip_x((h >> 4).is_multiple_of(2)).tag(BANK_TAG, id);
     }
     let clump = hash(col.div_euclid(4), row.div_euclid(4) ^ 0x700);
     if !clump.is_multiple_of(2) || (h >> 7).is_multiple_of(4) {
