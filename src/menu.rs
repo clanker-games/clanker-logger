@@ -908,6 +908,73 @@ pub fn lines(world: &World) -> Vec<String> {
     lines
 }
 
+/// A board hung under the panel's right end with a picture of what is picked
+/// (D112), clear of every row and of the hint bar.
+pub const SAMPLE: Rect = Rect::new(236.0, 143.0, 60.0, 27.0);
+/// The ground it stands on, a summer's grass.
+const SAMPLE_BACK: Color = Color::hex(0x4a7840);
+
+/// The pictures of `item`: each a sprite, its frame, and where its origin goes
+/// from the middle of the board's ground. None for what has no size to show
+/// there: a building, or room in one.
+fn sample_of(item: Item) -> &'static [(&'static str, u32, f32, f32)] {
+    match item {
+        Item::Cow => &[("cow_side", 0, 0.0, 0.0)],
+        Item::Saplings => &[("pine_young", 1, -7.0, 0.0), ("pine_young", 1, 6.0, 0.0)],
+        Item::SaplingCrate => &[("pine_young", 0, -14.0, 0.0), ("pine_young", 1, 0.0, 0.0), ("pine_young", 2, 14.0, 0.0)],
+        Item::MapleSapling => &[("maple_young", 2, 0.0, 0.0)],
+        Item::Acorn => &[("oak_young", 1, 0.0, 0.0)],
+        Item::BowSaw => &[("bow_saw", 4, -4.0, -1.0)],
+        Item::Chainsaw => &[("chainsaw", 4, -4.0, -1.0)],
+        Item::Grinder => &[("maple_stump", 0, 6.0, 0.0), ("grinder", 4, -4.0, 0.0)],
+        Item::Truck => &[("truck_side", 0, 0.0, -4.0), ("truck_side_wheels", 0, 0.0, -4.0)],
+        Item::TruckTrailer => &[("truck_trailer_side", 0, 0.0, -4.0), ("truck_trailer_side_wheels", 0, 0.0, -4.0)],
+        Item::Tractor => &TRACTOR_SAMPLE,
+        Item::Trailer => &[("bunk", 0, -10.0, -5.0), ("bunk", 0, 10.0, -5.0)],
+        Item::PushMower => &[("push_mower_side", 0, 0.0, -4.0)],
+        Item::RidingMower => &[("riding_mower_side", 0, 0.0, -4.0)],
+        Item::Planter => &[("seed_planter", 0, 0.0, -2.0)],
+        _ => &[],
+    }
+}
+
+const TRACTOR_SAMPLE: [(&str, u32, f32, f32); 3] =
+    [("tractor_side", 0, 0.0, -4.0), ("tractor_side_rear_wheel", 0, 0.0, -4.0), ("tractor_side_front_wheel", 0, 0.0, -4.0)];
+
+/// The board with the picture of the item, the good or the log picked.
+fn draw_sample(world: &World, tab: Tab, d: &mut DrawList) {
+    let ground = vec2(SAMPLE.center().x, SAMPLE.bottom() - 6.0);
+    let good = match tab {
+        Tab::Make => workshop::picked(world),
+        Tab::Sell => {
+            let row = world.menu.map_or(0, |menu| menu.row as usize);
+            workshop::kinds(&workshop::sellable(world)).get(row).map(|&(good, _)| good)
+        }
+        _ => match picked_item(world) {
+            Some(Item::Garden(good)) => Some(good),
+            _ => None,
+        },
+    };
+    let things = picked_item(world).map_or(&[][..], sample_of);
+    if good.is_none() && things.is_empty() {
+        return;
+    }
+    crate::hud::panel(SAMPLE, MENU_ID, d);
+    let back = Rect::new(SAMPLE.x + 3.0, SAMPLE.y + 3.0, SAMPLE.w - 6.0, SAMPLE.h - 6.0);
+    d.rect(back, SAMPLE_BACK).tag(HUD_TAG, MENU_ID);
+    for (frame, x, y) in [(12, -22.0, 1.0), (21, 21.0, 2.0), (15, 14.0, -7.0)] {
+        d.sprite("sprig", ground + vec2(x, y)).frame(frame).tag(HUD_TAG, MENU_ID);
+    }
+    for &(name, frame, x, y) in things {
+        d.sprite(name, ground + vec2(x, y)).frame(frame).tag(HUD_TAG, MENU_ID);
+    }
+    if let Some(good) = good {
+        let (name, at, _) = crate::decor::sprite(good, crate::Facing::Down);
+        let (frame, at) = if name == good.ware() { (good.frame(), at) } else { (0, at - vec2(4.0, 0.0)) };
+        d.sprite(name, ground + at).frame(frame).tag(HUD_TAG, MENU_ID);
+    }
+}
+
 /// The menu, in screen space, under the hint bar: the panel, the title with the
 /// money, the tabs, the open tab's rows, a `>` before the one picked, and the
 /// item picked described at the foot under a rule.
@@ -939,6 +1006,7 @@ pub fn draw(world: &World, d: &mut DrawList) {
         }
         put(d, y, row);
     }
+    draw_sample(world, menu.tab, d);
     let about = about(world);
     if !about.is_empty() {
         let rule = Rect::new(TEXT_LEFT, ABOUT_RULE_Y, 8.0 * COLUMNS as f32, 1.0);

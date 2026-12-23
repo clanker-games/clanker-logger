@@ -7,7 +7,7 @@ mod common;
 use common::{A, B, DOWN, LEFT, RIGHT, UP, body_at, draw_list, held, press, priced, world_at};
 use engine::prelude::*;
 use logger::hud::HUD_TAG;
-use logger::menu::{ABOUT_LINES, ABOUT_RULE_Y, COLUMNS, MENU_ID, Offer, PANEL, ROW_H, ROWS_Y, about, lines, offer, row_count, wrap};
+use logger::menu::{ABOUT_LINES, ABOUT_RULE_Y, COLUMNS, MENU_ID, Offer, PANEL, ROW_H, ROWS_Y, SAMPLE, about, lines, offer, row_count, wrap};
 use logger::scenarios::STARTS;
 use logger::warehouse::in_zone;
 use logger::{Event, Item, Menu, Store, Tab, World};
@@ -377,4 +377,26 @@ fn every_shop_tab_fits_the_rows_it_shows_over_the_description() {
         let bottom = ROWS_Y + ROW_H * (rows - 1) as f32 + 8.0;
         assert!(bottom < ABOUT_RULE_Y, "{store:?}'s {rows} rows reach {bottom}");
     }
+}
+
+#[test]
+fn a_picture_of_what_is_picked_hangs_under_the_panel_and_stays_on_its_board() {
+    let mut world = open();
+    let board = |world: &World| draw_list(world).commands().iter().any(|c| matches!(c.op, Op::Rect { rect, .. } if rect == SAMPLE));
+    assert!(!board(&world), "an order has none");
+    let shop = Menu { tab: Tab::Shop, row: 0, store: Store::Warehouse, work: 0 };
+    world.menu = Some(shop);
+    let items = logger::shop::for_sale(&world, Store::Warehouse);
+    for (row, item) in items.iter().enumerate() {
+        world.menu = Some(Menu { row: row as u32, ..shop });
+        assert_eq!(board(&world), matches!(item, Item::Saplings | Item::SaplingCrate | Item::Acorn), "{item:?}");
+        for command in draw_list(&world).commands() {
+            if let Op::Sprite { name, pos, .. } = &command.op
+                && command.tag.is_some_and(|tag| tag.kind == HUD_TAG && tag.id == MENU_ID)
+            {
+                assert!(SAMPLE.contains(*pos), "{item:?}'s {name} at {pos:?}");
+            }
+        }
+    }
+    assert!(SAMPLE.bottom() <= 170.0, "over the hint bar");
 }
