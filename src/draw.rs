@@ -62,6 +62,8 @@ enum Thing {
     Kiln(crate::kiln::Which),
     /// A good set down on the homestead (D70): an index into its decorations.
     Decor(usize),
+    /// A felled tree coming down (D112): an index into `fx.falls`.
+    Fall(usize),
     /// The push mower and the riding mower (D91).
     PushMower,
     RidingMower,
@@ -73,6 +75,7 @@ pub fn world(world: &World, d: &mut DrawList) {
     d.camera(world.camera);
     if town::here(world) {
         town::draw(world, d);
+        crate::fx::draw_over(world, d);
         crate::fishing::draw(world, d);
         wind::draw(world, town::map(world), &world.town.pines, d);
         crate::seasons::draw_weather(world, d);
@@ -91,7 +94,7 @@ pub fn world(world: &World, d: &mut DrawList) {
     let things = things(world, view);
     figures(world, &things, d);
     if !decor::seated(world) && hidden(world, &things) {
-        crate::seasons::dressed(world, d, |d| player::draw_cap(&world.player, &world.tuning.player, d));
+        crate::seasons::dressed(world, d, |d| player::draw_cap(&world.player, &world.tuning, d));
     }
     felling::draw(world, d);
     bucking::draw(world, d);
@@ -102,6 +105,7 @@ pub fn world(world: &World, d: &mut DrawList) {
     planting::draw_ghost(world, d);
     decor::draw_ghost(world, d);
     crate::fishing::draw(world, d);
+    crate::fx::draw_over(world, d);
     animals::draw_flying(world, view, d);
     smoke::draw(world, d);
     crate::kiln::draw_smoke(world, d);
@@ -134,6 +138,7 @@ fn ground(world: &World, view: Rect, d: &mut DrawList) {
     crate::workshop::draw_zone(world, d);
     crate::shed::draw_zone(world, d);
     crate::roped::draw(world, d);
+    crate::fx::draw_marks(world, view, d);
     warehouse::draw_shadow(world, d);
     barn::draw_shadow(world, d);
     crate::shed::draw_shadow(world, d);
@@ -144,7 +149,7 @@ fn ground(world: &World, view: Rect, d: &mut DrawList) {
     trees::draw_shadows(&world.trees, &world.stumps, &world.map, view, d);
     planting::draw_shadows(world, view, d);
     decor::draw_shadows(world, view, d);
-    wood::draw_shadows(&world.trunks, &world.map, view, d);
+    wood::draw_shadows(&world.trunks, &world.fx, &world.map, view, d);
     cow::draw_shadow(world, d);
     truck::draw_shadow(world, d);
     truck_trailer::draw_shadow(world, d);
@@ -157,7 +162,8 @@ fn ground(world: &World, view: Rect, d: &mut DrawList) {
     if !truck::riding(world) && !decor::seated(world) {
         player::draw_shadow(&world.player, d);
     }
-    wood::draw(&world.trunks, &world.map, view, d);
+    wood::draw(&world.trunks, &world.fx, &world.map, view, d);
+    crate::fx::draw_ground(world, view, d);
     warehouse::draw_pile(world, d);
     station::draw_ground(world, d);
     crate::log_deck::draw_ground(world, d);
@@ -185,6 +191,11 @@ fn things(world: &World, view: Rect) -> Vec<(i32, Thing)> {
         let root = trees::root(&world.map, tree);
         if trees::tree_may_show(tree, root, view) {
             things.push((root.y as i32, Thing::Tree(index)));
+        }
+    }
+    for (index, fall) in world.fx.falls.iter().enumerate() {
+        if crate::fx::may_show(fall, view) {
+            things.push((crate::fx::foot(fall), Thing::Fall(index)));
         }
     }
     for (index, stump) in world.stumps.iter().enumerate() {
@@ -287,7 +298,7 @@ fn things(world: &World, view: Rect) -> Vec<(i32, Thing)> {
 /// from side to side, which hides them, so their cap is drawn over it. A head
 /// only partly behind a tree shows itself, so it gets no cap.
 fn hidden(world: &World, things: &[(i32, Thing)]) -> bool {
-    let head = player::head(&world.player, &world.tuning.player).center();
+    let head = player::head(&world.player, &world.tuning).center();
     let across = [head - vec2(3.0, 0.0), head, head + vec2(3.0, 0.0)];
     let mut behind = false;
     let mut hidden = false;
@@ -315,6 +326,7 @@ fn figures(world: &World, things: &[(i32, Thing)], d: &mut DrawList) {
                 let tree = &world.trees[index];
                 trees::draw(tree, &world.map, wind::leans(world, &world.map, tree), crate::seasons::now(world), d)
             }
+            Thing::Fall(index) => crate::fx::draw_fall(world, index, d),
             Thing::Cow => cow::draw(world, d),
             Thing::Truck => truck::draw(world, d),
             Thing::TruckTrailer => truck_trailer::draw(world, d),
@@ -344,10 +356,10 @@ fn figures(world: &World, things: &[(i32, Thing)], d: &mut DrawList) {
                 }
             }
             Thing::Player => {
-                player::draw_tool(&world.player, true, d);
+                player::draw_tool(&world.player, &world.tuning.tools, true, d);
                 haul::draw_load(world, true, d);
-                crate::seasons::dressed(world, d, |d| player::draw(&world.player, &world.tuning.player, d));
-                player::draw_tool(&world.player, false, d);
+                crate::seasons::dressed(world, d, |d| player::draw(&world.player, &world.tuning, d));
+                player::draw_tool(&world.player, &world.tuning.tools, false, d);
                 haul::draw_load(world, false, d);
             }
         }

@@ -13,6 +13,11 @@ v0.3, dated today, and commits nothing. -->
 
 - The whole world is repainted: softer snow, grass, dirt and water, pines and maples with boughs and leaves you can see, and a few new colors.
 - Winter looks like winter: bare maples and oaks, snow on the pines' boughs and on every roof. Fall's maples turn red, orange and gold, and the old oaks change with the year too.
+- A tree you fell comes down: it cracks, topples and lands in a cloud of dust and needles.
+- The logger swings the axe and leans on a saw, chips fly from every cut, and everyone's arms swing as they walk.
+- Boots and wheels leave tracks in snow and dirt, engines puff exhaust, and a cast splashes.
+- Deer flick their ears and bound away, rabbits hop off the ground, and the cow swishes its tail, grazes and chews.
+- The truck and the tractor are redrawn, with you in the window at the wheel.
 
 ## Controls
 

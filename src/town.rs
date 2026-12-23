@@ -935,6 +935,7 @@ pub fn draw(world: &World, d: &mut DrawList) {
     });
     crate::seasons::draw_puddles(world, map, view, d);
     crate::seasons::draw_tufts(world, map, view, d);
+    crate::fx::draw_marks(world, view, d);
     crate::projects::draw_ground(world, d);
     for (index, store) in Store::TOWN.into_iter().enumerate() {
         d.sprite(store.sprite(), base(map, store) + SHOP_SHADOW)
@@ -1041,7 +1042,7 @@ pub fn draw(world: &World, d: &mut DrawList) {
             Thing::TruckTrailer => errand::draw_trailer(world, d),
             Thing::Player => {
                 haul::draw_load(world, true, d);
-                crate::seasons::dressed(world, d, |d| player::draw(&world.player, &world.tuning.player, d));
+                crate::seasons::dressed(world, d, |d| player::draw(&world.player, &world.tuning, d));
                 haul::draw_load(world, false, d);
             }
         }

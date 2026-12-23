@@ -5,8 +5,9 @@
 # the deer in dirt's tan, the fox in barn red, the rabbits in bark with a
 # cream tail, and the birds in bark with a red breast.
 
-# A deer, 14 by 13: standing, grazing, a stride of two, and lying down for the
-# night.
+# A deer, 14 by 13: standing, grazing, a stride, its legs together, and lying
+# down for the night; then (D112) the other stride, its ears and tail flicking,
+# and a run stretched out and gathered in. Every animal its shape has the same.
 sprite deer
 origin 7 13
 shade topleft
@@ -39,17 +40,52 @@ part deer_stand
 ..m.....m..
 ..k.....k..
 
+# The far legs are a shade darker, so a stride reads as one pair and then the
+# other going forward (D112).
 part deer_stride
-..mm...mm..
-.m..m.m..m.
-.m..m.m..m.
+..mm...lm..
+.m..l.l..m.
+.m..l.l..m.
 .k..k.k..k.
+
+part deer_stride_far
+..lm...mm..
+.l..m.m..l.
+.l..m.m..l.
+.k..k.k..k.
+
+# Running, stretched out and gathered in.
+part deer_bound
+mm.......mm
+m.l.....l.m
+k..k...k..k
+
+part deer_gather
+..mml.lmm..
+...m.m.l...
+...k.k.k...
+
+part deer_tail_up
+w
+w
+
+part deer_head_flick
+.....
+mmmmm
+.mkmm
+.mm..
+mm...
+m....
 
 pose deer_stand 0 9 deer_back 0 5 deer_head 9 0
 pose deer_stand 0 9 deer_back 0 5 deer_head_down 9 6
 pose deer_stride 0 9 deer_back 0 5 deer_head 9 0
 pose deer_stand 0 9 deer_back 0 6 deer_head 9 1
 pose deer_back 0 9 deer_head 9 4
+pose deer_stride_far 0 9 deer_back 0 5 deer_head 9 0
+pose deer_stand 0 9 deer_back 0 5 deer_tail_up 0 4 deer_head_flick 9 0
+pose deer_bound 0 8 deer_back 0 4 deer_tail_up 0 3 deer_head 9 0
+pose deer_gather 0 10 deer_back 0 6 deer_tail_up 0 5 deer_head 9 1
 
 # A rabbit, 9 by 8, brown with a cream tail: sitting, nibbling, and mid-hop.
 sprite rabbit
@@ -109,6 +145,18 @@ part fox_trot
 ..k.k...k.k...
 .k...k.k...k..
 
+part fox_trot_far
+...kk...kk....
+..k..k.k..k...
+
+part fox_run
+.k..........k.
+k............k
+
+part fox_tuck
+....kk..kk....
+.....k..k.....
+
 part fox_pass
 ...kk....kk...
 ...kk....kk...
@@ -117,6 +165,9 @@ pose fox_stand 0 6 fox_body 0 0
 pose fox_stand 0 6 fox_body 0 0 fox_tail_up 0 2
 pose fox_trot 0 6 fox_body 0 0
 pose fox_pass 0 6 fox_body 0 1
+pose fox_trot_far 0 6 fox_body 0 0
+pose fox_run 0 5 fox_body 0 0
+pose fox_tuck 0 6 fox_body 0 1
 
 # A small bird, 6 by 5: standing, pecking, and in flight, its wings up and down.
 sprite bird
@@ -399,6 +450,14 @@ oqoq.....pkwk
 ...pppppppp..
 ....kk...kk..
 
+...........p.
+..........ppp
+oqoq.....pkwk
+.oqoppppppwp.
+...ppppppppp.
+...pppppppp..
+...kk...kk...
+
 # A moose, 18 by 15, dark and heavy under broad antlers: standing, grazing, a
 # stride of two, and lying down for the night.
 sprite moose
@@ -441,17 +500,50 @@ part moose_stand
 ..k......k..
 
 part moose_stride
-..hh....hh..
-.h..h..h..h.
-.h..h..h..h.
+..ii....hi..
+.i..h..h..i.
+.i..h..h..i.
 .h..h..h..h.
 .k..k..k..k.
+
+part moose_stride_far
+..hi....ii..
+.h..i..i..h.
+.h..i..i..h.
+.h..h..h..h.
+.k..k..k..k.
+
+part moose_bound
+ii........ii
+i.h......h.i
+h..h....h..h
+k..k....k..k
+
+part moose_gather
+..iih..hii..
+...i.hh.i...
+...h.hh.h...
+...k.kk.k...
+
+part moose_head_flick
+nn.n.n..
+.nnnn...
+..nii...
+.iiiii..
+..ikiijj
+..iiijjj
+.iii.jj.
+.ii.....
 
 pose moose_stand 1 10 moose_back 1 5 moose_head 10 0
 pose moose_stand 1 10 moose_back 1 5 moose_head_down 10 8
 pose moose_stride 1 10 moose_back 1 5 moose_head 10 0
 pose moose_stand 1 10 moose_back 1 6 moose_head 10 1
 pose moose_back 1 9 moose_head 10 4
+pose moose_stride_far 1 10 moose_back 1 5 moose_head 10 0
+pose moose_stand 1 10 moose_back 1 5 moose_head_flick 10 0
+pose moose_bound 1 10 moose_back 1 5 moose_head 10 1
+pose moose_gather 1 11 moose_back 1 6 moose_head 10 1
 
 # A black bear, 16 by 10, who keeps to the hills: standing, an ear turned, and
 # a walk of two.
@@ -482,6 +574,11 @@ hh..hh.hh..hh...
 hh...hhh....hh..
 kk...kkk....kk..
 
+part bear_walk_far
+.hhh....hhh.....
+.hh.hh..hh.hh...
+.kk.kk..kk.kk...
+
 part bear_pass
 ..hhh....hhh....
 ..hhh....hhh....
@@ -491,6 +588,7 @@ pose bear_stand 0 7 bear_body 0 0
 pose bear_stand 0 7 bear_body 0 0 bear_ear 9 0
 pose bear_walk 0 7 bear_body 0 0
 pose bear_pass 0 7 bear_body 0 1
+pose bear_walk_far 0 7 bear_body 0 0
 
 # The white stag, 14 by 13, the deer in cream under antlers, seen at first
 # light: standing, grazing, a stride of two, and lying down.
@@ -527,16 +625,48 @@ part stag_stand
 ..k.....k..
 
 part stag_stride
-..qq...qq..
-.q..q.q..q.
-.q..q.q..q.
+..qq...pq..
+.q..p.p..q.
+.q..p.p..q.
 .k..k.k..k.
+
+part stag_stride_far
+..pq...qq..
+.p..q.q..p.
+.p..q.q..p.
+.k..k.k..k.
+
+part stag_bound
+qq.......qq
+q.p.....p.q
+k..k...k..k
+
+part stag_gather
+..qqp.pqq..
+...q.q.p...
+...k.k.k...
+
+part stag_tail_up
+w
+w
+
+part stag_head_flick
+n.n.n
+.nnn.
+wwwww
+.wkww
+ww...
+w....
 
 pose stag_stand 0 9 stag_back 0 5 stag_head 9 0
 pose stag_stand 0 9 stag_back 0 5 stag_head_down 9 6
 pose stag_stride 0 9 stag_back 0 5 stag_head 9 0
 pose stag_stand 0 9 stag_back 0 6 stag_head 9 1
 pose stag_back 0 9 stag_head 9 4
+pose stag_stride_far 0 9 stag_back 0 5 stag_head 9 0
+pose stag_stand 0 9 stag_back 0 5 stag_tail_up 0 4 stag_head_flick 9 0
+pose stag_bound 0 8 stag_back 0 4 stag_tail_up 0 3 stag_head 9 0
+pose stag_gather 0 10 stag_back 0 6 stag_tail_up 0 5 stag_head 9 1
 
 # One animal for each season (D101).
 
@@ -606,7 +736,7 @@ jjwjjwjjj.
 jjwjjwjj..
 .jjjjjjj..
 .ii..ii...
-i..i.i.i..
+i..h.h.i..
 k..k.k.k..
 
 ..........
@@ -628,6 +758,46 @@ jjwjjwjj..
 .jjjjjjj..
 jjwjjwjjj.
 .jjjjjjj..
+
+.......j.j
+.......jjj
+......jjkj
+.jjjjjjj..
+jjwjjwjj..
+.jjjjjjj..
+.hi..hi...
+h..i.i.h..
+k..k.k.k..
+
+..........
+......jjjj
+......jjkj
+wjjjjjjj..
+wjwjjwjj..
+.jjjjjjj..
+.i....i...
+.i....i...
+.k....k...
+
+.......j.j
+.......jjj
+w.....jjkj
+wjjjjjjj..
+.jwjjwjj..
+.jjjjjjj..
+ii.....ii.
+k.k...k..k
+..........
+
+..........
+.......j.j
+.......jjj
+w.....jjkj
+wjjjjjjj..
+.jwjjwjj..
+.jjjjjjj..
+..iih.ii..
+...k.k.k..
 
 # A turtle of summer, 9 by 5, sunning by the water: standing, its head drawn
 # in, and a slow walk of two.

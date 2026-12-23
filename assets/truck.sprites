@@ -10,15 +10,15 @@ origin 14 9
 shade topleft
 outline ramp k
 ................vvvvvv......
-................vtttttv.....
-................vtttttvv....
-................vtttttvvv...
-iiiiiiiiiiiiiiiivvvvvvvvvvv.
-ihhhhhhhhhhhhhhivvvvvvvvvvvv
-ihhhhhhhhhhhhhhivvvvvvvvvvvE
-iiiiiiiiiiiiiiiivvvvvvvvvvvv
-pppppppppppppppppppppppppppp
-..kkk..............kkk......
+................vtttvtv.....
+................vtttvttv....
+................vtttvtttv...
+jjjjjjjjjjjjjjjjxxxxvxxxxxx.
+ijjijjjijjjijjjivvvuvvvvvvvF
+ihhihhhihhhihhhivwvuvvuuvvvF
+iiiiiiiiiiiiiiiiuuuuukkkkuuu
+xpkkkkkpppppppppppkkkkkppqqq
+.kkkkk............kkkkk.....
 .kkkkk............kkkkk.....
 .kkkkk............kkkkk.....
 ..kkk..............kkk......
@@ -62,22 +62,22 @@ origin 7 12
 shade topleft
 outline ramp k
 .iiiiiiiiiiii.
-.ihhhhhhhhhhi.
-.ihhhhhhhhhhi.
-.ihhhhhhhhhhi.
-.ihhhhhhhhhhi.
+.ihhihhihhihi.
+.ihhihhihhihi.
+.ihhihhihhihi.
+.ihhihhihhihi.
 .iiiiiiiiiiii.
+..xxxxxxxxxx..
 ..vvvvvvvvvv..
-..vvvvvvvvvv..
 .vttttttttttv.
 .vttttttttttv.
-.vttttttttttv.
-.vvvvvvvvvvvv.
-.vvvvvvvvvvvv.
-.vvvvvvvvvvvv.
-.EEvvppppvvEE.
-.pppppppppppp.
-kk..........kk
+.vssttttttssv.
+.uuuuuuuuuuuu.
+.vxvvvvvvvvxv.
+.vvuvvvvvvuvv.
+.FFvkokkokvFF.
+.qqqqqqqqqqqq.
+kk..oooooo..kk
 kk..........kk
 kk..........kk
 
@@ -87,23 +87,23 @@ sprite truck_back
 origin 7 12
 shade topleft
 outline ramp k
-..vvvvvvvvvv..
+..xxxxxxxxxx..
 ..vvvvvvvvvv..
 .vttttttttttv.
-.vvvvvvvvvvvv.
+.uuuuuuuuuuuu.
+.jjjjjjjjjjjj.
+.ihhihhihhihi.
+.ihhihhihhihi.
+.ihhihhihhihi.
+.ihhihhihhihi.
+.ihhihhihhihi.
+.ihhihhihhihi.
+.ihhihhihhihi.
+.jjjjjjjjjjjj.
+.iijjjiijjjii.
 .iiiiiiiiiiii.
-.ihhhhhhhhhhi.
-.ihhhhhhhhhhi.
-.ihhhhhhhhhhi.
-.ihhhhhhhhhhi.
-.ihhhhhhhhhhi.
-.ihhhhhhhhhhi.
-.ihhhhhhhhhhi.
-.iiiiiiiiiiii.
-.ijjjjjjjjjji.
-.iiiiiiiiiiii.
-.xppppppppppx.
-kk..........kk
+.xxppqwwqppxx.
+kk.oooooooo.kk
 kk..........kk
 
 # The truck's small trailer (D67): a wooden box on one axle, the bed's wood
@@ -119,12 +119,12 @@ sprite truck_trailer_side
 origin 8 5
 shade topleft
 outline ramp k
+jjjjjjjjjjjjjjjj
+ijjijjjijjjijjji
+ihhihhhihhhihhhi
 iiiiiiiiiiiiiiii
-ihhhhhhhhhhhhhhi
-ihhhhhhhhhhhhhhi
-iiiiiiiiiiiiiiii
-xppppppppppppppp
-......kkk.......
+xppppkkkkkpppppp
+.....kkkkk......
 .....kkkkk......
 .....kkkkk......
 ......kkk.......
@@ -164,12 +164,12 @@ origin 7 5
 shade topleft
 outline ramp k
 .iiiiiiiiiiii.
-.ihhhhhhhhhhi.
-.ihhhhhhhhhhi.
-.ihhhhhhhhhhi.
-.ihhhhhhhhhhi.
-.iiiiiiiiiiii.
-kijjjjjjjjjjik
+.ihhihhihhihi.
+.ihhihhihhihi.
+.ihhihhihhihi.
+.ihhihhihhihi.
+.jjjjjjjjjjjj.
+kiijjjiijjjiik
 kiiiiiiiiiiiik
 kk.pppppppp.kk
 kk..........kk
@@ -181,13 +181,35 @@ origin 7 6
 shade topleft
 outline ramp k
 .iiiiiiiiiiii.
-.ihhhhhhhhhhi.
-.ihhhhhhhhhhi.
-.ihhhhhhhhhhi.
-.ihhhhhhhhhhi.
+.ihhihhihhihi.
+.ihhihhihhihi.
+.ihhihhihhihi.
+.ihhihhihhihi.
+.jjjjjjjjjjjj.
+.iijjjiijjjii.
 .iiiiiiiiiiii.
-.ijjjjjjjjjji.
-.iiiiiiiiiiii.
-.xppppppppppx.
+.xxppqwwqppxx.
+kk.oooooooo.kk
 kk..........kk
-kk..........kk
+
+# The logger at the wheel (D112), drawn over a window in their clothes for the
+# season, the origin of each frame the middle of the truck: from the side, the
+# front and behind.
+sprite truck_driver
+origin 14 12
+part side
+EEE
+.zz
+vvv
+
+part front
+EEE
+zzz
+vvv
+
+part back
+EEE
+
+pose side 17 4
+pose front 15 8
+pose back 10 2

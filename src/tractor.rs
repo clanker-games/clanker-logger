@@ -919,6 +919,9 @@ pub fn draw(world: &World, d: &mut DrawList) {
         if part.end.is_none() {
             let wheels = crate::wheels::tractor(tractor.facing);
             crate::wheels::draw(wheels, tractor.middle() + shake, tractor.facing, crate::wheels::TRACTOR, d);
+            if tractor.driven {
+                truck::draw_driver(world, "tractor_driver", tractor.middle() + shake, tractor.facing, d);
+            }
         }
     }
     crate::grapple::draw_held(tractor, d);

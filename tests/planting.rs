@@ -110,6 +110,7 @@ fn a_sapling_is_planted_in_the_cell_ahead_and_that_cell_is_then_taken() {
     world.rail = before.rail.clone();
     world.wildlife = before.wildlife.clone();
     world.lessons = before.lessons.clone();
+    world.fx = before.fx.clone();
     assert_eq!(world, before);
 }
 

@@ -86,6 +86,7 @@ pub mod sound;
 pub mod tools;
 pub mod town;
 pub mod folk;
+pub mod fx;
 pub mod giants;
 pub mod jinker;
 pub mod quests;
@@ -369,6 +370,10 @@ pub struct World {
     pub town: Town,
     /// The box round the ford's cells, which the truck cannot enter (D47).
     pub ford: Option<Rect>,
+    /// What is seen for a moment and gone: trees coming down, chips, dust and
+    /// tracks (D112). A look alone, which no rule reads and no save keeps.
+    #[serde(default)]
+    pub fx: fx::Fx,
     /// The top-left of the view in the world, in whole pixels.
     pub camera: Vec2,
     /// The input of the last step, for the buttons newly pressed.
@@ -429,8 +434,16 @@ impl Game for World {
             bytes: include_bytes!("../assets/winter.sprites"),
         },
         AssetFile {
+            name: "work.sprites",
+            bytes: include_bytes!("../assets/work.sprites"),
+        },
+        AssetFile {
             name: "snow.sprites",
             bytes: include_bytes!("../assets/snow.sprites"),
+        },
+        AssetFile {
+            name: "falling.sprites",
+            bytes: include_bytes!("../assets/falling.sprites"),
         },
         AssetFile {
             name: "giants.sprites",
@@ -631,6 +644,7 @@ impl Game for World {
             warehouse,
             town: Town::new(),
             ford,
+            fx: fx::Fx::default(),
             prev_input: Input::NONE,
         };
         giants::stand(&mut world, None);
@@ -777,6 +791,7 @@ impl Game for World {
         // the truck's engine opened up or let back (D111).
         truck::rev(self, input);
         ambient::step(self, input, walked, events);
+        fx::step(self, &events[first..]);
         tips::step(self, &events[first..]);
         lessons::step(self);
         self.camera = camera::follow_past(self.player.feet() + glass::offset(self), town::map(self), glass::past(self));
@@ -837,6 +852,7 @@ impl Game for World {
         boom::check(self)?;
         clock::check(self)?;
         seasons::check(self)?;
+        fx::check(self)?;
         animals::check(self)?;
         book::check(self)?;
         fishing::check(self)?;

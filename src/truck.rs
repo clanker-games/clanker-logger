@@ -752,7 +752,27 @@ pub fn draw(world: &World, d: &mut DrawList) {
         .flip_x(truck.facing == Facing::Left)
         .tag(TRUCK_TAG, 0);
     crate::wheels::draw(crate::wheels::truck(truck.facing), truck.middle(), truck.facing, crate::wheels::TRUCK, d);
+    if truck.driven {
+        draw_driver(world, "truck_driver", truck.middle(), truck.facing, d);
+    }
     draw_bed(&on_bed(world, truck), truck.middle(), &TRUCK_BED, d);
+}
+
+/// The tag of the logger seen at a wheel.
+pub const DRIVER_TAG: &str = "driver";
+
+/// The logger through a window of what they drive (D112), in their clothes for
+/// the season: `sprite`'s frames are from the side, the front and behind, its
+/// origin the vehicle's middle, `at`.
+pub fn draw_driver(world: &World, sprite: &'static str, at: Vec2, facing: Facing, d: &mut DrawList) {
+    let frame = match facing {
+        Facing::Left | Facing::Right => 0,
+        Facing::Down => 1,
+        Facing::Up => 2,
+    };
+    crate::seasons::dressed(world, d, |d| {
+        d.sprite(sprite, at).frame(frame).flip_x(facing == Facing::Left).tag(DRIVER_TAG, 0);
+    });
 }
 
 /// The loads on the truck's bed itself, as a truck to draw: its first

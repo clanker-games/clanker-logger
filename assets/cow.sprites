@@ -1,64 +1,152 @@
 # The cow and its sled (D27). The cow is cream with ink patches, lit from the
 # top left as every figure is.
 
-# From the side, facing right, 16 by 11, its origin between its feet: standing,
-# then a stride. The game flips it to face left.
+# From the side, facing right, its origin between its feet: eight frames, listed
+# with their poses. The game flips it to face left.
 sprite cow_side
-origin 8 11
+origin 10 11
 shade topleft
 outline ramp k
 
 part side_body
-.............q.q
-............wwww
-.wwkkwwwwwwwwwkw
-wwkkkkwwwwkwwwzz
-kwwkkwwwwkkkww..
-kwwwwwwwwwkkww..
-.wwwwkwwwwwwww..
-.wwwwwwwwwwww...
+..wwkkkwwwwwww..
+.wwkkkkkwwwwkkww
+.wwkkkkkwwwkkkkw
+.wwwkkkwwwwkkkw.
+.wwwwwwwkkwwkww.
+.wwwwwwwkkwwwww.
+..wwzzwwwwwwww..
 
+part side_head
+n..n..
+.kkwk.
+kkkwkk
+.kkwkw
+..kwzz
+...zzz
+
+part side_head_flick
+...n..
+.kkwk.
+.kkwkk
+kkkwkw
+..kwzz
+...zzz
+
+part side_head_down
+.n..n.
+.kkwk.
+kkkwkk
+.kkwkw
+..kwzz
+...zzz
+
+part side_tail
+.q
+q.
+q.
+q.
+k.
+
+part side_tail_out
+..q
+.q.
+q..
+k..
+
+# The far legs a shade darker, so a stride reads as a pair at a time (D112).
 part side_stand
-.ww.zz....ww....
-.ww.......ww....
-.kk.......kk....
+..ww.q....ww.q..
+..ww.q....ww.q..
+..kk.k....kk.k..
 
 part side_stride
-.ww.zz....ww....
-ww.w.....ww.w...
-k..k.....k..k...
+..wwqq....qwww..
+.ww..q....q..ww.
+.kk..k....k..kk.
 
-pose side_stand 0 8 side_body 0 0
-pose side_stride 0 8 side_body 0 0
+part side_pass
+..wwq.....wwq...
+..wwq.....wwq...
+..kkk.....kkk...
 
-# From the front and from behind, 10 by 12, its origin between its feet: facing
-# down standing and stepping, then facing up.
+part side_stride_far
+..qwww....wwqq..
+.q..ww....ww..q.
+.k..kk....kk..k.
+
+# Standing, the four of the walk, then standing: a flick of the ear, the tail
+# out, and the head down at the grass.
+pose side_stand 2 8 side_tail 1 3 side_body 1 2 side_head 15 0
+pose side_stride 2 8 side_tail 1 3 side_body 1 2 side_head 15 0
+pose side_pass 2 8 side_tail 1 3 side_body 1 1 side_head 15 0
+pose side_stride_far 2 8 side_tail 1 3 side_body 1 2 side_head 15 0
+pose side_pass 2 8 side_tail 1 3 side_body 1 1 side_head 15 0
+pose side_stand 2 8 side_tail 1 3 side_body 1 2 side_head_flick 15 0
+pose side_stand 2 8 side_tail_out 0 3 side_body 1 2 side_head 15 0
+pose side_stand 2 8 side_tail 1 3 side_body 1 2 side_head_down 15 4
+
+# From the front and from behind, 10 by 12, its origin between its feet: eight
+# frames each as from the side, first facing down and then facing up.
 sprite cow_front
 origin 5 12
 shade topleft
 outline ramp k
 
 part front_body
-q........q
-.qwwwwwwq.
-zwwwwwwwwz
-.wkwwwwkw.
+.n......n.
+zkkwwwwkkz
+.kkwwwwkk.
+.kwkwwkwk.
 .wwwwwwww.
 kwwzzzzwwk
-wwwzkkzwww
-wkwwzzwwww
-wwwwwwwkww
+wwwzkkzwwk
+wkkwzzwwww
+wkkkwwwwkw
+
+part front_flick
+.n......n.
+.kkwwwwkkz
+zkkwwwwkk.
+.kwkwwkwk.
+.wwwwwwww.
+kwwzzzzwwk
+wwwzkkzwwk
+wkkwzzwwww
+wkkkwwwwkw
+
+part front_chew
+.n......n.
+zkkwwwwkkz
+.kkwwwwkk.
+.kwkwwkwk.
+.wwwwwwww.
+kwwwwwwwwk
+wwwzzzzwwk
+wkkzkkzwww
+wkkkzzwwkw
 
 part back_body
-.q......q.
+..n....n..
+.kkwwwwkk.
 .wwwwwwww.
-zwwwwwwwwz
 wwwkkwwwww
-wwkkkkwwww
-wwwkkwwwkw
-wwwwwwwkkw
-wwwwkwwwww
-wwwwkwwwww
+wwkkkkwkww
+wwwkkwqwww
+wkwwwwqwkw
+wkkwwwqwww
+wwwwwwkwww
+
+part back_swish
+..n....n..
+.kkwwwwkk.
+.wwwwwwww.
+wwwkkwwwww
+wwkkkkwkww
+wwwkkwqwww
+wkwwwwwqkw
+wkkwwwwwqw
+wwwwwwwwwk
 
 part front_stand
 .ww....ww.
@@ -70,10 +158,27 @@ part front_step
 .kk....ww.
 .......kk.
 
+part front_step_far
+.ww....ww.
+.ww....kk.
+.kk.......
+
 pose front_stand 0 9 front_body 0 0
 pose front_step 0 9 front_body 0 0
+pose front_stand 0 9 front_body 0 0
+pose front_step_far 0 9 front_body 0 0
+pose front_stand 0 9 front_body 0 0
+pose front_stand 0 9 front_flick 0 0
+pose front_stand 0 9 front_flick 0 0
+pose front_stand 0 9 front_chew 0 0
 pose front_stand 0 9 back_body 0 0
 pose front_step 0 9 back_body 0 0
+pose front_stand 0 9 back_body 0 0
+pose front_step_far 0 9 back_body 0 0
+pose front_stand 0 9 back_body 0 0
+pose front_stand 0 9 back_body 0 0
+pose front_stand 0 9 back_swish 0 0
+pose front_stand 0 9 back_body 0 0
 
 # The cow's shadow, drawn darker over the ground (A100): under it from the
 # side, then from the front or behind. Its origin is between the cow's feet.

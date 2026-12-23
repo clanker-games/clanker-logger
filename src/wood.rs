@@ -273,8 +273,8 @@ pub fn span_cell_count(map: &Map, toward: Facing, offset: u32, half_meters: u32)
 
 /// The shadows of the trunks in `view`, a pixel down and right of each: drawn
 /// with the other shadows, darker over the ground (A100).
-pub fn draw_shadows(trunks: &[Trunk], map: &Map, view: Rect, d: &mut DrawList) {
-    for trunk in trunks {
+pub fn draw_shadows(trunks: &[Trunk], fx: &crate::fx::Fx, map: &Map, view: Rect, d: &mut DrawList) {
+    for trunk in trunks.iter().filter(|trunk| !fx.falling(trunk.id)) {
         let rect = trunk.rect(map);
         if rect.overlaps(view) {
             let shadow = Rect::new(rect.x + 1.0, rect.y + 1.0, rect.w, rect.h);
@@ -285,9 +285,10 @@ pub fn draw_shadows(trunks: &[Trunk], map: &Map, view: Rect, d: &mut DrawList) {
     }
 }
 
-/// The trunks in `view`, flat on the ground.
-pub fn draw(trunks: &[Trunk], map: &Map, view: Rect, d: &mut DrawList) {
-    for trunk in trunks {
+/// The trunks in `view`, flat on the ground, but those of trees still coming
+/// down (`fx`, D112).
+pub fn draw(trunks: &[Trunk], fx: &crate::fx::Fx, map: &Map, view: Rect, d: &mut DrawList) {
+    for trunk in trunks.iter().filter(|trunk| !fx.falling(trunk.id)) {
         if trunk.rect(map).overlaps(view) {
             let look = Look {
                 species: trunk.species,

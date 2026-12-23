@@ -197,11 +197,23 @@ impl Cow {
         self.trail.len() - 1 - self.place
     }
 
-    /// The frame of its sprite: two a facing, the second a stride.
-    pub fn frame(&self, tuning: &CowTuning) -> u32 {
-        let stride = (self.walk / tuning.walk_frame_steps.max(1)) % 2;
-        let first = if self.facing == Facing::Up { 2 } else { 0 };
-        first + if self.walk > 0 { stride } else { 0 }
+    /// The frame of its sprite, eight a facing (D112): walking, a stride of its
+    /// near legs, its legs together, a stride of its far ones, and together;
+    /// standing on step `time`, now and then a flick of an ear, a swish of its
+    /// tail or its head down at the grass, which from in front is chewing.
+    pub fn frame(&self, tuning: &CowTuning, time: u64) -> u32 {
+        let first = if self.facing == Facing::Up { 8 } else { 0 };
+        if self.walk > 0 {
+            return first + 1 + (self.walk / tuning.walk_frame_steps.max(1)) % 4;
+        }
+        let chews = self.facing == Facing::Down;
+        first
+            + match time % 900 {
+                90..96 | 104..110 | 610..616 => 5,
+                180..192 | 204..216 | 700..712 => 6,
+                300..540 if !chews || (time / 14).is_multiple_of(2) => 7,
+                _ => 0,
+            }
     }
 }
 
@@ -663,7 +675,7 @@ pub fn draw(world: &World, d: &mut DrawList) {
     let (x, y) = cow.at();
     let name = if cow.facing.is_across() { "cow_side" } else { "cow_front" };
     d.sprite(name, vec2(x as f32, y as f32))
-        .frame(cow.frame(&world.tuning.cow))
+        .frame(cow.frame(&world.tuning.cow, crate::water::time(world)))
         .flip_x(cow.facing == Facing::Left)
         .tag(COW_TAG, 0);
 }

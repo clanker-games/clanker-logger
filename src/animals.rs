@@ -1275,6 +1275,11 @@ fn seen(world: &World) -> Rect {
     Rect::new(view.x - SEEN, view.y - SEEN, view.w + 2.0 * SEEN, view.h + 2.0 * SEEN)
 }
 
+/// A deer's shape's other stride, its flick, and the first of its run (D112).
+const STRIDE_FAR_FRAME: u32 = 5;
+const FLICK_FRAME: u32 = 6;
+const BOUND_FRAME: u32 = 7;
+
 /// The frame of an animal's sprite: see `animals.sprites`.
 pub fn frame(animal: &Animal, tuning: &AnimalsTuning, night: bool) -> u32 {
     let kind = tuning.of(animal.kind);
@@ -1287,11 +1292,36 @@ pub fn frame(animal: &Animal, tuning: &AnimalsTuning, night: bool) -> u32 {
         (Doing::Idle { .. }, Shape::Deer) if night => 4,
         // Standing, its head down most of the time, up a third of it.
         (Doing::Idle { .. }, Shape::Fox) => u32::from((animal.age / 90) % 3 == 2),
+        // Its ears and tail flick, twice, in the middle of looking up (D112).
+        (Doing::Idle { .. }, Shape::Deer) if (animal.age / 90).is_multiple_of(3) => {
+            if matches!(animal.age % 90, 40..46 | 52..58) { FLICK_FRAME } else { 0 }
+        }
         (Doing::Idle { .. }, _) => u32::from(!(animal.age / 90).is_multiple_of(3)),
         (_, Shape::Rabbit) => if hopping { 2 } else { 0 },
         (_, Shape::Bird) => u32::from(!hopping),
+        // Fleeing, a deer bounds and a fox runs, stretched out and gathered in.
+        (Doing::Flee { .. }, Shape::Deer) => BOUND_FRAME + beat % 2,
+        (Doing::Flee { .. }, _) if animal.kind == Kind::Fox => 5 + beat % 2,
+        // Walking, the near legs, the legs together, the far legs, and together.
+        (_, Shape::Deer) => [2, 3, STRIDE_FAR_FRAME, 3][beat as usize % 4],
+        (_, _) if matches!(animal.kind, Kind::Fox | Kind::Raccoon | Kind::Bear) => [2, 3, 4, 3][beat as usize % 4],
         (_, _) => 2 + beat % 2,
     }
+}
+
+/// How high a hop has it over the ground, in pixels: up and down again over
+/// the steps it moves in.
+fn hop_height(animal: &Animal, tuning: &AnimalsTuning) -> f32 {
+    if !animal.kind.hops() || animal.flying() || matches!(animal.doing, Doing::Idle { .. } | Doing::Flee { cornered: true, .. }) {
+        return 0.0;
+    }
+    let step = animal.age % tuning.hop_every.max(1);
+    let along = step as f32 / tuning.hop_steps.max(1) as f32;
+    if along >= 1.0 {
+        return 0.0;
+    }
+    let most = if animal.kind.shape() == Shape::Rabbit { 3.0 } else { 2.0 };
+    (most * 4.0 * along * (1.0 - along)).round()
 }
 
 /// `at` in whole pixels, as the rasterizer snaps it.
@@ -1330,7 +1360,8 @@ pub fn standing(world: &World, view: Rect) -> Vec<(i32, usize)> {
 pub fn draw(world: &World, index: usize, d: &mut DrawList) {
     let animal = &world.wildlife.animals[index];
     let night = clock::now(world) == Part::Night;
-    d.sprite(animal.kind.sprite(), px(animal.at))
+    let up = hop_height(animal, &world.tuning.animals);
+    d.sprite(animal.kind.sprite(), px(animal.at) - vec2(0.0, up))
         .frame(frame(animal, &world.tuning.animals, night))
         .flip_x(animal.facing_left)
         .tag(ANIMAL_TAG, animal.id);

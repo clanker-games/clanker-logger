@@ -6,8 +6,8 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::map_rect;
-use crate::tools::Tool;
+use crate::tools::{Tool, ToolsTuning};
+use crate::{Tuning, map_rect};
 
 /// The tag of the logger's sprite.
 pub const PLAYER_TAG: &str = "player";
@@ -182,18 +182,15 @@ impl Player {
         )
     }
 
-    /// The frame of the sprite for the way they face and what they are doing. A
-    /// swing shows the first idle frame with the axe raised and the second, a
-    /// pixel lower, once it bites.
+    /// The frame of the sprite for the way they face, walking or standing. At
+    /// work they are drawn by `pose` instead.
     pub fn frame(&self, tuning: &PlayerTuning) -> u32 {
         let first = match self.facing {
             Facing::Down => DOWN_FRAMES,
             Facing::Up => UP_FRAMES,
             Facing::Left | Facing::Right => SIDE_FRAMES,
         };
-        if let Some(chop) = self.chop {
-            first + u32::from(chop.struck)
-        } else if self.walk > 0 {
+        if self.walk > 0 {
             let steps = tuning.walk_frame_steps.max(1);
             first + IDLE_FRAMES + ((self.walk - 1) / steps) % WALK_FRAMES
         } else {
@@ -301,9 +298,91 @@ pub fn keep_on_map(body: &mut Body, map: &Map) {
     }
 }
 
-pub fn draw(player: &Player, tuning: &PlayerTuning, d: &mut DrawList) {
+/// The poses of the logger at work, in the order of `scripts/make_work.py`
+/// (D112): the first four are the axe's, the last two a saw's.
+const RAISING: u32 = 0;
+const RAISED: u32 = 1;
+const SWINGING: u32 = 2;
+const STRUCK: u32 = 3;
+const HOLDING: u32 = 4;
+const PUSHING: u32 = 5;
+const WORK_POSES: u32 = 6;
+
+/// How far over, the way they face to a side, and down from standing the head is
+/// in each pose, facing down, up and to a side.
+const WORK_HEAD: [[(i32, i32); WORK_POSES as usize]; 3] = [
+    [(0, 0), (0, 0), (0, 1), (0, 2), (0, 0), (0, 1)],
+    [(0, 0), (0, 0), (0, 1), (0, 2), (0, 0), (0, 0)],
+    [(0, 0), (0, 0), (1, 1), (2, 2), (1, 1), (2, 1)],
+];
+
+/// The steps before its bite that the axe is on its way down, and after it that
+/// it stays in the wood.
+const SWING_STEPS: u32 = 3;
+const BITTEN_STEPS: u32 = 6;
+
+/// Which of down, up and to a side `facing` is, in `work.sprites`' order.
+fn way(facing: Facing) -> u32 {
+    match facing {
+        Facing::Down => 0,
+        Facing::Up => 1,
+        Facing::Left | Facing::Right => 2,
+    }
+}
+
+/// The pose of the stroke under way, if any. An axe goes up over the first of
+/// its stroke, hangs, comes down to land on its strike step, stays in the wood
+/// and is worked loose; a saw goes in to its strike and back.
+pub fn pose(player: &Player, tools: &ToolsTuning) -> Option<u32> {
+    let chop = player.chop?;
+    let stroke = tools.stroke(chop.tool, crate::felling::job(chop.at));
+    Some(match chop.tool {
+        Tool::Axe => {
+            let left = stroke.strike.saturating_sub(chop.step);
+            if chop.struck {
+                if chop.step < stroke.strike + BITTEN_STEPS { STRUCK } else { RAISING }
+            } else if left <= SWING_STEPS {
+                SWINGING
+            } else if chop.step * 5 < stroke.strike * 2 {
+                RAISING
+            } else {
+                RAISED
+            }
+        }
+        _ if chop.step * 2 >= stroke.strike && chop.step < stroke.strike + (stroke.steps - stroke.strike) / 2 => PUSHING,
+        _ => HOLDING,
+    })
+}
+
+/// The frames that blink, facing down and facing right (D112).
+pub const BLINK_FRAMES: [u32; 2] = [21, 22];
+
+/// `frame` with its eyes shut on the steps a figure standing for `idle` steps
+/// blinks: a tenth of a second every three or four, `who` putting one out of
+/// step with the next. Only a standing frame facing down or to a side blinks.
+pub fn blink(frame: u32, idle: u32, who: u32, shut: [u32; 2]) -> u32 {
+    let beat = (idle + who * 160) % 560;
+    if !(250..256).contains(&beat) && !(418..424).contains(&beat) {
+        return frame;
+    }
+    match frame {
+        DOWN_FRAMES => shut[0],
+        SIDE_FRAMES => shut[1],
+        _ => frame,
+    }
+}
+
+pub fn draw(player: &Player, tuning: &Tuning, d: &mut DrawList) {
+    if let Some(pose) = pose(player, &tuning.tools) {
+        d.sprite("logger_work", player.feet())
+            .frame(way(player.facing) * WORK_POSES + pose)
+            .flip_x(player.facing == Facing::Left)
+            .tag(PLAYER_TAG, 0);
+        return;
+    }
+    let tuning = &tuning.player;
     d.sprite("logger", player.feet())
-        .frame(player.frame(tuning))
+        .frame(blink(player.frame(tuning), player.idle, 0, BLINK_FRAMES))
         .flip_x(player.facing == Facing::Left)
         .tag(PLAYER_TAG, 0);
 }
@@ -312,40 +391,49 @@ pub fn draw(player: &Player, tuning: &PlayerTuning, d: &mut DrawList) {
 /// sprites' names, `Tool::sprite`.
 pub const AXE_TAG: &str = "axe";
 
-/// The tool, while a stroke is under way: the axe raised, then bitten in; the
-/// bow saw drawn back, then pushed; the chainsaw held in, shaking. Facing up the
-/// tool is behind the logger, so it is drawn before them; facing down or to a
-/// side, after. `before` says which of the two calls this is.
-pub fn draw_tool(player: &Player, before: bool, d: &mut DrawList) {
-    let Some(chop) = player.chop else { return };
+/// The tool, while a stroke is under way, with the logger's hands on it, posed as
+/// they are (`pose`). Facing up the tool is behind the logger, so it is drawn
+/// before them; facing down or to a side, after. `before` says which of the two
+/// calls this is.
+pub fn draw_tool(player: &Player, tools: &ToolsTuning, before: bool, d: &mut DrawList) {
+    let (Some(chop), Some(pose)) = (player.chop, pose(player, tools)) else { return };
     if before != (player.facing == Facing::Up) {
         return;
     }
-    let first = match player.facing {
-        Facing::Down => 0,
-        Facing::Up => 2,
-        Facing::Left | Facing::Right => 4,
-    };
+    // The axe has four poses a facing, and the rest the two of a saw.
+    let (poses, frame) = if chop.tool == Tool::Axe { (4, pose) } else { (2, pose - HOLDING) };
     let sprite = chop.tool.sprite();
     d.sprite(sprite, player.feet())
-        .frame(first + u32::from(chop.struck))
+        .frame(way(player.facing) * poses + frame)
         .flip_x(player.facing == Facing::Left)
         .tag(sprite, 0);
+    if pose == SWINGING {
+        d.sprite("axe_sweep", player.feet())
+            .frame(way(player.facing))
+            .flip_x(player.facing == Facing::Left)
+            .tag(sprite, 1);
+    }
 }
 
 /// The box the logger's head is drawn in.
-pub fn head(player: &Player, tuning: &PlayerTuning) -> Rect {
+pub fn head(player: &Player, tuning: &Tuning) -> Rect {
     let feet = player.feet();
+    if let Some(pose) = pose(player, &tuning.tools) {
+        let (over, down) = WORK_HEAD[way(player.facing) as usize][pose as usize];
+        let over = if player.facing == Facing::Left { -over } else { over };
+        return Rect::new(feet.x - 4.0 + over as f32, feet.y - FRAME_H + down as f32, 8.0, HEAD_H);
+    }
+    let tuning = &tuning.player;
     let drop = HEAD_DROP[player.frame(tuning) as usize % HEAD_DROP.len()] as f32;
     Rect::new(feet.x - 4.0, feet.y - FRAME_H + drop, 8.0, HEAD_H)
 }
 
 /// The cap alone, where it is in the logger's frame: drawn over a tree that
 /// hides the logger's head.
-pub fn draw_cap(player: &Player, tuning: &PlayerTuning, d: &mut DrawList) {
+pub fn draw_cap(player: &Player, tuning: &Tuning, d: &mut DrawList) {
     let top = head(player, tuning);
     let side = matches!(player.facing, Facing::Left | Facing::Right);
-    d.sprite("logger_cap", vec2(player.feet().x, top.y + 2.0))
+    d.sprite("logger_cap", vec2(top.center().x, top.y + 2.0))
         .frame(u32::from(side))
         .flip_x(player.facing == Facing::Left)
         .tag(CAP_TAG, 0);

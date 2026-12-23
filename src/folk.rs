@@ -36,6 +36,9 @@ pub const BOAT_TAG: &str = "boat";
 /// The frame of a person sitting, facing down, and how far up and right of
 /// the seat in front of a bench they are drawn, onto its middle.
 pub const SIT_FRAME: u32 = 18;
+
+/// The frames that blink, facing down and facing right (D112).
+pub const BLINK_FRAMES: [u32; 2] = [19, 20];
 pub const SIT_UP: f32 = 7.0;
 pub const SIT_RIGHT: f32 = 4.0;
 
@@ -1190,7 +1193,12 @@ pub fn draw(world: &World, index: usize, d: &mut DrawList) {
         at -= vec2(0.0, projects::ON_STAGE);
     }
     d.sprite(folk.who.sprite(), at)
-        .frame(folk.frame(2 * tuning.walk_frame_steps, tuning.idle_frame_steps))
+        .frame(crate::player::blink(
+            folk.frame(2 * tuning.walk_frame_steps, tuning.idle_frame_steps),
+            folk.idle,
+            index as u32,
+            BLINK_FRAMES,
+        ))
         .flip_x(folk.facing == Facing::Left)
         .tag(FOLK_TAG, index as u32);
 }

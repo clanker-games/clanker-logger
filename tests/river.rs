@@ -199,6 +199,8 @@ fn a_maple_falls_as_a_maple_trunk_drawn_as_one() {
     let trunk = world.trunks[0].clone();
     assert_eq!((trunk.species, trunk.half_meters, trunk.crown), (Species::Maple, tree.length(), true));
     assert_eq!(world.stumps[0].species, Species::Maple);
+    // It is drawn once it has come down (D112).
+    held(&mut world, Input::NONE, logger::fx::FALL_STEPS);
     let list = common::draw_list(&world);
     // Every command tagged with it, its shadow's among them, as text.
     let drawn = |tag: &str, id: u32| -> String {
