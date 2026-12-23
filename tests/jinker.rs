@@ -200,20 +200,31 @@ fn the_giant_is_drawn_twice_as_wide_across_the_bunks() {
     assert!(bunks(&empty) >= 2);
     winch_on(&mut world);
     let list = draw_list(&world);
-    let lines: Vec<(Vec2, Vec2)> = (list.commands().iter())
+    // Lying square it is the log that lay on the ground, bark and all (D112).
+    let names: Vec<&str> = (list.commands().iter())
         .filter(|command| command.tag.is_some_and(|tag| tag.kind == JINKER_LOAD_TAG && tag.id == giant.id))
+        .map(|command| match command.op {
+            Op::Sprite { name, .. } => name,
+            _ => panic!("{command:?}"),
+        })
+        .collect();
+    let slices = names.iter().filter(|name| name.starts_with("oak_log_down") || name.starts_with("oak_log_across")).count();
+    assert!(names.iter().all(|name| name.starts_with("oak_log")), "{names:?}");
+    assert!(slices as u32 * 2 + 10 >= giant.half_meters * logger::wood::PX_PER_M / 2, "{slices} slices of bark");
+    // At a slant, its rows of bark are lines side by side, fourteen of them.
+    let mut slant = DrawList::new();
+    logger::cow::draw_wide_log(vec2(50.0, 50.0), vec2(0.96, 0.28), &logger::wood::Piece::of(&giant), 2, (JINKER_LOAD_TAG, giant.id), &mut slant);
+    let lines: Vec<(Vec2, Vec2)> = (slant.commands().iter())
         .filter_map(|command| match command.op {
             Op::Line { a, b, .. } => Some((a, b)),
             _ => None,
         })
         .collect();
-    // Six lines of bark across a pine's log, end to end; a giant's twelve. Its
-    // furrows are shorter, and on lines of the twelve (D112).
     let longest = lines.iter().map(|(from, to)| from.distance(*to)).fold(0.0, f32::max);
-    let bark: Vec<(Vec2, Vec2)> = lines.iter().copied().filter(|(from, to)| from.distance(*to) == longest).collect();
-    assert_eq!(bark.len(), 12);
-    let off = |at: Vec2| if bark[0].0.x == bark[0].1.x { at.x } else { at.y };
-    assert!(lines.iter().all(|&(from, _)| bark.iter().any(|line| off(line.0) == off(from))), "no wider than its bark");
+    let bark: Vec<(Vec2, Vec2)> = lines.iter().copied().filter(|(from, to)| from.distance(*to) > longest - 0.01).collect();
+    assert_eq!(bark.len(), 14);
+    let rows = bark.iter().map(|line| line.0.y);
+    assert_eq!(rows.clone().fold(f32::MIN, f32::max) - rows.fold(f32::MAX, f32::min), 13.0);
 }
 
 #[test]

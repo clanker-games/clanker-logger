@@ -574,11 +574,73 @@ pub fn draw_log(butt: Vec2, way: Vec2, piece: &Piece, tag: (&'static str, u32), 
     draw_wide_log(butt, way, piece, 1, tag, d);
 }
 
+/// A giant's rows of bark across its width, as `oak_log_across` has them, and of
+/// the rings of its cut end.
+const GIANT_BARK: [u32; 14] = [
+    0x1a1c2c, 0x85603f, 0x85603f, 0x5c3f2f, 0x36262a, 0x85603f, 0x5c3f2f, 0x5c3f2f, 0x36262a, 0x5c3f2f, 0x85603f, 0x36262a, 0x36262a, 0x1a1c2c,
+];
+const GIANT_CUT: [u32; 12] =
+    [0xa08257, 0xf2c49b, 0xf2c49b, 0xd99a73, 0xf2c49b, 0xa3644f, 0xf2c49b, 0xa3644f, 0xf2c49b, 0xd99a73, 0xf2c49b, 0xa08257];
+
+/// A giant lying at a slant: its rows of bark as lines along it, broken here and
+/// there by the row beside them, in the colors it has lying square (D112).
+fn draw_giant_askew(butt: Vec2, way: Vec2, piece: &Piece, (kind, id): (&'static str, u32), d: &mut DrawList) {
+    let long = (piece.half_meters * PX_PER_M / 2) as f32;
+    let bark = if piece.crown { (long - TIP + 2.0).max(1.0) } else { long };
+    let across = way.x.abs() >= way.y.abs();
+    let side = |row: usize| {
+        let off = row as f32 - 7.0;
+        if across { vec2(0.0, off) } else { vec2(off, 0.0) }
+    };
+    for (row, color) in GIANT_BARK.into_iter().enumerate() {
+        d.line(butt + side(row), butt + way * (bark - 1.0) + side(row), Color::hex(color)).tag(kind, id);
+    }
+    for row in 1..13 {
+        let mut from = 2.0 + (row * 5 % 7) as f32;
+        for k in 0.. {
+            let h = crate::trees::hash(piece.tree ^ (row as u32) << 8, k);
+            let to = from + 1.0 + (h % 4) as f32;
+            if to > bark - 2.0 {
+                break;
+            }
+            let color = Color::hex(GIANT_BARK[if h & 0x100 == 0 { row - 1 } else { row + 1 }.clamp(1, 12)]);
+            d.line(butt + way * from + side(row), butt + way * to + side(row), color).tag(kind, id);
+            from = to + 4.0 + ((h >> 10) % 8) as f32;
+        }
+    }
+    let ends = [Some(0.0), (!piece.crown).then_some(bark - 1.0)];
+    for along in ends.into_iter().flatten() {
+        for (row, color) in GIANT_CUT.into_iter().enumerate() {
+            let at = butt + way * along + side(row + 1);
+            d.rect(Rect::new(at.x.round(), at.y.round(), 1.0, 1.0), Color::hex(color)).tag(kind, id);
+        }
+    }
+    if piece.crown {
+        d.sprite(piece.species.log_sprites(true)[2], butt + way * (long - TIP).max(0.0)).rotate(way.angle()).tag(kind, id);
+    }
+}
+
 /// A log as `draw_log` draws it, `girth` times as wide: each of its lines
 /// drawn `girth` times side by side. A giant's log on the jinker is twice as
 /// wide (D87).
 pub fn draw_wide_log(butt: Vec2, way: Vec2, piece: &Piece, girth: u32, (kind, id): (&'static str, u32), d: &mut DrawList) {
     let girth = girth.max(1) as usize;
+    // A giant lying square is the one that lay on the ground, bark and all (D112).
+    if girth > 1 && way.x.abs().min(way.y.abs()) < 0.02 {
+        let toward = match (way.x.abs() > way.y.abs(), way.x > 0.0, way.y > 0.0) {
+            (true, true, _) => Facing::Right,
+            (true, false, _) => Facing::Left,
+            (false, _, true) => Facing::Down,
+            (false, _, false) => Facing::Up,
+        };
+        let at = vec2(butt.x.round(), butt.y.round());
+        crate::wood::draw_log(&crate::wood::Look::of(piece), at, toward, (kind, id), d);
+        return;
+    }
+    if girth > 1 {
+        draw_giant_askew(butt, way, piece, (kind, id), d);
+        return;
+    }
     let long = (piece.half_meters * PX_PER_M / 2) as f32;
     let bark = if piece.crown { (long - TIP + 2.0).max(1.0) } else { long };
     let end = butt + way * (bark - 1.0);
@@ -594,22 +656,6 @@ pub fn draw_wide_log(butt: Vec2, way: Vec2, piece: &Piece, girth: u32, (kind, id
         for k in 0..girth {
             let line = row * girth + k;
             d.line(butt + side(line), end + side(line), *color).tag(kind, id);
-        }
-    }
-    if girth > 1 {
-        // A giant's furrows along its bark, with gaps, in its darkest bark (D112).
-        let dark = log_colors(piece.species)[4];
-        for (nth, line) in [3, 6, 8].into_iter().enumerate() {
-            let mut from = 2.0 + 3.0 * nth as f32;
-            for k in 0.. {
-                let h = crate::trees::hash(piece.tree ^ nth as u32, k);
-                let to = from + 7.0 + (h % 9) as f32;
-                if to > bark - 2.0 {
-                    break;
-                }
-                d.line(butt + way * from + side(line), butt + way * to + side(line), dark).tag(kind, id);
-                from = to + 3.0 + ((h >> 8) % 4) as f32;
-            }
         }
     }
     for (row, color) in CUT_COLORS.iter().enumerate() {

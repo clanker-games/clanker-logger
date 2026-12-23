@@ -40,6 +40,7 @@ v0.3, dated today, and commits nothing. -->
 - What you pick up comes up off the ground into your arms.
 - Left standing, the logger stretches and wipes their brow.
 - Each season blows in on its first morning: petals, seeds, leaves, then snow.
+- A giant's log keeps its bark on the jinker and in the saw shed's cradle.
 - The square's paving is calmer, with a pale stone here and there.
 - Lanterns and lamps are warm on winter's snow, not white.
 - The logger stoops to plant, to pick something up and to set it down.
