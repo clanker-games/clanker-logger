@@ -10,7 +10,7 @@ mod common;
 use common::{A, B, DOWN, LEFT, RIGHT, UP, draw_list, held, hold, press, tuning_at, world_at};
 use engine::prelude::*;
 use logger::animals::{self, Doing, Kind, Voice};
-use logger::book::{self, ANIMALS, BOOK_ID, Entry, Found, ROWS};
+use logger::book::{self, ANIMALS, BOOK_ID, Entry, FIND_TAG, Found, ROWS};
 use logger::fishing::Fish;
 use logger::hud::{self, HUD_TAG};
 use logger::overview::{OVERVIEW_ID, PANEL, Page};
@@ -428,4 +428,34 @@ fn the_book_is_sound_and_kept_in_a_save() {
     let mut long = world.clone();
     long.book.found[0].best = 30;
     assert!(long.check_invariants().is_err());
+}
+
+#[test]
+fn a_first_find_slides_in_a_card_with_its_picture_and_the_next_waits_its_turn() {
+    let mut world = world_at("menagerie");
+    let shown = |world: &World| {
+        let list = draw_list(world);
+        list.tagged(FIND_TAG).find_map(|command| match &command.op {
+            Op::Sprite { name, .. } => Some(name.to_string()),
+            _ => None,
+        })
+    };
+    assert_eq!(shown(&world), None);
+    let mut found = Vec::new();
+    for _ in 0..200 {
+        found.extend(discovered(&held(&mut world, Input::NONE, 1)));
+        if !found.is_empty() {
+            break;
+        }
+    }
+    held(&mut world, Input::NONE, 60);
+    let kinds: Vec<String> = (found.iter())
+        .filter_map(|entry| match entry {
+            Entry::Animal(kind) => Some(kind.sprite().to_string()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(shown(&world), Some(kinds[0].clone()));
+    held(&mut world, Input::NONE, logger::fx::FIND_STEPS);
+    assert_eq!(shown(&world), Some(kinds[1].clone()), "then the next of {kinds:?}");
 }

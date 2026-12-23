@@ -296,3 +296,19 @@ fn the_planting_spot_is_found_in_any_season() {
     let world = world_at("clearing");
     assert!(plant_spot(&world, Facing::Up).is_some());
 }
+
+#[test]
+fn a_seasons_first_morning_brings_its_own_on_the_wind_and_no_other_does() {
+    let blown = |day: u32, tick: u32| {
+        let mut world = world_at("clearing");
+        (world.clock.day, world.clock.tick) = (day, tick);
+        count(&draw_list(&world), seasons::TURN_TAG)
+    };
+    // Spring from day 2, summer 9, fall 16 and winter 23 (D103).
+    for day in [2, 9, 16, 23] {
+        assert!(blown(day, 150) > 10, "day {day}");
+        assert_eq!(blown(day, seasons::TURN_STEPS), 0, "gone by");
+        assert_eq!(blown(day + 1, 150), 0, "the day after {day}");
+    }
+    assert_eq!(blown(1, 150), 0, "a new game's first day is winter's last");
+}

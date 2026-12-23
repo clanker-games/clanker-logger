@@ -1482,6 +1482,8 @@ Turned down: shorter, softer chugs on a faster beat (overlapping chugs still pul
 - **Sleep.** Stars come out over the dark of its fade and the moon crosses them, gone with the first light (`clock::draw_sky`). The fade is as long as it was.
 - **Clouds.** On a clear day their shadows cross the land from the east, a shade darker over all that stands there (`nature::clouds`, `assets/clouds.sprites` by `scripts/make_clouds.py`), a pixel every nine steps.
 - **Pay.** Money come in slides a card with its sum up from behind the menu, or over the logger's head, with a few coins (`fx::draw_pay`, `draw_coins`); one pay soon after another adds to it.
+- **A first find.** An animal new to the book slides in a card with its picture and name (`book::draw_find`), one after another when several come at once; the line above the hint bar still says where the book is.
+- **The turn of a season.** For the first eight seconds of a season's first morning petals, seeds' down, leaves or a flurry blow across from the east (`seasons::draw_turn`).
 - **At ease.** Fifteen seconds idle, facing down with empty hands, the logger stretches, and as long after wipes their brow, in turn (`player::ease`).
 - **Moths.** Up to three round each lit lamp on a dry night but winter's.
 - **What it costs.** Release, medians of 100 frames each from 13 starts, before and after one after the other on one machine: draw and raster 3.1 ms before and 3.1 ms after on average, the step under 0.1 ms in both. Not measured on a phone.

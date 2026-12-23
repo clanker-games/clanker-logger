@@ -80,6 +80,7 @@ pub fn world(world: &World, d: &mut DrawList) {
         crate::nature::draw_air(world, town::map(world), &world.town.pines, d);
         wind::draw(world, town::map(world), &world.town.pines, d);
         crate::seasons::draw_weather(world, d);
+        crate::seasons::draw_turn(world, d);
         clock::draw_lights(world, d);
         crate::nature::draw_glows(world, town::map(world), d);
         player::draw_debug(&world.player, d);
@@ -90,6 +91,7 @@ pub fn world(world: &World, d: &mut DrawList) {
         menu::draw(world, d);
         crate::fx::draw_coins(world, d);
         folk::draw_talk(world, d);
+        crate::book::draw_find(world, d);
         overview::draw(world, d);
         hud::draw(world, d);
         return;
@@ -117,6 +119,7 @@ pub fn world(world: &World, d: &mut DrawList) {
     crate::nature::draw_air(world, &world.map, &world.trees, d);
     wind::draw(world, &world.map, &world.trees, d);
     crate::seasons::draw_weather(world, d);
+    crate::seasons::draw_turn(world, d);
     clock::draw_lights(world, d);
     crate::nature::draw_glows(world, &world.map, d);
     crate::lessons::draw_marker(world, d);
@@ -128,6 +131,7 @@ pub fn world(world: &World, d: &mut DrawList) {
     crate::fx::draw_pay(world, d);
     menu::draw(world, d);
     crate::fx::draw_coins(world, d);
+    crate::book::draw_find(world, d);
     overview::draw(world, d);
     hud::draw(world, d);
 }

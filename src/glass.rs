@@ -230,8 +230,13 @@ pub fn sight(world: &World) -> Rect {
 
 /// The span of row `y` inside a lens at `middle`, if the row crosses it.
 fn span(middle: Vec2, y: f32) -> Option<(f32, f32)> {
+    ring_span(middle, LENS_RADIUS, y)
+}
+
+/// The same of a round of `radius` about `middle`.
+fn ring_span(middle: Vec2, radius: f32, y: f32) -> Option<(f32, f32)> {
     let dy = y + 0.5 - middle.y;
-    let half = (LENS_RADIUS * LENS_RADIUS - dy * dy).sqrt();
+    let half = (radius * radius - dy * dy).sqrt();
     (half.is_finite() && half >= 1.0).then(|| ((middle.x - half).round(), (middle.x + half).round()))
 }
 
@@ -271,6 +276,59 @@ pub fn draw(world: &World, d: &mut DrawList) {
                 dark(e.min(w), y, w);
             }
             _ => dark(0.0, y, w),
+        }
+    }
+    rims(d);
+}
+
+/// The metal of a lens's rim (D112): how wide it is, and its color where the
+/// light falls on it, along its sides and in its shade.
+const RIM: f32 = 3.0;
+const RIM_COLORS: [Color; 3] = [Color::hex(0x9a9ba3), Color::hex(0x686b7a), Color::hex(0x45475a)];
+
+/// The lenses' rims round what is seen, lit from the top left, none across the
+/// other lens, and a glint on the glass of the first.
+fn rims(d: &mut DrawList) {
+    for (index, middle) in LENSES.into_iter().enumerate() {
+        let other = LENSES[1 - index];
+        for row in 0..CANVAS_H {
+            let y = row as f32;
+            let Some((out, end)) = ring_span(middle, LENS_RADIUS + RIM, y) else { continue };
+            let inner = span(middle, y);
+            let across = span(other, y);
+            // The rim's run left of the glass and right of it, or whole over it.
+            let runs = match inner {
+                Some((a, b)) => [Some((out, a)), Some((b, end))],
+                None => [Some((out, end)), None],
+            };
+            for (from, to) in runs.into_iter().flatten() {
+                // Clear of the other lens's glass.
+                let (from, to) = match across {
+                    Some((c, e)) if from < e && to > c => {
+                        if from < c {
+                            (from, c)
+                        } else {
+                            (e, to)
+                        }
+                    }
+                    _ => (from, to),
+                };
+                if to <= from {
+                    continue;
+                }
+                let lit = ((from + to) / 2.0 - middle.x) + (y - middle.y);
+                let color = RIM_COLORS[if lit < -0.8 * LENS_RADIUS { 0 } else if lit < 0.5 * LENS_RADIUS { 1 } else { 2 }];
+                d.rect(Rect::new(from, y, to - from, 1.0), color).tag(GLASS_TAG, 2);
+            }
+            // The glint: a thin arc inside the glass, up and to the left.
+            let glint = (ring_span(middle, LENS_RADIUS - 5.0, y), ring_span(middle, LENS_RADIUS - 7.0, y));
+            let turn = (y - middle.y) / LENS_RADIUS;
+            if let (Some((a, _)), Some((b, _))) = glint
+                && (-0.8..-0.42).contains(&turn)
+                && index == 0
+            {
+                d.rect(Rect::new(a, y, b - a, 1.0), Color::WHITE).blend(Blend::Lighter).tag(GLASS_TAG, 3);
+            }
         }
     }
 }

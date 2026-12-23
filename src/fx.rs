@@ -112,6 +112,14 @@ pub struct Pay {
     pub age: u32,
 }
 
+/// A first find for the book, and the steps since.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Find {
+    pub entry: crate::book::Entry,
+    pub age: u32,
+}
+
 /// All of it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -133,6 +141,8 @@ pub struct Fx {
     pub pay: Option<Pay>,
     /// The steps since what is in the arms was picked up, while it comes up.
     pub lift: Option<u32>,
+    /// The animals new to the book whose cards are to show, the first's now.
+    pub finds: Vec<Find>,
 }
 
 /// The palette's colors of what flies.
@@ -295,6 +305,12 @@ pub fn step(world: &mut World, events: &[Event]) {
 }
 
 fn age(fx: &mut Fx) {
+    if let Some(find) = fx.finds.first_mut() {
+        find.age += 1;
+        if find.age >= FIND_STEPS {
+            fx.finds.remove(0);
+        }
+    }
     fx.lift = fx.lift.map(|age| age + 1).filter(|&age| age < LIFT_STEPS);
     fx.pay = fx.pay.map(|pay| Pay { age: pay.age + 1, ..pay }).filter(|pay| pay.age < PAY_STEPS);
     for bit in &mut fx.bits {
@@ -497,6 +513,10 @@ fn feed(world: &World, fx: &mut Fx, event: &Event) {
                     fx.puff(at, up, way * (1.0 + 0.4 * i as f32), 0.14, 40 + 6 * i, EXHAUST);
                 }
             }
+        }
+        // A fish has the card of its catch (`fishing`).
+        Event::Discovered { entry } if !matches!(entry, crate::book::Entry::Fish(_)) => {
+            fx.finds.push(Find { entry: *entry, age: 0 });
         }
         Event::Lifted { .. } | Event::PickedUp { .. } => {
             fx.lift = Some(0);
@@ -704,6 +724,9 @@ pub fn draw_marks(world: &World, view: Rect, d: &mut DrawList) {
         d.rect(rect, Color::BLACK).blend(Blend::Darker).tag(MARK_TAG, index as u32);
     }
 }
+
+/// The steps the card of a first find shows, sliding in and out among them.
+pub const FIND_STEPS: u32 = 230;
 
 /// The steps a load takes up into the arms, and how far it comes.
 pub const LIFT_STEPS: u32 = 10;

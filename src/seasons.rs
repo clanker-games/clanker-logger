@@ -572,6 +572,76 @@ pub fn draw_tufts(world: &World, map: &Map, view: Rect, d: &mut DrawList) {
     }
 }
 
+/// The tag of what blows by as a season begins.
+pub const TURN_TAG: &str = "season_turn";
+
+/// The steps of a season's first morning it blows by for, and how much of it.
+pub const TURN_STEPS: u32 = 480;
+const TURN_BITS: u32 = 56;
+
+/// A season's first morning (D112): on its wind, petals blow by for spring, the
+/// down of seeds for summer, leaves for fall and a flurry for winter, all from
+/// the east across the view, for eight seconds.
+pub fn draw_turn(world: &World, d: &mut DrawList) {
+    let (day, tick) = (world.clock.day, world.clock.tick);
+    if day < 2 || day_in(&world.tuning.seasons, day) != 1 || tick >= TURN_STEPS || crate::clock::brightness(world) < 0.5 {
+        return;
+    }
+    let view = camera::view(world.camera);
+    let season = now(world);
+    for bit in 0..TURN_BITS {
+        let h = hash(i64::from(bit) ^ 0x1f3, i64::from(day));
+        let since = tick as f32 - (h % 230) as f32;
+        let pace = 1.35 + ((h >> 8) % 100) as f32 / 80.0;
+        let across = view.right() + 6.0 - pace * since;
+        if since < 0.0 || across < view.x {
+            continue;
+        }
+        let phase = since * 0.06 + ((h >> 15) % 7) as f32;
+        let down = ((h >> 18) % 170) as f32 + 0.12 * since + 5.0 * phase.sin();
+        let at = vec2(across.round(), (view.y + down).round());
+        let mut put = |x: f32, y: f32, w: f32, h: f32, color: u32| {
+            d.rect(Rect::new(at.x + x, at.y + y, w, h), Color::hex(color)).tag(TURN_TAG, bit);
+        };
+        // Turning over as it flies.
+        let flat = (since as u32 / 9 + bit).is_multiple_of(2);
+        match season {
+            Season::Spring => {
+                let color = [0xf2efe0, 0xf2c49b, 0xf2c49b, 0xd4594a][(h >> 5) as usize % 4];
+                if flat {
+                    put(0.0, 0.0, 3.0, 1.0, color);
+                    put(1.0, 1.0, 1.0, 1.0, 0xd99a73);
+                } else {
+                    put(0.0, 0.0, 1.0, 2.0, color);
+                }
+            }
+            Season::Summer => {
+                put(-1.0, -1.0, 1.0, 1.0, 0xf2efe0);
+                put(1.0, -1.0, 1.0, 1.0, 0xf2efe0);
+                put(0.0, if flat { -2.0 } else { -1.0 }, 1.0, 1.0, 0xf2efe0);
+                put(0.0, 0.0, 1.0, 2.0, 0xc4cfdc);
+                put(0.0, 2.0, 1.0, 1.0, 0x5e4a3c);
+            }
+            Season::Fall => {
+                let (light, dark) = [(0xe8b83f, 0xb07a2a), (0xc4652c, 0x5e1f2e), (0xd4594a, 0xa3343a)][(h >> 5) as usize % 3];
+                if flat {
+                    put(0.0, 0.0, 3.0, 1.0, light);
+                    put(1.0, 1.0, 2.0, 1.0, dark);
+                } else {
+                    put(0.0, 0.0, 1.0, 3.0, light);
+                    put(1.0, 1.0, 1.0, 1.0, dark);
+                }
+            }
+            Season::Winter => {
+                put(0.0, 0.0, 2.0, 2.0, 0xf2efe0);
+                if flat {
+                    put(2.0, 1.0, 2.0, 1.0, 0xc4cfdc);
+                }
+            }
+        }
+    }
+}
+
 /// The size of the blocks of the air that each may hold a drop or a flake.
 pub const BLOCK: (i64, i64) = (24, 24);
 

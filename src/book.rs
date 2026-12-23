@@ -330,6 +330,39 @@ fn draw_place(back: Color, d: &mut DrawList) {
     }
 }
 
+/// The tag of the card of a first find.
+pub const FIND_TAG: &str = "book_find";
+
+/// The card of an animal new to the book (D112): its picture and its name on a
+/// little board that slides in from the left, stays a while and slides back.
+pub fn draw_find(world: &World, d: &mut DrawList) {
+    let Some(find) = world.fx.finds.first() else { return };
+    let name = find.entry.name();
+    let wide = 46.0 + 8.0 * name.len().max(8) as f32;
+    let near = find.age.min(crate::fx::FIND_STEPS - 1 - find.age).min(16) as f32 / 16.0;
+    // Quick at first, then easing to its place.
+    let out = 1.0 - (1.0 - near) * (1.0 - near);
+    let at = vec2((-wide + (wide + 6.0) * out).round(), 6.0);
+    crate::hud::panel(Rect::new(at.x, at.y, wide, 32.0), BOOK_ID, d);
+    let tile = Rect::new(at.x + 5.0, at.y + 5.0, 32.0, 22.0);
+    let back = match find.entry {
+        Entry::Animal(Kind::Duck | Kind::Goose) => WATER_COLOR,
+        Entry::Animal(_) => GRASS_COLOR,
+        _ => UNKNOWN_COLOR,
+    };
+    d.rect(tile, back).tag(FIND_TAG, 0);
+    let foot = vec2(tile.center().x, tile.bottom() - 3.0);
+    match find.entry {
+        Entry::Animal(kind) => {
+            let frame = (find.age / 40) % 2;
+            d.sprite(kind.sprite(), foot).frame(frame).tag(FIND_TAG, 1);
+        }
+        _ => d.text(vec2(tile.x + 4.0, tile.y + 7.0), "hoo", TEXT_COLOR).tag(FIND_TAG, 1),
+    }
+    d.text(vec2(tile.right() + 5.0, at.y + 6.0), name, TEXT_COLOR).tag(FIND_TAG, 2);
+    d.text(vec2(tile.right() + 5.0, at.y + 18.0), "new find", KEY_COLOR).tag(FIND_TAG, 3);
+}
+
 /// The picture of `entry`, found or not, in `PICTURE`.
 fn draw_picture(world: &World, entry: Entry, d: &mut DrawList) {
     let known = found(world, entry).is_some();
