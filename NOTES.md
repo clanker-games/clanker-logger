@@ -40,6 +40,7 @@ v0.3, dated today, and commits nothing. -->
 - What you pick up comes up off the ground into your arms.
 - Left standing, the logger stretches and wipes their brow.
 - Each season blows in on its first morning: petals, seeds, leaves, then snow.
+- The square's paving is calmer, with a pale stone here and there.
 - Lanterns and lamps are warm on winter's snow, not white.
 - The logger stoops to plant, to pick something up and to set it down.
 - Wild geese go over in a V, south in fall and north in spring.
