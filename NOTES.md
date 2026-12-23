@@ -40,6 +40,7 @@ v0.3, dated today, and commits nothing. -->
 - What you pick up comes up off the ground into your arms.
 - Left standing, the logger stretches and wipes their brow.
 - Each season blows in on its first morning: petals, seeds, leaves, then snow.
+- Mist lies on the water of a dry morning and thins away, and at night the moon glitters on it.
 - The marks on the ground are painted corners with dashes between, which wake when you stand in one. Where a tree will fall shows on the snow too, its dashes running the way it falls.
 - The river's mill has a blade on its bench and a trimmed window and door.
 - Every row of a menu has a little picture: the wood, the good, what is for sale, or the face of who asks. The row picked is lit and the open tab underlined.

@@ -285,6 +285,7 @@ pub fn draw_air(world: &World, map: &Map, trees: &[Tree], d: &mut DrawList) {
     if clear {
         clouds(world, view, d);
     }
+    mist(world, map, view, d);
     for (index, at) in hearths(world).into_iter().enumerate() {
         hearth(world, at, index as u32, d);
     }
@@ -346,6 +347,48 @@ fn clouds(world: &World, view: Rect, d: &mut DrawList) {
                 .frame(thin * CLOUD_LOOKS + (h >> 24) % CLOUD_LOOKS)
                 .blend(Blend::Darker)
                 .tag(CLOUD_TAG, (row * 64 + col) as u32 & 0xffff);
+        }
+    }
+}
+
+/// The tag of the mist, the water each wisp has to itself, its looks, and the
+/// steps from the morning it takes to thin away.
+pub const MIST_TAG: &str = "mist";
+const MIST_PLACE: (i64, i64) = (112, 30);
+const MIST_LOOKS: u32 = 2;
+const MIST_STEPS: u32 = 2700;
+
+/// How thin the mist is, 0 the thickest of three, if there is any: it gathers
+/// through the dawn and thins away over the morning's first part.
+fn mist_thin(world: &World) -> Option<u32> {
+    let [_, _, dawn, end] = world.tuning.clock.bounds();
+    let tick = world.clock.tick;
+    let share = if tick >= dawn {
+        (tick - dawn) as f32 / (end - dawn).max(1) as f32
+    } else {
+        1.0 - tick as f32 / MIST_STEPS as f32
+    };
+    (share > 0.08).then(|| if share > 0.6 { 0 } else if share > 0.3 { 1 } else { 2 })
+}
+
+/// Mist lying on the water of a dry morning (D112), sliding slowly west and back.
+fn mist(world: &World, map: &Map, view: Rect, d: &mut DrawList) {
+    let Some(thin) = mist_thin(world).filter(|_| seasons::weather(world) == Weather::Clear) else { return };
+    let time = water::time(world) as f32;
+    let (wide, tall) = MIST_PLACE;
+    for row in (view.y as i64 - 20).div_euclid(tall)..=(view.bottom() as i64 + 20).div_euclid(tall) {
+        for col in (view.x as i64 - 70).div_euclid(wide)..=(view.right() as i64 + 70).div_euclid(wide) {
+            let h = hash(col ^ 0x1d7, row);
+            // A row's wisps lie clear of each other and slide as one.
+            let across = col * wide + row.rem_euclid(3) * 38 + i64::from(h % 14);
+            let home = vec2(across as f32, (row * tall + 12 + i64::from((h >> 8) % 7)) as f32);
+            if !matches!(map.cell_at(home).and_then(|cell| map.kind(cell)), Some(water::WATER_KIND)) {
+                continue;
+            }
+            let slide = (time * 0.0016 + row as f32 * 1.7).sin() * 14.0;
+            d.sprite("mist", vec2((home.x + slide).round(), home.y - 2.0))
+                .frame(thin * MIST_LOOKS + (h >> 24) % MIST_LOOKS)
+                .tag(MIST_TAG, (row * 64 + col) as u32 & 0xffff);
         }
     }
 }
@@ -586,6 +629,39 @@ fn moths(world: &World, map: &Map, d: &mut DrawList) {
 const GLOW_TURN: i64 = 170;
 const GLOW_STEPS: i64 = 58;
 
+/// The tag of the moon's light on the water, the steps a spark of it takes to
+/// come and go, and how long it shows.
+pub const MOON_TAG: &str = "moonlight";
+const SPARK_TURN: u64 = 78;
+const SPARK_STEPS: u64 = 24;
+
+/// The moon broken up on the water of a clear night (D112): sparks that come and
+/// go over the dark, more of them down the middle of the view.
+fn moonlight(world: &World, map: &Map, d: &mut DrawList) {
+    if clock::now(world) != Part::Night || seasons::weather(world) != Weather::Clear {
+        return;
+    }
+    let view = camera::view(world.camera);
+    let time = water::time(world);
+    let middle = view.center().x + 40.0;
+    for (cell, _) in map.cells_in(view).into_iter().filter(|&(_, kind)| kind == water::WATER_KIND) {
+        let rect = map.cell_rect(cell);
+        let far = ((rect.center().x - middle).abs() / 14.0) as u32;
+        let here = hash(i64::from(cell.col) ^ 0x4e1, i64::from(cell.row));
+        let shifted = time + u64::from(here % 911);
+        let h = hash((shifted / SPARK_TURN) as i64, i64::from(here));
+        let since = shifted % SPARK_TURN;
+        if since >= SPARK_STEPS || h % 12 < far.min(11) || !water::open(map, cell) {
+            continue;
+        }
+        let full = (6..SPARK_STEPS - 6).contains(&since);
+        let wide = if full { 3.0 + (h >> 6 & 1) as f32 * 2.0 } else { 1.0 };
+        let at = vec2(rect.x + ((h >> 8) % 6) as f32 - (wide / 2.0).floor(), rect.y + ((h >> 12) % 8) as f32);
+        let color = if full { Color::hex(0xc4cfdc) } else { Color::hex(0x5289b0) };
+        d.rect(Rect::new(at.x + 1.0, at.y, wide, 1.0), color).tag(MOON_TAG, (cell.row * map.width() + cell.col) as u32);
+    }
+}
+
 /// Fireflies on a dry summer's night, over the night's dark: each a light that
 /// comes, drifts up a little and goes, somewhere else each time.
 pub fn draw_glows(world: &World, map: &Map, d: &mut DrawList) {
@@ -593,6 +669,7 @@ pub fn draw_glows(world: &World, map: &Map, d: &mut DrawList) {
         return;
     }
     moths(world, map, d);
+    moonlight(world, map, d);
     let part = clock::now(world);
     if seasons::now(world) != Season::Summer || seasons::weather(world) != Weather::Clear || !matches!(part, Part::Night | Part::Dusk) {
         return;

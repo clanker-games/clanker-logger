@@ -237,3 +237,32 @@ fn frost_lies_on_the_bare_ground_in_winter_alone() {
         assert_eq!(count(&at(start, Season::Fall), FROST_TAG), 0, "{start}");
     }
 }
+
+#[test]
+fn mist_lies_on_the_water_of_a_dry_morning_and_thins_away() {
+    let thin = |world: &World| {
+        (draw_list(world).tagged(nature::MIST_TAG))
+            .filter_map(|command| match &command.op {
+                Op::Sprite { frame, .. } => Some(*frame / 2),
+                _ => None,
+            })
+            .next()
+    };
+    let mut world = at("river", Season::Summer);
+    let dawn = world.tuning.clock.bounds()[2];
+    let mut seen = Vec::new();
+    for tick in [dawn + 600, dawn + 3400, 0, 1400, 2100, 2600, 9000] {
+        world.clock.tick = tick;
+        seen.push(thin(&world));
+    }
+    assert_eq!(seen, [Some(2), Some(0), Some(0), Some(1), Some(2), None, None]);
+}
+
+#[test]
+fn the_moon_lies_on_the_water_at_night_alone() {
+    let mut world = at("river", Season::Summer);
+    let sparks = |world: &World| count(world, nature::MOON_TAG);
+    assert_eq!(sparks(&world), 0, "by day");
+    world.clock.tick = world.tuning.clock.bounds()[1] + 600;
+    assert!(sparks(&world) > 3);
+}
