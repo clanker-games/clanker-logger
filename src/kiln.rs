@@ -29,6 +29,7 @@ pub const KILN_SHADOW_TAG: &str = "kiln_shadow";
 pub const ZONE_TAG: &str = "kiln_zone";
 pub const BAGS_TAG: &str = "kiln_bags";
 pub const SMOKE_TAG: &str = "kiln_smoke";
+pub const FIRE_TAG: &str = "kiln_fire";
 pub const GLOW_TAG: &str = "kiln_glow";
 
 /// A part of a kiln: its top-left cell from its site's, and its size.
@@ -52,6 +53,12 @@ pub const OLD_CHIMNEY: Vec2 = vec2(19.0, -27.0);
 pub const BIG_CHIMNEY: Vec2 = vec2(26.0, -35.0);
 pub const OLD_DOOR: Vec2 = vec2(12.0, -5.0);
 pub const BIG_DOOR: Vec2 = vec2(16.0, -5.0);
+
+/// Where the fire burns in each door, from the kiln's base, and the steps each
+/// of its looks shows (D112).
+const OLD_FIRE: Vec2 = vec2(9.0, -1.0);
+const BIG_FIRE: Vec2 = vec2(12.0, -1.0);
+const FIRE_STEPS: u64 = 7;
 
 /// The bags waiting, drawn in rows on the ground before the kiln's east end,
 /// each row behind the last: this many across, this far apart.
@@ -582,6 +589,12 @@ pub fn draw_shadow(world: &World, d: &mut DrawList) {
 pub fn draw(world: &World, which: Which, d: &mut DrawList) {
     let base = base(world, which);
     d.sprite(crate::seasons::sprite_now(world, sprite(world, which)), base).tag(KILN_TAG, which.id());
+    if world.kilns.of(which).burning {
+        // The fire in its door (D112).
+        let (fire, at) = if which == Which::Old { ("kiln_fire", OLD_FIRE) } else { ("grate_fire", BIG_FIRE) };
+        let frame = (crate::water::time(world) / FIRE_STEPS + u64::from(which.id())) % 4;
+        d.sprite(fire, base + at).frame(frame as u32).tag(FIRE_TAG, which.id());
+    }
     let house = rect(world, which, house(which));
     let bags = world.kilns.of(which).bags;
     let first = vec2(house.right() - 6.0, house.bottom() + 7.0);
@@ -617,7 +630,7 @@ pub fn puffs(world: &World) -> Vec<(Which, Vec2, f32)> {
 /// The smoke over every figure.
 pub fn draw_smoke(world: &World, d: &mut DrawList) {
     for (index, (which, at, r)) in puffs(world).into_iter().enumerate() {
-        d.circle(at, r, crate::smoke::SMOKE).tag(SMOKE_TAG, which.id() * 100 + index as u32);
+        crate::smoke::billow(at, r, index as u32, (SMOKE_TAG, which.id() * 100 + index as u32), d);
     }
 }
 

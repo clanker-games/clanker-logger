@@ -2,7 +2,8 @@
 (D112, `src/nature.rs`). `sprig`, what grows in the grass of spring, summer and
 fall; `reed`, at the water's edge; `pad`, lily pads on a pond; `ice`, along
 winter's banks; `frost`, on winter's yard and
-paving; `litter`, fall's leaves under a maple; and `church_bell`, the
+paving; `kiln_fire` and
+`grate_fire`, in the doors of the kilns; `litter`, fall's leaves under a maple; and `church_bell`, the
 bell as it swings.
 
 A sprig and a reed are three frames a look: still, leaning left and leaning
@@ -63,6 +64,21 @@ FROST = [
     ["...ll.....ll........", "...ll.....ll........", "....ll.....ll.......", "....ll.....ll.......", "....ll......ll......", ".....ll.....ll......", ".....ll.....ll......", "......l......l......", "...................."],
     ["....................", ".......lllll........", ".....llSSSSSll......", "....lSSwwSSSSSl.....", "...lSSSSSSSttSSl....", "...lSttSSSSSSSSl....", "....lSSSSSwwSl......", "......lllllll.......", "...................."],
     ["....................", ".....w.......S......", "...SSwS.............", "....SS.....S.ww.....", "..........SSwwwS....", "...S.......SSSS.....", "......S.............", "............S.......", "...................."],
+]
+
+# The fire in a burning kiln's door, and behind the big one's grate, whose bars
+# show between its rows.
+FIRE = [
+    ["......", "..x...", ".xO.x.", ".OEOxx", "xOEEOx", "xEwEEO"],
+    ["......", "...x..", ".x.Ox.", "xOxEO.", "xEOEEx", "OEEwEO"],
+    ["..x...", "..xx..", ".xOOx.", "xOEOx.", "xEEEOx", "OEwwEx"],
+    ["......", "....x.", ".x.xOx", ".OxOEO", "xEOEEx", "OEEEwO"],
+]
+GRATE = [
+    ["..x..x..", ".xO.xOx.", "........", "xOExOEOx", "OEEOEEEO", "........", "EEwEEwEE"],
+    [".x...x..", "xOx.xO.x", "........", "OEOxOEOx", "EEEOEEOO", "........", "EwEEEEwE"],
+    ["...x..x.", ".x.Ox.Ox", "........", "xOOEOxEO", "OEEEEOEE", "........", "EEEwEEEw"],
+    ["..x...x.", ".OxxxOx.", "........", "xEOxOEOx", "OEEOEEEO", "........", "wEEEwEEE"],
 ]
 
 LITTER = [
@@ -160,6 +176,8 @@ def main():
         sprite("ice", (6, 4), ICE),
         sprite("litter", (10, 4), LITTER),
         sprite("frost", (10, 4), FROST + [drift(seed) for seed in (3, 8, 11)]),
+        sprite("kiln_fire", (0, 6), FIRE),
+        sprite("grate_fire", (0, 7), GRATE),
         sprite("church_bell", (6, 4), [BELL, [row[::-1] for row in BELL]]),
     ]
     OUT.write_text("\n".join(out), newline="\n")

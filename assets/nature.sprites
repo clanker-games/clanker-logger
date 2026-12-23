@@ -636,6 +636,70 @@ SS.SSSSSSwS.SS.SS.S.
 ....S..S............
 ....................
 
+sprite kiln_fire
+origin 0 6
+......
+..x...
+.xO.x.
+.OEOxx
+xOEEOx
+xEwEEO
+
+......
+...x..
+.x.Ox.
+xOxEO.
+xEOEEx
+OEEwEO
+
+..x...
+..xx..
+.xOOx.
+xOEOx.
+xEEEOx
+OEwwEx
+
+......
+....x.
+.x.xOx
+.OxOEO
+xEOEEx
+OEEEwO
+
+sprite grate_fire
+origin 0 7
+..x..x..
+.xO.xOx.
+........
+xOExOEOx
+OEEOEEEO
+........
+EEwEEwEE
+
+.x...x..
+xOx.xO.x
+........
+OEOxOEOx
+EEEOEEOO
+........
+EwEEEEwE
+
+...x..x.
+.x.Ox.Ox
+........
+xOOEOxEO
+OEEEEOEE
+........
+EEEwEEEw
+
+..x...x.
+.OxxxOx.
+........
+xEOxOEOx
+OEEOEEEO
+........
+wEEEwEEE
+
 sprite church_bell
 origin 6 4
 hhhhhhFFhhhh

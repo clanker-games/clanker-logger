@@ -134,6 +134,7 @@ fn a_fuel_log_and_a_charge_of_short_wood_light_it_and_morning_makes_charcoal() {
     assert_eq!(events, [Event::KilnRefused { kiln: Which::Old, piece: Some(90_010), why: Refusal::Burning }]);
     world.carry = None;
     assert!(drawn(&world, kiln::SMOKE_TAG), "smoke from the chimney");
+    assert!(drawn(&world, kiln::FIRE_TAG), "and the fire in its door");
     world.check_invariants().unwrap();
 
     // Night: its door glows.
@@ -147,7 +148,7 @@ fn a_fuel_log_and_a_charge_of_short_wood_light_it_and_morning_makes_charcoal() {
     assert!(world.kilns.fired);
     assert_eq!(kiln::sprite(&world, Which::Old), "kiln");
     assert!(drawn(&world, kiln::BAGS_TAG));
-    assert!(!drawn(&world, kiln::SMOKE_TAG));
+    assert!(!drawn(&world, kiln::SMOKE_TAG) && !drawn(&world, kiln::FIRE_TAG));
     assert_eq!(bar(&world), "Z take charcoal 2  no fuel, wood 0/4 m");
     world.check_invariants().unwrap();
 }

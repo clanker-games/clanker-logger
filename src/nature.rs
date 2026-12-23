@@ -463,7 +463,7 @@ fn hearth(world: &World, top: Vec2, id: u32, d: &mut DrawList) {
         let at = top + vec2(sway * 2.0 * t - drift * t * t, -PUFF_RISE * t);
         let r = if t < 0.6 { 1.2 + 3.0 * t } else { 3.0 * (1.0 - t) / 0.4 };
         if r >= 0.6 {
-            d.circle(vec2(at.x.round(), at.y.round()), r, crate::smoke::SMOKE).tag(HEARTH_TAG, id * 10 + k as u32);
+            crate::smoke::billow(vec2(at.x.round(), at.y.round()), r, k as u32 + id, (HEARTH_TAG, id * 10 + k as u32), d);
         }
     }
 }

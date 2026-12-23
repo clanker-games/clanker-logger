@@ -11,8 +11,10 @@ use crate::{World, camera, map_rect};
 
 pub const SMOKE_TAG: &str = "smoke";
 
-/// The colors of a puff of smoke: its body and its lit core.
+/// The colors of a puff of smoke: its body in shade, its paler side and its lit
+/// top.
 pub const SMOKE: Color = Color::hex(0x9a9ba3);
+pub const SMOKE_MID: Color = Color::hex(0xc4cfdc);
 pub const SMOKE_LIGHT: Color = Color::hex(0xf2efe0);
 
 /// A puff of smoke: where it left the funnel, its age in steps, and its own
@@ -73,29 +75,49 @@ pub fn puff_at(puff: &Puff, tuning: &RailTuning) -> (Vec2, f32) {
     (at, 1.5 + (tuning.smoke_size * puff.size - 1.5).max(0.0) * swell)
 }
 
-/// The smoke, over every figure of the world: each puff's body, then the lit
-/// cores of the young ones.
+/// The two lobes a puff is made of, so none is a disc: the second to a side its
+/// `seed` picks, and smaller.
+fn lobes(at: Vec2, r: f32, seed: u32) -> [(Vec2, f32); 2] {
+    let way = (share(seed, 7) - 0.5) * std::f32::consts::TAU;
+    [(at, r * 0.86), (at + vec2(way.cos(), way.sin() * 0.7) * (r * 0.55), r * 0.66)]
+}
+
+/// One small puff alone, a kiln's: its body, and its lit side.
+pub fn billow(at: Vec2, r: f32, seed: u32, tag: (&'static str, u32), d: &mut DrawList) {
+    for (at, r) in lobes(at, r, seed) {
+        d.circle(at, r, SMOKE).tag(tag.0, tag.1);
+    }
+    if r > 2.0 {
+        d.circle(at - vec2(0.8, 0.8), r * 0.6, SMOKE_MID).tag(tag.0, tag.1);
+    }
+}
+
+/// The smoke, over every figure of the world: each puff's body in shade, over
+/// them all the paler side of each, and last the lit tops of the young ones, so
+/// the plume is one cloud and not a string of discs (D112).
 pub fn draw(world: &World, d: &mut DrawList) {
     let tuning = &world.tuning.rail;
     let view = camera::view(world.camera);
     let life = RailTuning::steps(tuning.smoke_life).max(1);
-    let puffs: Vec<(Vec2, f32, u32)> = (world.rail.puffs.iter())
+    let puffs: Vec<([(Vec2, f32); 2], f32, u32)> = (world.rail.puffs.iter())
         .map(|puff| {
             let (at, r) = puff_at(puff, tuning);
-            (at, r, puff.age)
+            (at, r, puff)
         })
         .filter(|(at, r, _)| at.x + r >= view.x && at.x - r <= view.right() && at.y + r >= view.y && at.y - r <= view.bottom())
+        .map(|(at, r, puff)| (lobes(at, r, (puff.drift.y * 1000.0) as i32 as u32), r, puff.age))
         .collect();
-    for (index, (at, r, _)) in puffs.iter().enumerate() {
-        d.circle(*at, *r, SMOKE).tag(SMOKE_TAG, index as u32);
-    }
-    for (index, (at, r, age)) in puffs.iter().enumerate() {
-        if *age < life * 2 / 3 && *r > 2.0 {
-            d.circle(*at - vec2(1.0, 1.0), r - 1.5, SMOKE_LIGHT).tag(SMOKE_TAG, index as u32);
+    let mut layer = |inset: f32, up: f32, color: Color, until: u32| {
+        for (index, (lobes, _, _)) in puffs.iter().enumerate().filter(|(_, (_, r, age))| *age < until && *r > 1.0 + inset) {
+            for &(at, r) in lobes.iter().filter(|(_, r)| *r > inset + 0.6) {
+                d.circle(at - vec2(up, up), r - inset, color).tag(SMOKE_TAG, index as u32);
+            }
         }
-    }
+    };
+    layer(0.0, 0.0, SMOKE, u32::MAX);
+    layer(1.0, 0.8, SMOKE_MID, life * 5 / 6);
+    layer(2.6, 1.8, SMOKE_LIGHT, life * 2 / 3);
 }
-
 
 pub fn check(world: &World) -> Result<(), String> {
     let life = RailTuning::steps(world.tuning.rail.smoke_life);
