@@ -8,7 +8,7 @@ mod common;
 use common::{draw_list, hold, index_of, world_at};
 use engine::prelude::*;
 use logger::World;
-use logger::nature::{self, AIR_TAG, BANK_TAG, BREATH_TAG, FROST_TAG, HEARTH_TAG, LITTER_TAG, SPRIG_TAG};
+use logger::nature::{self, AIR_TAG, BANK_TAG, BREATH_TAG, FROST_TAG, HEARTH_TAG, LITTER_TAG, SCRAP_TAG, SPRIG_TAG};
 use logger::seasons::{self, Season};
 
 fn at(start: &str, season: Season) -> World {
@@ -107,6 +107,59 @@ fn butterflies_come_by_day_and_fireflies_by_night_in_the_warm_seasons_alone() {
     };
     assert!(seen(night(Season::Summer)), "a firefly");
     assert!(!seen(night(Season::Spring)));
+}
+
+#[test]
+fn clouds_shadows_drift_west_by_day_and_never_in_the_rain_or_at_night() {
+    let middle = |world: &World| {
+        (draw_list(world).tagged(nature::CLOUD_TAG))
+            .filter_map(|command| match &command.op {
+                Op::Sprite { pos, .. } => command.tag.map(|tag| (tag.id, pos.x)),
+                _ => None,
+            })
+            .next()
+    };
+    let mut world = at("clearing", Season::Summer);
+    // One comes by before long.
+    let (id, x) = (0..40)
+        .find_map(|_| {
+            hold(&mut world, Input::NONE, 120);
+            middle(&world)
+        })
+        .expect("a cloud");
+    hold(&mut world, Input::NONE, 90);
+    let later = draw_list(&world);
+    let now = later.tagged(nature::CLOUD_TAG).find(|command| command.tag.is_some_and(|tag| tag.id == id)).expect("still there");
+    assert!(matches!(&now.op, Op::Sprite { pos, .. } if pos.x == x - 10.0), "{x} to {now:?}");
+    world.clock.tick = ((world.tuning.clock.day + world.tuning.clock.dusk + 10.0) * 60.0) as u32;
+    assert_eq!(middle(&world), None, "at night");
+}
+
+#[test]
+fn moths_circle_the_town_s_lamps_on_a_dry_night_but_winter_s() {
+    let flying = |season: Season| {
+        let mut world = world_at("town_night");
+        logger::scenarios::in_season(&mut world, season);
+        let clock = &world.tuning.clock;
+        world.clock.tick = ((clock.day + clock.dusk + 10.0) * 60.0) as u32;
+        hold(&mut world, Input::NONE, 30);
+        count(&world, AIR_TAG)
+    };
+    assert!(flying(Season::Spring) >= 2, "a moth to each lamp in view");
+    assert_eq!(flying(Season::Winter), 0);
+}
+
+#[test]
+fn pebbles_chips_and_weeds_lie_on_the_bare_yard_until_the_snow() {
+    for season in [Season::Spring, Season::Summer, Season::Fall] {
+        let world = at("clearing", season);
+        let scraps = sprites(&world, SCRAP_TAG);
+        assert!(scraps.len() >= 3, "{} in {season:?}", scraps.len());
+        for (_, _, at) in scraps {
+            assert_eq!(world.map.cell_at(at).and_then(|cell| world.map.kind(cell)), Some("dirt"));
+        }
+    }
+    assert_eq!(count(&at("clearing", Season::Winter), SCRAP_TAG), 0);
 }
 
 #[test]

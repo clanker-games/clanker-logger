@@ -31,6 +31,13 @@ v0.3, dated today, and commits nothing. -->
 - The train's smoke billows, and you can see the fire in a burning kiln.
 - Garden beds, planters and Mabel's roses stand dry under the snow in winter.
 - The truck and the tractor swing round their corners instead of snapping from one side to the next.
+- The townsfolk pass the time: knitting, reading, whittling, a mug of something hot, a guitar, and Hank with his line in the pond.
+- The gravel road is a packed road with pebbles in it, snowed over in winter.
+- Fall's rain stands in real puddles that ring with every drop and splash under your boots and wheels, and the townsfolk put up umbrellas.
+- Pebbles, chips, bark and weeds lie about the yards.
+- The moon and stars cross the dark while you sleep.
+- On clear days the shadows of clouds drift over the land.
+- Moths circle the lamps at night.
 - At night the church's colored windows and the nursery's glass glow.
 - Winter leaves ruts and iced puddles in the yard and snow on the square, and the woodpile stands with its longest logs at the bottom.
 

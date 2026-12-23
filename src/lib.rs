@@ -448,6 +448,14 @@ impl Game for World {
             bytes: include_bytes!("../assets/nature.sprites"),
         },
         AssetFile {
+            name: "props.sprites",
+            bytes: include_bytes!("../assets/props.sprites"),
+        },
+        AssetFile {
+            name: "clouds.sprites",
+            bytes: include_bytes!("../assets/clouds.sprites"),
+        },
+        AssetFile {
             name: "turns.sprites",
             bytes: include_bytes!("../assets/turns.sprites"),
         },

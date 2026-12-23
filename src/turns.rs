@@ -35,9 +35,13 @@ pub struct Corner {
     pub coming: bool,
 }
 
-/// The way the vehicle at `place` faces, while it is driven at home.
+/// The way the vehicle at `place` is seen facing, while it is driven at home,
+/// or the truck in town.
 fn driven(world: &World, place: usize) -> Option<Facing> {
     if place == TRUCK {
+        if crate::errand::errand(world).is_some() {
+            return crate::errand::shown(world);
+        }
         crate::truck::driven(world).map(|truck| truck.facing)
     } else {
         crate::tractor::driven(world).map(|tractor| tractor.facing)

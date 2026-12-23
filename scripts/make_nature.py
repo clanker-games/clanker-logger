@@ -182,6 +182,113 @@ def drift(seed):
     return out
 
 
+# Rain standing in the hollows: wet earth round it, its far bank dark, and the
+# grey sky lying in streaks on it. Three for the bare ground, three small.
+PUDDLES = [
+    [
+        "......lllllllll........",
+        "...lllrrrrrrrrrlll.....",
+        "..lrrrrsssssssrrrrll...",
+        ".lrrssssssssssssssrrl..",
+        ".lrsssqqqqqsssssssssrl.",
+        "..lsssssssssssqqqqsssl.",
+        "...llsssqqqsssssssssl..",
+        ".....lllssssssssslll...",
+        "........lllllllll......",
+    ],
+    [
+        ".......................",
+        ".........llllllll......",
+        ".....llllrrrrrrrrll....",
+        "...llrrrrrssssssrrrl...",
+        "...lrrssssssqqqssssrl..",
+        "...lsssqqqqssssssssl...",
+        "....llssssssssssslll...",
+        "......llllsssslll......",
+        "..........llll.........",
+    ],
+    [
+        "............lllll......",
+        ".........lllrrrrrl.....",
+        "....llllllrrrssssrl....",
+        "..llrrrrrrssssssssl....",
+        "..lrrsssssssqqqqssl....",
+        "..lssqqqqssssssssl.....",
+        "...lssssssssssslll.....",
+        "....lllllllllll........",
+        ".......................",
+    ],
+    [
+        ".......................",
+        ".......................",
+        ".........llllll........",
+        ".......llrrrrrrl.......",
+        ".......lrsssssssl......",
+        ".......lssqqqsssl......",
+        "........lllllll........",
+        ".......................",
+        ".......................",
+    ],
+    [
+        ".......................",
+        ".......................",
+        ".......lllll...........",
+        "......lrrrrrlllll......",
+        "......lrssssrrrrrl.....",
+        ".......lsssqqqsssl.....",
+        "........llllllsll......",
+        ".............ll........",
+        ".......................",
+    ],
+    [
+        ".......................",
+        ".......................",
+        "..........lllll........",
+        "........llrrrrl........",
+        "........lrssqssl.......",
+        "........lssssll........",
+        ".........llll..........",
+        ".......................",
+        ".......................",
+    ],
+]
+
+# What lies about on bare ground: pebbles, chips off the axe, bark, a rut's end,
+# a blade or two of grass and a weed in flower.
+SCRAPS = [
+    [".........", "..qq.....", ".qppl.q..", "..ll.ppl.", ".....ll.."],
+    [".........", "..z...A..", ".AzA.zl..", "..l.A..z.", ".....l..."],
+    [".........", ".ii......", ".lhii.i..", "...ll.hi.", ".......l."],
+    ["llllll...", ".........", "...lllll.", ".........", "........."],
+    ["..c......", ".dc.d....", "..cdb.c..", "..bcb.bd.", "...l...b."],
+    ["...F.....", "..FEF.w..", ".d.c.wFw.", "..cbd.b..", "...bbcb.."],
+]
+# The moon that crosses the dark as the logger sleeps.
+MOON = [
+    [
+        ".....FFFF.....",
+        "...FFwwFF.....",
+        "..FwwwF.......",
+        ".FFwwF........",
+        ".FwwF.........",
+        "FFwwF.........",
+        "FwwwF.........",
+        "FwwwF.........",
+        "FFwwFF......F.",
+        ".FwwwFF...FFF.",
+        ".FFwwwFFFFFF..",
+        "..FFwwwwwFF...",
+        "...EFFFFFE....",
+        ".....EEEE.....",
+    ]
+]
+RIPPLE = [
+    [".......", "...q...", "......."],
+    ["..qqq..", ".q...q.", "..qqq.."],
+    [".qq.qq.", "q.....q", ".qq.qq."],
+]
+
+
 def sprite(name, origin, frames):
     return f"sprite {name}\norigin {origin[0]} {origin[1]}\n" + "\n\n".join("\n".join(frame) for frame in frames) + "\n"
 
@@ -202,6 +309,10 @@ def main():
         sprite("ice", (6, 4), ICE),
         sprite("litter", (10, 4), LITTER),
         sprite("frost", (10, 4), FROST + [drift(seed) for seed in (3, 8, 11)]),
+        sprite("puddle", (11, 4), PUDDLES),
+        sprite("scrap", (4, 3), SCRAPS),
+        sprite("moon", (7, 7), MOON),
+        sprite("ripple", (3, 1), RIPPLE),
         sprite("deck", (0, 0), [deck(seed, side) for side in (0, -1, 1) for seed in (2, 5, 9)]),
         sprite("kiln_fire", (0, 6), FIRE),
         sprite("grate_fire", (0, 7), GRATE),

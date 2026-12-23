@@ -84,6 +84,7 @@ pub fn world(world: &World, d: &mut DrawList) {
         crate::nature::draw_glows(world, town::map(world), d);
         player::draw_debug(&world.player, d);
         d.camera(vec2(0.0, 0.0));
+        clock::draw_sky(world, d);
         crate::fishing::draw_card(world, d);
         menu::draw(world, d);
         folk::draw_talk(world, d);
@@ -119,6 +120,7 @@ pub fn world(world: &World, d: &mut DrawList) {
     crate::lessons::draw_marker(world, d);
     debug(world, view, d);
     d.camera(vec2(0.0, 0.0));
+    clock::draw_sky(world, d);
     crate::glass::draw(world, d);
     crate::fishing::draw_card(world, d);
     menu::draw(world, d);

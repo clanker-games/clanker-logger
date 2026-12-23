@@ -35,7 +35,7 @@ use crate::player::{BEAT_START, BODY_H, BODY_W, STEPS_PER_S};
 use crate::projects;
 use crate::quests::{self, Quest};
 use crate::truck::{self, Truck};
-use crate::{Armful, Event, Facing, Menu, Player, Store, Tab, World, camera, haul, town};
+use crate::{Armful, Event, Facing, Menu, Player, Store, Tab, World, camera, haul, town, turns};
 
 /// The town's spawn where the truck comes in, at the street's east end.
 pub const TRUCK_IN: &str = "truck_in";
@@ -899,10 +899,14 @@ pub fn foot(world: &World) -> Option<i32> {
 /// trailer's with the drawbar between them, low on the ground (D67).
 pub fn draw_shadow(world: &World, d: &mut DrawList) {
     let (Some(errand), Some(middle), Some(facing)) = (errand(world), middle(world), shown(world)) else { return };
-    d.sprite(truck::sprite(facing), middle + truck::SHADOW)
-        .flip_x(facing == Facing::Left)
-        .blend(Blend::Darker)
-        .tag(truck::TRUCK_SHADOW_TAG, 0);
+    if let Some(corner) = turns::seen(world, turns::TRUCK) {
+        turns::draw_shadow("truck_turn", 0, corner, middle + truck::SHADOW, truck::TRUCK_SHADOW_TAG, d);
+    } else {
+        d.sprite(truck::sprite(facing), middle + truck::SHADOW)
+            .flip_x(facing == Facing::Left)
+            .blend(Blend::Darker)
+            .tag(truck::TRUCK_SHADOW_TAG, 0);
+    }
     let Some(((x, y), facing)) = crate::truck_trailer::in_town(world) else { return };
     crate::truck_trailer::draw_shadow_at(vec2(x as f32, y as f32), facing, d);
     let (trailer, truck) = (crate::truck_trailer::town_rect(world), rect(world));
@@ -936,6 +940,10 @@ pub fn shown(world: &World) -> Option<Facing> {
 /// The truck in town among its figures, with its bed's load.
 pub fn draw(world: &World, d: &mut DrawList) {
     let (Some(truck), Some(middle), Some(facing)) = (&world.truck, middle(world), shown(world)) else { return };
+    if let Some(corner) = turns::seen(world, turns::TRUCK) {
+        truck::draw_corner(&truck::on_bed(world, truck), middle, corner, d);
+        return;
+    }
     d.sprite(truck::sprite(facing), middle)
         .flip_x(facing == Facing::Left)
         .tag(truck::TRUCK_TAG, 0);

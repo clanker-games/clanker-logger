@@ -1,7 +1,7 @@
 //! The small life of the place (D112): what grows in the grass and bends in the
 //! wind and round the logger's boots, reeds and lily pads at the water, winter's
 //! ice along the banks, fall's leaves under the maples and coming down off them,
-//! butterflies by day, fireflies on summer's nights, and smoke from the hearths.
+//! butterflies by day, moths at the lamps by night, fireflies on summer's, and smoke from the hearths.
 //! All of it is a look, each a hash of where it is and of the clock like the
 //! wind's streaks (D71), so nothing is kept and no rule reads it.
 
@@ -19,6 +19,7 @@ pub const BANK_TAG: &str = "bank";
 pub const LITTER_TAG: &str = "litter";
 pub const DECK_TAG: &str = "deck";
 pub const FROST_TAG: &str = "frost";
+pub const SCRAP_TAG: &str = "scrap";
 pub const AIR_TAG: &str = "small_life";
 pub const HEARTH_TAG: &str = "hearth";
 pub const BREATH_TAG: &str = "winter_breath";
@@ -159,6 +160,23 @@ fn frost(map: &Map, (col, row): (i64, i64), of: &str, id: u32, d: &mut DrawList)
     d.sprite("frost", rect.center()).frame(look).flip_x((h >> 10).is_multiple_of(2)).tag(FROST_TAG, id);
 }
 
+/// What lies about on a cell of bare dirt but in winter: pebbles, chips, bark,
+/// a rut, a little grass coming up, and in the warm seasons a weed in flower.
+/// One to a block of cells at most, clear of the edges.
+fn scrap(map: &Map, (col, row): (i64, i64), season: Season, id: u32, d: &mut DrawList) {
+    let h = hash(col.div_euclid(4) ^ 0x91, row.div_euclid(3) ^ 0x4b00);
+    if (col.rem_euclid(4), row.rem_euclid(3)) != (i64::from((h >> 5) % 4), i64::from((h >> 9) % 3)) || h.is_multiple_of(3) {
+        return;
+    }
+    if [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|(dc, dr)| kind(map, col + dc, row + dr) != Some("dirt")) {
+        return;
+    }
+    let warm = matches!(season, Season::Spring | Season::Summer);
+    let look = [0, 0, 1, 2, 3, 3, 4, 4, if warm { 5 } else { 2 }][(h >> 12) as usize % 9];
+    let rect = map.cell_rect(Cell::new(col as u32, row as u32));
+    d.sprite("scrap", rect.center()).frame(look).flip_x((h >> 16).is_multiple_of(2)).tag(SCRAP_TAG, id);
+}
+
 /// What lies on the ground and the water of `map`, over the map and under every
 /// shadow and figure.
 pub fn draw_ground(world: &World, map: &Map, trees: &[Tree], view: Rect, d: &mut DrawList) {
@@ -189,6 +207,7 @@ pub fn draw_ground(world: &World, map: &Map, trees: &[Tree], view: Rect, d: &mut
             water::WATER_KIND => bank(world, map, (col, row), season, id, d),
             river::BRIDGE_KIND | "jetty" => planks(map, (col, row), kind, id, d),
             "dirt" | "paving" | "ballast" if season == Season::Winter => frost(map, (col, row), kind, id, d),
+            "dirt" => scrap(map, (col, row), season, id, d),
             _ => {}
         }
     }
@@ -263,6 +282,9 @@ pub fn draw_air(world: &World, map: &Map, trees: &[Tree], d: &mut DrawList) {
     let view = camera::view(world.camera);
     let season = seasons::now(world);
     let clear = seasons::weather(world) == Weather::Clear;
+    if clear && clock::now(world) == Part::Day {
+        clouds(world, view, d);
+    }
     for (index, at) in hearths(world).into_iter().enumerate() {
         hearth(world, at, index as u32, d);
     }
@@ -281,6 +303,37 @@ pub fn draw_air(world: &World, map: &Map, trees: &[Tree], d: &mut DrawList) {
             if h.is_multiple_of(4) {
                 butterfly(map, corner, h, since, index as u32, d);
             }
+        }
+    }
+}
+
+/// The tag of the clouds' shadows.
+pub const CLOUD_TAG: &str = "cloud_shadow";
+
+/// The size of the piece of sky that may hold a cloud, and the steps a cloud
+/// takes to move a pixel west.
+const SKY: (i64, i64) = (420, 230);
+const CLOUD_PACE: i64 = 9;
+
+/// The shadows of clouds drifting west over the land on a clear day (D112), on
+/// all that stands there as on the ground, a shade darker.
+fn clouds(world: &World, view: Rect, d: &mut DrawList) {
+    let west = water::time(world) as i64 / CLOUD_PACE;
+    let (left, right) = (view.x as i64 + west - 100, view.right() as i64 + west + 100);
+    for row in (view.y as i64 - 50).div_euclid(SKY.1)..=(view.bottom() as i64 + 50).div_euclid(SKY.1) {
+        for col in left.div_euclid(SKY.0)..=right.div_euclid(SKY.0) {
+            let h = hash(col ^ 0x6c1, row);
+            if h.is_multiple_of(3) {
+                continue;
+            }
+            let at = vec2(
+                (col * SKY.0 - west + i64::from((h >> 4) % 240)) as f32 + 90.0,
+                (row * SKY.1 + i64::from((h >> 14) % 140)) as f32 + 45.0,
+            );
+            d.sprite("cloud_shadow", at)
+                .frame((h >> 24) % 2)
+                .blend(Blend::Darker)
+                .tag(CLOUD_TAG, (row * 64 + col) as u32 & 0xffff);
         }
     }
 }
@@ -484,6 +537,39 @@ fn hearth(world: &World, top: Vec2, id: u32, d: &mut DrawList) {
     }
 }
 
+/// The moths round a lamp, at most.
+const MOTHS: u32 = 3;
+
+/// Moths about the lit lamps on a dry night but winter's (D112): each round and
+/// round its lamp and in at it, never quite the same way twice, pale near the
+/// light and dim further out.
+fn moths(world: &World, map: &Map, d: &mut DrawList) {
+    let lit = clock::lamps_lit(&world.tuning.clock, world.clock.tick);
+    if !lit || seasons::now(world) == Season::Winter || seasons::weather(world) != Weather::Clear {
+        return;
+    }
+    let lamps: Vec<Vec2> = if town::here(world) {
+        town::lamps(map)
+    } else {
+        crate::decor::lamps(world).into_iter().map(|(_, at)| at).collect()
+    };
+    let view = camera::view(world.camera);
+    let time = water::time(world) as f32;
+    for (index, lamp) in lamps.into_iter().enumerate().filter(|&(_, at)| view.contains(at)) {
+        let h = hash(index as i64, 0x4d);
+        for moth in 0..1 + h % MOTHS {
+            let t = time * (0.045 + 0.011 * moth as f32) + (h >> (4 + 5 * moth)) as f32 % 40.0;
+            let far = 5.0 + 4.0 * (t * 0.37).sin();
+            let out = vec2(t.cos() * far + (t * 3.1).sin() * 1.5, (t * 1.3).sin() * far * 0.6 + (t * 4.3).cos());
+            let at = lamp + vec2(out.x.round(), out.y.round());
+            let color = Color::hex(if out.x.abs() + out.y.abs() < 6.0 { 0xf2efe0 } else { 0xa08257 });
+            // Its wings open and shut.
+            let wide = if (time as u64 / 4 + u64::from(moth)).is_multiple_of(2) { 2.0 } else { 1.0 };
+            d.rect(Rect::new(at.x, at.y, wide, 1.0), color).tag(AIR_TAG, 0x100 + 4 * index as u32 + moth);
+        }
+    }
+}
+
 /// The steps a firefly's light comes and goes in, and how long it shows.
 const GLOW_TURN: i64 = 170;
 const GLOW_STEPS: i64 = 58;
@@ -491,6 +577,10 @@ const GLOW_STEPS: i64 = 58;
 /// Fireflies on a dry summer's night, over the night's dark: each a light that
 /// comes, drifts up a little and goes, somewhere else each time.
 pub fn draw_glows(world: &World, map: &Map, d: &mut DrawList) {
+    if clock::brightness(world) < 1.0 {
+        return;
+    }
+    moths(world, map, d);
     let part = clock::now(world);
     if seasons::now(world) != Season::Summer || seasons::weather(world) != Weather::Clear || !matches!(part, Part::Night | Part::Dusk) {
         return;

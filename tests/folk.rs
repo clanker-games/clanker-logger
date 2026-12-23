@@ -365,3 +365,37 @@ fn the_townsfolk_keep_their_day_while_the_logger_is_at_home() {
         assert!(!folk.inside && folk.path.is_empty(), "{:?}", folk.who);
     }
 }
+
+#[test]
+fn at_their_spots_they_have_something_in_hand_and_on_the_way_nothing() {
+    let shown = |world: &World, who: Who| {
+        let index = world.town.folk.iter().position(|folk| folk.who == who).expect("one of them") as u32;
+        let list = draw_list(world);
+        let found = (list.commands().iter())
+            .find(|command| command.tag.is_some_and(|tag| tag.kind == folk::PROP_TAG && tag.id == index))
+            .map(|command| command.op.clone());
+        found.map(|op| match op {
+            Op::Sprite { name, .. } => name,
+            _ => panic!("it is a sprite"),
+        })
+    };
+    let mut world = world_at("square");
+    assert_eq!(person(&world, Who::Hank).goal, Spot::Pond);
+    for _ in 0..steps(8.0) {
+        held(&mut world, Input::NONE, 1);
+        assert_eq!(shown(&world, Who::Hank), Some("prop_rod"), "his eyes stay on the float");
+    }
+    assert_eq!(shown(&world, Who::Rosa), Some("prop_whittle"), "on her bench");
+    assert_eq!(shown(&world, Who::Otto), Some("prop_pail"), "at the well");
+    let hank = world.town.folk.iter_mut().find(|folk| folk.who == Who::Hank).expect("Hank");
+    hank.path = vec![Cell::new(0, 0)];
+    assert_eq!(shown(&world, Who::Hank), None, "walking off, the rod is put away");
+    // In fall's rain everyone about keeps under an umbrella but whoever fishes.
+    let mut world = world_at("square");
+    world.clock.day = 16;
+    assert_eq!(logger::seasons::weather(&world), logger::seasons::Weather::Rain);
+    held(&mut world, Input::NONE, 2);
+    for folk in world.town.folk.iter().filter(|folk| folk.about() && folk.who != Who::Hank) {
+        assert_eq!(shown(&world, folk.who), Some("prop_umbrella"), "{:?}", folk.who);
+    }
+}

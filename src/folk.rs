@@ -24,7 +24,7 @@ use serde::{Deserialize, Serialize};
 use crate::player::{BODY_H, BODY_W, DOWN_FRAMES, IDLE_FRAMES, SIDE_FRAMES, STEPS_PER_S, UP_FRAMES, WALK_FRAMES};
 use crate::projects::{self, Project};
 use crate::quests::{self, Quest};
-use crate::{Event, Facing, Menu, Store, Tab, World, town, trees};
+use crate::{Event, Facing, Menu, Store, Tab, World, seasons, town, trees};
 
 /// The tag of a person's sprite and of their shadow, by their place in
 /// `Who::ALL`.
@@ -1191,9 +1191,20 @@ fn speaking(world: &World, folk: &Folk) -> bool {
     world.town.talk.is_some_and(|talk| talk.who == folk.who && !matches!(talk.say, Say::Sign(_) | Say::Left(_)))
 }
 
+/// The person at `index` as they are drawn: with a rod out or a class before
+/// them they never glance aside from it (D112).
+fn seen(world: &World, index: usize) -> Folk {
+    let mut folk = world.town.folk[index].clone();
+    let busy = matches!(folk.goal, Spot::Pond | Spot::Jetty | Spot::School);
+    if busy && folk.arrived() && !speaking(world, &folk) {
+        folk.facing = folk.goal.facing();
+    }
+    folk
+}
+
 /// A person, by their place in the list.
 pub fn draw(world: &World, index: usize, d: &mut DrawList) {
-    let folk = &world.town.folk[index];
+    let folk = &seen(world, index);
     let tuning = &world.tuning.player;
     let mut at = vec2(folk.feet.0 as f32, folk.feet.1 as f32);
     if folk.afloat() {
@@ -1201,9 +1212,9 @@ pub fn draw(world: &World, index: usize, d: &mut DrawList) {
         let ride = if (crate::water::time(world) / 55).is_multiple_of(2) { 0.0 } else { 1.0 };
         let boat = boat_out(&world.town.map) + vec2(0.0, ride);
         d.sprite("rowboat", boat).tag(BOAT_TAG, 0);
-        d.sprite(folk.who.sprite(), boat - vec2(0.0, BOAT_SIT_UP))
-            .frame(SIT_FRAME)
-            .tag(FOLK_TAG, index as u32);
+        let sat = boat - vec2(0.0, BOAT_SIT_UP);
+        d.sprite(folk.who.sprite(), sat).frame(SIT_FRAME).tag(FOLK_TAG, index as u32);
+        draw_prop(world, index, sat, d);
         return;
     }
     if let (true, Some(right)) = (folk.sitting(), folk.goal.sits()) {
@@ -1226,6 +1237,68 @@ pub fn draw(world: &World, index: usize, d: &mut DrawList) {
         ))
         .flip_x(folk.facing == Facing::Left)
         .tag(FOLK_TAG, index as u32);
+    draw_prop(world, index, at, d);
+}
+
+/// The tag of what the townsfolk have in hand.
+pub const PROP_TAG: &str = "folk_prop";
+
+/// What `folk` has in hand at their spot (D112), none on the way there, and no
+/// rod or book while they stand turned from it to talk: its sprite, the steps a frame of it
+/// stays, and its frames in turn.
+fn prop(folk: &Folk) -> Option<(&'static str, u64, &'static [u32])> {
+    let turned = folk.facing != folk.goal.facing() && !folk.sitting();
+    if !folk.arrived() || (turned && folk.goal.facing() == Facing::Down) {
+        return None;
+    }
+    const READ: &[u32] = &[0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2];
+    const SIP: &[u32] = &[0, 1, 2, 0, 1, 2, 0, 1, 2, 3, 3, 0, 1, 2, 0, 1];
+    Some(match folk.goal {
+        Spot::Pond | Spot::Jetty | Spot::Stool | Spot::Boat => ("prop_rod", 34, &[0, 0, 0, 1, 0, 1, 0, 0]),
+        Spot::Seat(_) | Spot::SquareSeat | Spot::Garden | Spot::Porch(_) => match folk.who {
+            Who::Mabel => ("prop_knitting", 22, &[0, 1]),
+            Who::Otto | Who::Hank => ("prop_mug", 16, SIP),
+            Who::June => ("prop_book", 14, READ),
+            Who::Nell => ("prop_book_blue", 14, READ),
+            Who::Rosa => ("prop_whittle", 13, &[0, 1, 2, 3]),
+            Who::Teo => ("prop_guitar", 11, &[0, 1]),
+        },
+        Spot::School => ("prop_book", 14, READ),
+        Spot::Door(_) | Spot::Stall(_) => ("prop_basket", 1, &[0]),
+        Spot::Well => ("prop_pail", 1, &[0]),
+        _ => return None,
+    })
+}
+
+/// It drawn over them, their feet drawn at `at`, and a guitar's notes going up.
+/// In the rain they keep under an umbrella instead, on the way as well, all but
+/// whoever is fishing.
+fn draw_prop(world: &World, index: usize, at: Vec2, d: &mut DrawList) {
+    let folk = &world.town.folk[index];
+    let fishing = folk.arrived() && matches!(folk.goal, Spot::Pond | Spot::Jetty | Spot::Stool | Spot::Boat);
+    if seasons::weather(world) == seasons::Weather::Rain && !fishing {
+        // It rides their step.
+        let step = f32::from(u8::from(folk.walk > 0 && (folk.walk / 14).is_multiple_of(2)));
+        let hand = match folk.facing {
+            Facing::Left => vec2(-1.0, step),
+            _ => vec2(1.0, step),
+        };
+        d.sprite("prop_umbrella", at + hand).frame(folk.who as u32).tag(PROP_TAG, index as u32);
+        return;
+    }
+    let Some((sprite, steps, turns)) = prop(&seen(world, index)) else { return };
+    let time = crate::water::time(world) + 37 * index as u64;
+    let frame = turns[(time / steps) as usize % turns.len()];
+    d.sprite(sprite, at).frame(frame).tag(PROP_TAG, index as u32);
+    if sprite == "prop_guitar" {
+        let (beat, note) = (time % 64, time / 64);
+        if beat < 44 {
+            let up = vec2(7.0 + ((beat / 11) % 2) as f32, -11.0 - (beat / 5) as f32);
+            d.sprite("prop_notes", at + up)
+                .frame((note % 2) as u32)
+                .tag(PROP_TAG, index as u32);
+        }
+    }
 }
 
 /// The talk box's place on the screen: over the hint bar, the width of it.

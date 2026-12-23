@@ -253,7 +253,7 @@ pub fn walk(world: &World, map: &Map) -> crate::player::PlayerTuning {
 /// dirt and tired grass.
 pub fn ground_grade(season: Season) -> &'static [(char, char)] {
     match season {
-        Season::Winter => &[('a', 'q'), ('b', 'S'), ('c', 'S'), ('d', 'w'), ('G', 'w'), ('m', 'S'), ('n', 'm'), ('E', 'w'), ('F', 'S')],
+        Season::Winter => &[('a', 'q'), ('b', 'S'), ('c', 'S'), ('d', 'w'), ('G', 'w'), ('m', 'S'), ('n', 'm'), ('E', 'w'), ('F', 'S'), ('p', 'q'), ('q', 'S')],
         Season::Spring => &[('b', 'c'), ('c', 'd'), ('d', 'G')],
         Season::Summer => &[],
         Season::Fall => &[('l', 'h'), ('m', 'l'), ('n', 'm'), ('d', 'F'), ('G', 'E')],
@@ -394,42 +394,71 @@ fn time(world: &World) -> i64 {
     water::time(world) as i64
 }
 
-/// The colors of a puddle: its water, its rim and its light.
-const PUDDLE: Color = Color::hex(0x2f5e86);
-const PUDDLE_RIM: Color = Color::hex(0x1e3658);
-const PUDDLE_LIGHT: Color = Color::hex(0x9a9ba3);
+/// The blocks of cells that each may hold a puddle, and a puddle's looks: the
+/// first `BIG` for the bare ground, the rest small (D112).
+const HOLLOW: (i64, i64) = (4, 3);
+const BIG: u32 = 3;
+const PUDDLES: u32 = 6;
+/// The steps a drop's ring takes to run out over a puddle, by its frames.
+const RING_STEPS: i64 = 21;
+const RINGS: i64 = 3;
 
-/// A puddle of `cell` in fall: its top-left and width, if it holds one. Only on
-/// dirt, or more rarely grass, with the same ground on all four sides, so it
-/// never lies over an edge.
-pub fn puddle(tuning: &SeasonsTuning, map: &Map, col: i64, row: i64) -> Option<(Vec2, f32)> {
+/// The puddle of `cell` in fall: its middle, its look and whether it lies the
+/// other way, if it holds one. One to a block of cells at most, on dirt or a
+/// road, or more rarely grass, with the like on every side, so it never lies
+/// over an edge.
+pub fn puddle(tuning: &SeasonsTuning, map: &Map, col: i64, row: i64) -> Option<(Vec2, u32, bool)> {
     if tuning.puddle_one_in == 0 || col < 1 || row < 1 {
         return None;
     }
-    let kind = |c: i64, r: i64| map.kind(Cell::new(c as u32, r as u32));
+    let (wide, tall) = HOLLOW;
+    let h = hash(col.div_euclid(wide), row.div_euclid(tall) ^ 0x3f00);
+    let spot = (i64::from((h >> 5) % wide as u32), i64::from((h >> 9) % tall as u32));
+    if (col.rem_euclid(wide), row.rem_euclid(tall)) != spot {
+        return None;
+    }
+    // A road and its shoulders are one bare ground.
+    let kind = |c: i64, r: i64| match map.kind(Cell::new(c as u32, r as u32)) {
+        Some("gravel") => Some("dirt"),
+        kind => kind,
+    };
     let here = kind(col, row)?;
     let one_in = match here {
         "dirt" => tuning.puddle_one_in,
-        "grass" => tuning.puddle_one_in * 4,
+        "grass" => tuning.puddle_one_in * 8,
         _ => return None,
     };
-    let h = hash(col, row ^ 0x3f00);
-    if !h.is_multiple_of(one_in) {
+    if h % one_in >= (wide * tall / 2) as u32 {
         return None;
     }
-    if [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|(dc, dr)| kind(col + dc, row + dr) != Some(here)) {
+    if (-1..=1).any(|dr| (-1..=1).any(|dc| kind(col + dc, row + dr) != Some(here))) {
         return None;
     }
-    let rect = map.cell_rect(Cell::new(col as u32, row as u32));
-    let w = 5.0 + ((h >> 8) % 4) as f32;
-    let x = rect.x + ((h >> 12) % (rect.w as u32).saturating_sub(w as u32).saturating_add(1)) as f32;
-    let y = rect.y + 1.0 + ((h >> 16) % 4) as f32;
-    Some((vec2(x, y), w))
+    let look = if here == "grass" { BIG + (h >> 13) % (PUDDLES - BIG) } else { (h >> 13) % PUDDLES };
+    let middle = map.cell_rect(Cell::new(col as u32, row as u32)).center();
+    Some((middle, look, (h >> 17).is_multiple_of(2)))
+}
+
+/// The puddle on `map` that `at` stands in, by its middle, in fall.
+pub fn in_puddle(world: &World, map: &Map, at: Vec2) -> bool {
+    if now(world) != Season::Fall {
+        return false;
+    }
+    let Some(cell) = map.cell_at(at) else { return false };
+    (-1..=1).any(|dr| {
+        (-1..=1).any(|dc| {
+            let found = puddle(&world.tuning.seasons, map, i64::from(cell.col) + dc, i64::from(cell.row) + dr);
+            found.is_some_and(|(middle, look, _)| {
+                let half = if look < BIG { vec2(9.0, 3.5) } else { vec2(4.5, 2.0) };
+                (at.x - middle.x).abs() < half.x && (at.y - middle.y).abs() < half.y
+            })
+        })
+    })
 }
 
 /// The puddles in `view` in fall, on `map`: flat water over the ground, drawn
-/// after the tiles and under the shadows, a drop's ring now and then while it
-/// rains.
+/// after the tiles and under the shadows, with drops' rings running out over
+/// them while it rains.
 pub fn draw_puddles(world: &World, map: &Map, view: Rect, d: &mut DrawList) {
     if now(world) != Season::Fall {
         return;
@@ -442,27 +471,34 @@ pub fn draw_puddles(world: &World, map: &Map, view: Rect, d: &mut DrawList) {
     // The cells in view, counted from the map's own corner, as the tufts'.
     let (ax, ay) = map.at();
     let (x, y) = (view.x as i64 - i64::from(ax), view.y as i64 - i64::from(ay));
-    for row in y.div_euclid(ch)..=(y + view.h as i64).div_euclid(ch) {
-        for col in x.div_euclid(cw)..=(x + view.w as i64).div_euclid(cw) {
-            let Some((at, w)) = puddle(tuning, map, col, row) else { continue };
+    for row in y.div_euclid(ch) - 1..=(y + view.h as i64).div_euclid(ch) + 1 {
+        for col in x.div_euclid(cw) - 1..=(x + view.w as i64).div_euclid(cw) + 1 {
+            let Some((middle, look, flip)) = puddle(tuning, map, col, row) else { continue };
             let id = (row * 1000 + col) as u32;
-            // Shallow water, darker on the far side, the sky's grey caught in
-            // a streak across it.
-            d.rect(Rect::new(at.x + 2.0, at.y, w - 3.0, 1.0), PUDDLE_RIM).tag(PUDDLE_TAG, id);
-            d.rect(Rect::new(at.x, at.y + 1.0, w, 1.0), PUDDLE).tag(PUDDLE_TAG, id);
-            d.rect(Rect::new(at.x + 1.0, at.y + 2.0, w - 3.0, 1.0), PUDDLE).tag(PUDDLE_TAG, id);
-            d.rect(Rect::new(at.x + 2.0, at.y + 1.0, 3.0, 1.0), PUDDLE_LIGHT).tag(PUDDLE_TAG, id);
-            if raining {
-                // A drop lands now and then: a ring two pixels wide for a moment.
-                let turn = 50 + i64::from(hash(col, row) % 40);
-                let age = (t + i64::from(hash(row, col) % 97)).rem_euclid(turn);
-                if age < 8 {
-                    let x = at.x + 1.0 + ((hash(col, t.div_euclid(turn)) % (w as u32 - 2).max(1)) as f32);
-                    d.rect(Rect::new(x, at.y + 1.0, 2.0, 1.0), PUDDLE_LIGHT).tag(PUDDLE_TAG, id);
+            d.sprite("puddle", middle).frame(look).flip_x(flip).tag(PUDDLE_TAG, id);
+            if !raining {
+                continue;
+            }
+            let (drops, reach) = if look < BIG { (3, vec2(6.0, 1.0)) } else { (1, vec2(2.0, 0.0)) };
+            for drop in 0..drops {
+                let turn = 34 + i64::from(hash(col ^ drop, row) % 40);
+                let shifted = t + i64::from(hash(row, col + 7 * drop) % 97);
+                let age = shifted.rem_euclid(turn);
+                if age < RING_STEPS {
+                    let pick = hash(shifted.div_euclid(turn), col ^ (row << 9) ^ (drop << 20));
+                    let at = middle + vec2(unit(pick) * reach.x, unit(pick >> 11) * reach.y);
+                    d.sprite("ripple", vec2(at.x.round(), at.y.round()))
+                        .frame((age * RINGS / RING_STEPS) as u32)
+                        .tag(PUDDLE_TAG, id);
                 }
             }
         }
     }
+}
+
+/// `pick`'s low bits as a number from -1 to 1.
+fn unit(pick: u32) -> f32 {
+    (pick % 1024) as f32 / 511.5 - 1.0
 }
 
 /// The tag of a winter tuft (D103), and its sprite and its frames.

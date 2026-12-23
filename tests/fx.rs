@@ -5,11 +5,11 @@
 
 mod common;
 
-use common::{LEFT, UP, after, draw_list, held, world_at};
+use common::{LEFT, RIGHT, UP, after, draw_list, held, world_at};
 use engine::prelude::*;
-use logger::fx::{self, BIT_TAG, CRACK_STEPS, FALL_STEPS, FALL_TAG, MARK_TAG, MOST_BITS, MOST_MARKS};
+use logger::fx::{self, BIT_TAG, CRACK_STEPS, FALL_STEPS, FALL_TAG, MARK_TAG, MOST_BITS, MOST_MARKS, Stuff};
 use logger::wood::TRUNK_TAG;
-use logger::{Event, World};
+use logger::{Event, Player, World, seasons};
 
 const A: Input = Input {
     a: true,
@@ -76,6 +76,33 @@ fn a_walk_in_the_snow_leaves_footprints_that_fill_in() {
     assert!(drawn(&world, MARK_TAG) >= 3);
     held(&mut world, Input::NONE, fx::SNOW_MARK_STEPS);
     assert!(world.fx.marks.is_empty(), "the snow has filled them");
+}
+
+#[test]
+fn a_boot_in_one_of_falls_puddles_splashes_and_leaves_no_mark() {
+    let mut world = world_at("fall");
+    assert_eq!(seasons::now(&world), seasons::Season::Fall);
+    let (cols, rows) = (world.map.width(), world.map.height());
+    let feet = world.player.feet();
+    let puddle = (0..rows)
+        .flat_map(|row| (0..cols).map(move |col| (col, row)))
+        .filter_map(|(col, row)| seasons::puddle(&world.tuning.seasons, &world.map, i64::from(col), i64::from(row)))
+        .filter(|&(_, look, _)| look < 3)
+        .min_by(|a, b| a.0.distance(feet).total_cmp(&b.0.distance(feet)))
+        .expect("a big puddle");
+    let cell = world.map.cell_at(puddle.0).expect("on the map");
+    world.player = Player::on_cell(&world.map, cell);
+    world.wildlife.animals.clear();
+    held(&mut world, Input::NONE, 1);
+    world.fx.bits.clear();
+    let mut splashed = false;
+    for step in 0..80 {
+        // To and fro across it.
+        held(&mut world, if step % 16 < 8 { LEFT } else { RIGHT }, 1);
+        splashed |= world.fx.bits.iter().any(|bit| bit.stuff == Stuff::Drop);
+    }
+    assert!(splashed, "drops fly from the puddle at {:?}", puddle.0);
+    assert!(drawn(&world, seasons::PUDDLE_TAG) > 0, "and it is drawn");
 }
 
 #[test]

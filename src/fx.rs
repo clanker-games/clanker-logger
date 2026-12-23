@@ -515,6 +515,10 @@ fn settle(world: &World, fx: &mut Fx, trunk: &Trunk) {
 /// to its side of the line they walk, and in snow a little of it kicked up.
 fn footprint(world: &World, fx: &mut Fx) {
     let feet = world.player.feet();
+    if seasons::in_puddle(world, crate::town::map(world), feet - vec2(0.0, 1.0)) {
+        fx.splash(feet, 4, 0.55);
+        return;
+    }
     let Some(life) = mark_life(world, feet - vec2(0.0, 1.0)) else { return };
     let step = if fx.left { -2.0 } else { 1.0 };
     fx.left = !fx.left;
@@ -610,7 +614,9 @@ fn vehicle(world: &World, fx: &mut Fx) {
     };
     for wheel in wheels {
         let wheel = vec2(wheel.x.round(), wheel.y.round());
-        if let Some(life) = mark_life(world, wheel) {
+        if seasons::in_puddle(world, &world.map, wheel) {
+            fx.splash(wheel, 5, 0.8);
+        } else if let Some(life) = mark_life(world, wheel) {
             let mark = if across {
                 Rect::new(wheel.x - 2.0, wheel.y, went.x.abs().max(3.0), 1.0)
             } else {

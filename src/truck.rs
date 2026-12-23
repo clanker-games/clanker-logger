@@ -754,7 +754,7 @@ pub fn draw(world: &World, d: &mut DrawList) {
         return;
     }
     if let Some(corner) = turns::seen(world, turns::TRUCK) {
-        draw_corner(&on_bed(world, truck), corner, d);
+        draw_corner(&on_bed(world, truck), truck.middle(), corner, d);
         return;
     }
     d.sprite(sprite(truck.facing), truck.middle())
@@ -767,15 +767,15 @@ pub fn draw(world: &World, d: &mut DrawList) {
     draw_bed(&on_bed(world, truck), truck.middle(), &TRUCK_BED, d);
 }
 
-/// The truck from a corner as it turns (D112), its pieces a load of logs and
+/// The truck's middle at `middle`, from a corner as it turns (D112), its pieces a load of logs and
 /// its goods in a heap in the middle of its bed.
-fn draw_corner(truck: &Truck, corner: Corner, d: &mut DrawList) {
-    turns::draw("truck_turn", u32::from(!truck.load.is_empty()), corner, truck.middle(), TRUCK_TAG, d);
+pub fn draw_corner(truck: &Truck, middle: Vec2, corner: Corner, d: &mut DrawList) {
+    turns::draw("truck_turn", u32::from(!truck.load.is_empty()), corner, middle, TRUCK_TAG, d);
     let (dx, dy) = (if corner.right { -4.0 } else { 4.0 }, if corner.coming { -2.0 } else { 2.0 });
     let floor = if truck.load.is_empty() { -5.0 } else { -9.0 };
     for (k, load) in truck.goods.iter().enumerate() {
         let one = Armful { good: load.good, count: 1 };
-        haul::draw_armful(one, truck.middle() + vec2(dx, dy + floor - 3.0 * k as f32), TRUCK_LOAD_TAG, d);
+        haul::draw_armful(one, middle + vec2(dx, dy + floor - 3.0 * k as f32), TRUCK_LOAD_TAG, d);
     }
 }
 

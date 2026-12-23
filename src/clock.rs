@@ -326,6 +326,42 @@ pub fn brightness(world: &World) -> f32 {
     sleep.min(town::brightness(world))
 }
 
+/// The tag of the moon and the stars over the dark of sleep's fade.
+pub const NIGHT_SKY_TAG: &str = "night_sky";
+
+/// The stars over the dark, at most.
+const STARS: u32 = 46;
+
+/// The night going by while the logger sleeps (D112), over the dark of the
+/// fade: stars coming out and going in, and the moon crossing the sky.
+pub fn draw_sky(world: &World, d: &mut DrawList) {
+    let Some(sleep) = world.clock.sleep else { return };
+    let fade = world.tuning.clock.fade_steps().max(1) as f32;
+    // From 1 where the world is wholly dark down to 0 where it is wholly seen.
+    let dark = 1.0 - (sleep as f32 - fade).abs() / fade;
+    for star in 0..STARS {
+        let h = crate::trees::hash(star, 0x57a2);
+        if dark < 0.45 + (h % 100) as f32 * 0.004 {
+            continue;
+        }
+        let at = vec2(((h >> 7) % 320) as f32, ((h >> 16) % 150) as f32);
+        let bright = (sleep / 9 + star).is_multiple_of(4);
+        let color = Color::hex(if h.is_multiple_of(3) { 0xf2efe0 } else { 0x5289b0 });
+        if bright && h.is_multiple_of(3) {
+            d.rect(Rect::new(at.x - 1.0, at.y, 3.0, 1.0), Color::hex(0x5289b0)).tag(NIGHT_SKY_TAG, star);
+            d.rect(Rect::new(at.x, at.y - 1.0, 1.0, 3.0), Color::hex(0x5289b0)).tag(NIGHT_SKY_TAG, star);
+        }
+        d.rect(Rect::new(at.x, at.y, 1.0, 1.0), color).tag(NIGHT_SKY_TAG, star);
+    }
+    if dark > 0.5 {
+        // Half the fade out to half the fade in, across the middle of the screen.
+        let across = (sleep as f32 / fade - 0.5).clamp(0.0, 1.0);
+        let up = (across * std::f32::consts::PI).sin();
+        let at = vec2(100.0 + 120.0 * across, 92.0 - 34.0 * up);
+        d.sprite("moon", vec2(at.x.round(), at.y.round())).tag(NIGHT_SKY_TAG, STARS);
+    }
+}
+
 /// The angle, clockwise from +x on screen, of the way `facing` points.
 pub fn angle(facing: Facing) -> f32 {
     match facing {

@@ -175,13 +175,18 @@ fn the_world_fades_out_and_in_through_sleep() {
     let mut world = at_sleep_tab("evening");
     held(&mut world, A, 1);
     let mut darkest = 255;
+    // The moon and the stars pass over the dark (D112), gone by morning.
+    let sky = |world: &World| draw_list(world).tagged(clock::NIGHT_SKY_TAG).count();
+    let mut stars = 0;
     for _ in 0..2 * FADE {
         held(&mut world, Input::NONE, 1);
+        stars = stars.max(sky(&world));
         let light = ambient(&world).map_or(255, |color| color.r.max(color.g).max(color.b));
         darkest = darkest.min(light);
     }
     assert_eq!(darkest, 0, "black at the turn of the night");
     assert_eq!(ambient(&world), None, "morning, in full light");
+    assert!(stars > 20 && sky(&world) == 0, "{stars} at the darkest");
 }
 
 #[test]
