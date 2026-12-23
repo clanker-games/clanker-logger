@@ -440,6 +440,9 @@ pub fn draw_panes(world: &World, base: Vec2, panes: &[Rect], id: u32, d: &mut Dr
     }
 }
 
+/// What winter's lamps keep of their light, over the snow.
+const SNOW_LIGHT: Color = Color::hex(0xffc878);
+
 /// The light layer over the world, after the smoke and before the hint bar: the
 /// ambient, then the lamps while they are lit: the homestead's at home, or in
 /// town the square's lamps and the windows of the homes with someone in (D54),
@@ -458,6 +461,10 @@ pub fn draw_lights(world: &World, d: &mut DrawList) {
     if !lamps_lit(tuning, world.clock.tick) {
         return;
     }
+    // Snow throws back all the light there is, so winter's lamps are warmer, or a
+    // lantern on it would only be white (D112).
+    let warmth = if crate::seasons::now(world) == crate::seasons::Season::Winter { SNOW_LIGHT } else { Color::WHITE };
+    let scale = |color: Color, by: f32| tint(scale(color, by), warmth);
     let lamp = scale(tuning.window_color, bright);
     if town::here(world) {
         let map = &world.town.map;
