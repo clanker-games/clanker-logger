@@ -395,13 +395,13 @@ pub fn day(world: &World, who: Who) -> Vec<(f32, Spot)> {
 
 /// `day` as `who` keeps it on the church's morning (D88, M18d): from
 /// `CHURCH_FROM` they stand at its yard, or Mabel and Otto at its door the
-/// morning of their vows, and from `CHURCH_UNTIL` go where the day would have
-/// had them by then.
+/// mornings of their vows, and from `projects::church_until` go where the day
+/// would have had them by then.
 fn church(world: &World, who: Who, mut day: Vec<(f32, Spot)>) -> Vec<(f32, Spot)> {
     if !projects::church_day(world) {
         return day;
     }
-    let (from, until) = (projects::CHURCH_FROM, projects::CHURCH_UNTIL);
+    let (from, until) = (projects::CHURCH_FROM, projects::church_until(world));
     let after = (day.iter().rev()).find(|&&(at, _)| at <= until).map_or(Spot::Home, |&(_, spot)| spot);
     day.retain(|&(at, _)| at < from || at > until);
     day.push((from, projects::church_spot(world, who)));
@@ -703,17 +703,24 @@ impl Talk {
 }
 
 /// The lines of `who`'s talk: on a show night theirs for it first (D88), and
-/// on the church's morning theirs for it (M18d), and
+/// on the church's morning theirs for it (M18d), before the show's on the
+/// morning of the vows, Mabel's and Otto's that there is another once an
+/// afternoon comes the logger was not at them (D114), and
 /// what they hope for of a project of the town taken that they speak for, and
 /// on market day theirs for it (D57); then their own, but those hinting at an
 /// ask done (D57); then one remembering each ask of theirs done (D55) and
 /// each project of the town they asked for standing (D88).
 pub fn lines(world: &World, who: Who) -> Vec<&'static str> {
     let mut lines = Vec::new();
+    if projects::vows_wait(world) && !projects::before_noon(world) {
+        lines.extend(projects::waiting_line(who));
+    } else if projects::vows_day(world) {
+        lines.push(projects::church_line(world, who));
+    }
     if projects::show_night(world) {
         lines.push(projects::show_line(who));
     }
-    if projects::church_day(world) {
+    if projects::church_day(world) && !projects::vows_day(world) {
         lines.push(projects::church_line(world, who));
     }
     if let Some(project) = world.projects.taken
@@ -948,7 +955,9 @@ pub fn talking(world: &World) -> bool {
 /// (D55). Talking to someone with an ask of theirs taken, they take what of it
 /// the logger holds (D59), and thank them for it all or say how much they have,
 /// or say what they still hope
-/// for; otherwise they say their next line. Returns whether the box or the
+/// for; otherwise they say their next line. Mabel or Otto before the church's
+/// door on the morning of their vows speak of nothing else first, and the
+/// logger has been to them (D114). Returns whether the box or the
 /// board's menu is open, which holds the logger still.
 pub fn press(world: &mut World, input: &Input, events: &mut Vec<Event>) -> bool {
     let fresh = input.newly_pressed(&world.prev_input);
@@ -997,6 +1006,14 @@ pub fn press(world: &mut World, input: &Input, events: &mut Vec<Event>) -> bool 
             return true;
         }
     };
+    if projects::at_vows(world, who) {
+        projects::keep_vows(world);
+        events.push(Event::Talked { who, line: 0 });
+        world.town.talk = Some(Talk { who, say: Say::Line(0) });
+        world.player.walk = 0;
+        world.player.idle = 0;
+        return true;
+    }
     let say = match quests::due(world, who) {
         Some(quest) if quests::ready(world, quest) => match quests::give(world, quest, events) {
             true => Say::Thanks(quest),
@@ -1007,8 +1024,10 @@ pub fn press(world: &mut World, input: &Input, events: &mut Vec<Event>) -> bool 
             Say::Waiting(quest)
         }
         None => {
-            // From a line a day on, or on market day from its own.
-            let day = if quests::market_day(world) { 0 } else { world.clock.day };
+            // From a line a day on, or on market day and the day of the vows
+            // from its own.
+            let own = quests::market_day(world) || projects::vows_day(world);
+            let day = if own { 0 } else { world.clock.day };
             let count = lines(world, who).len() as u32;
             let folk = (world.town.folk.iter_mut().find(|folk| folk.who == who)).expect("everyone is in the town");
             let line = (day + folk.heard) % count;

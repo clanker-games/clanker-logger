@@ -1512,3 +1512,17 @@ Turned down: shorter, softer chugs on a faster beat (overlapping chugs still pul
 - **Checked.** `tests/music.rs`: each season, the night and the town has its own; each file's length and its silent end; once through and then quiet; a day's share; the fades at dusk, asleep and into town; the setting, its hint and the save.
 
 Turned down: the notes played one by one as voices, which would cost no download but falls out of time wherever a frame is late; tunes in `sounds.toml`, which stop at ten seconds; music all day long; and a tune under the title screen, where the engine holds a game's voices.
+
+## D114. The church's morning waits for the logger
+
+**Decided** (2026-12-24) by the designer: "Build the fix", to the first piece of the ending's draft (M16a, `ending-draft.md` on branch `ending-draft`). Built on branch `church-morning`. The rest of that draft, the scene, the credits and the town's page, stays *Proposed*. The lines and noon are the agent's first guesses.
+
+- **What was wrong.** The vows (D88, M18d) were held on the one morning the church first stood, until 130 seconds in, and nothing said to come; two of the town's pines stood before the church's door in the same columns as Mabel and Otto and hid them.
+- **It waits.** `Projects::vows` is the day the logger was there, none until then. While it is none and the church stands, every morning is a morning of the vows (`projects::vows_day`, `vows_wait`), until noon (`VOWS_UNTIL`, 300 s) and not 130 s, and the town goes about its day after. Talking to Mabel or Otto at the door is being there (`at_vows`, `keep_vows`): they say their line of it before anything else, an ask of theirs taken or not. The rest of that day is still theirs, and the next is an ordinary one.
+- **It is told.** Mabel's thanks for the last part ends "Come by in the morning, dear."; each such morning a line above the hint bar says "The church stands: they wait for you" (`tips::Note::Vows`), after a load too; and an afternoon the logger has not been, Mabel and Otto say that there is another morning (`waiting_line`). Mabel remembers the vows only once the logger was at them.
+- **It is seen.** Three pines at the yard's foot are gone from `town.map`, the two before the couple and one that hid June, and on the vows' mornings the rest stand clear of the ground right before the couple, Rosa in the middle (`church_spot`).
+- **The week.** Before the market is back, the church's ordinary mornings are counted from the day of the vows, not from the day it stood.
+- **In a save.** `Projects::vows`, with no version bump: a save made before has none, so one with the church standing finds the town waiting on the morning it loads.
+- **Checked.** `tests/church.rs`: two mornings missed and the third attended, the lines, the next morning ordinary, an old save, and no pine before anyone in the yard.
+
+Turned down: the vows done as soon as the logger walks into the yard, which a truck driven past could set off; and the town waiting all day, which would empty the square until the logger came.
