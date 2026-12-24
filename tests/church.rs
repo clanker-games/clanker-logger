@@ -6,7 +6,7 @@
 //! $1,000 for its bell; standing the next morning, its bell ringing at dawn
 //! and dusk; Mabel and Otto renewing their vows before its door that morning
 //! with the town in its yard, and every morning until the logger has been
-//! (D113), and the town gathering there every seventh morning after.
+//! (D114), and the town gathering there every seventh morning after.
 
 mod common;
 
@@ -386,7 +386,7 @@ fn the_town_waits_every_morning_until_the_logger_has_been_to_the_vows() {
     assert!(!world.town.folk.iter().any(|folk| matches!(folk.goal, Spot::Yard(_) | Spot::Vows(_))));
 }
 
-/// What a save made before D113 has of the town's projects.
+/// What a save made before D114 has of the town's projects.
 #[derive(serde::Serialize)]
 struct OldProjects {
     built: Vec<(Project, u32)>,

@@ -1497,7 +1497,7 @@ Turned down: shorter, softer chugs on a faster beat (overlapping chugs still pul
 - **Moths.** Up to three round each lit lamp on a dry night but winter's.
 - **What it costs.** Release, medians of 100 frames each from 13 starts, before and after one after the other on one machine: draw and raster 3.1 ms before and 3.1 ms after on average, the step under 0.1 ms in both. Not measured on a phone.
 
-## D113. The church's morning waits for the logger
+## D114. The church's morning waits for the logger
 
 **Decided** (2026-12-24) by the designer: "Build the fix", to the first piece of the ending's draft (M16a, `ending-draft.md` on branch `ending-draft`). Built on branch `church-morning`. The rest of that draft, the scene, the credits and the town's page, stays *Proposed*. The lines and noon are the agent's first guesses.
 

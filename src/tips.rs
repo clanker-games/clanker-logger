@@ -99,7 +99,7 @@ pub enum Note {
     /// A building's site was laid out, bought on a clear lot or its lot
     /// cleared: it stands the next morning.
     Site(Item),
-    /// The town waits at the church for the logger, this morning (D113).
+    /// The town waits at the church for the logger, this morning (D114).
     Vows,
 }
 
@@ -141,7 +141,7 @@ pub struct Tips {
     pub showing: Option<(Note, u32)>,
     /// The items on sale at the last step, none before the first.
     pub listed: Option<Vec<Item>>,
-    /// The last day the line on the vows was queued (D113), 0 before.
+    /// The last day the line on the vows was queued (D114), 0 before.
     pub vows: u32,
 }
 
@@ -247,7 +247,7 @@ pub fn step(world: &mut World, events: &[Event]) {
             offer(world, Tip::Book);
         }
     }
-    // Each morning the town waits for the logger at the church (D113), after a
+    // Each morning the town waits for the logger at the church (D114), after a
     // load too.
     if crate::projects::vows_wait(world) && crate::projects::before_noon(world) && world.tips.vows != world.clock.day {
         world.tips.vows = world.clock.day;

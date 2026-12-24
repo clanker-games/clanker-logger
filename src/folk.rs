@@ -705,7 +705,7 @@ impl Talk {
 /// The lines of `who`'s talk: on a show night theirs for it first (D88), and
 /// on the church's morning theirs for it (M18d), before the show's on the
 /// morning of the vows, Mabel's and Otto's that there is another once an
-/// afternoon comes the logger was not at them (D113), and
+/// afternoon comes the logger was not at them (D114), and
 /// what they hope for of a project of the town taken that they speak for, and
 /// on market day theirs for it (D57); then their own, but those hinting at an
 /// ask done (D57); then one remembering each ask of theirs done (D55) and
@@ -957,7 +957,7 @@ pub fn talking(world: &World) -> bool {
 /// or say what they still hope
 /// for; otherwise they say their next line. Mabel or Otto before the church's
 /// door on the morning of their vows speak of nothing else first, and the
-/// logger has been to them (D113). Returns whether the box or the
+/// logger has been to them (D114). Returns whether the box or the
 /// board's menu is open, which holds the logger still.
 pub fn press(world: &mut World, input: &Input, events: &mut Vec<Event>) -> bool {
     let fresh = input.newly_pressed(&world.prev_input);
