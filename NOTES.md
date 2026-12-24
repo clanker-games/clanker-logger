@@ -11,9 +11,14 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- The town waits for you at the church: Mabel and Otto say their vows on the first morning you come, not only on the first one it stands. A game with the church already standing gets its morning too.
+- Nothing stands in front of the couple at the church door any more.
+
 ## Controls
 
 ## Interface
+
+- On a morning the town waits for you at the church, a line above the hint bar says so.
 
 ## Fixes
 

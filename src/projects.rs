@@ -32,9 +32,10 @@
 //! roof, or two maple logs of 6 m while the saw shed is not built, and the
 //! $1,000 the town buys its bell with, handed over with its last part. Its
 //! bell rings at dawn and dusk, heard in town where it hangs; the morning it
-//! stands Mabel and Otto renew their vows before its door with the town in
-//! its yard, and every seventh day after, two days after show night, the
-//! townsfolk gather there in the morning.
+//! stands Mabel and Otto are before its door to renew their vows, with the town
+//! in its yard, until noon, and so every morning until the logger has come and
+//! talked to one of them there (D113); and every seventh day after, two days
+//! after show night, the townsfolk gather there in the morning.
 //!
 //! The projects are content, here in code, as the asks are. What is taken,
 //! the parts brought and what stands are kept in a save.
@@ -214,7 +215,7 @@ impl Project {
             Project::HomeWest => "A home's worth of pine. It stands by morning. I've someone in mind.",
             Project::HomeEast => "There. Another home. Someone's coming back to us, child. Here.",
             Project::Nursery => "That's the lot. Glass goes in tonight. Otto's sorting the seed.",
-            Project::Church => "All of it, and the bell paid for! It stands by morning, dear. Here.",
+            Project::Church => "All of it, and the bell paid for! Come by in the morning, dear.",
         }
     }
 
@@ -335,6 +336,9 @@ pub const BELL_EVERY: u32 = 90;
 /// day it falls, two after show night.
 pub const CHURCH_FROM: f32 = 8.0;
 pub const CHURCH_UNTIL: f32 = 130.0;
+/// On a morning of the vows they stay until noon (D113), halfway through the
+/// day.
+pub const VOWS_UNTIL: f32 = 300.0;
 pub const CHURCH_AFTER_MARKET: u32 = 5;
 
 /// How far up June is drawn on show night, standing on the boards from her
@@ -365,6 +369,9 @@ pub struct Projects {
     /// A bare frame, standing the next morning.
     pub framed: Option<Project>,
     pub built: Vec<(Project, u32)>,
+    /// The day the logger was at Mabel and Otto's vows (D113): none while the
+    /// town still waits for them, as in a save made before.
+    pub vows: Option<u32>,
 }
 
 /// Whether `project` stands.
@@ -846,11 +853,15 @@ pub fn show_line(who: Who) -> &'static str {
     }
 }
 
-/// Whether this morning is the church's (D88, M18d): the morning it stands,
-/// when Mabel and Otto renew their vows, and every `MARKET_EVERY` days after,
-/// `CHURCH_AFTER_MARKET` days after a market day once the market is back.
+/// Whether this morning is the church's (D88, M18d): a morning of Mabel and
+/// Otto's vows, and every `MARKET_EVERY` days after the one the logger came
+/// to, or `CHURCH_AFTER_MARKET` days after a market day once the market is
+/// back.
 pub fn church_day(world: &World) -> bool {
-    let Some(from) = stood(world, Project::Church) else { return false };
+    if vows_day(world) {
+        return true;
+    }
+    let Some(from) = world.projects.vows else { return false };
     let day = world.clock.day;
     if day < from {
         return false;
@@ -861,22 +872,67 @@ pub fn church_day(world: &World) -> bool {
     } else {
         from
     };
-    day == from || (day + MARKET_EVERY - anchor % MARKET_EVERY).is_multiple_of(MARKET_EVERY)
+    (day + MARKET_EVERY - anchor % MARKET_EVERY).is_multiple_of(MARKET_EVERY)
 }
 
-/// Whether this is the morning the church stood: Mabel and Otto's vows.
+/// Whether the town still waits for the logger to be at Mabel and Otto's vows
+/// (D113): the church stands, and they have not been.
+pub fn vows_wait(world: &World) -> bool {
+    built(world, Project::Church) && world.projects.vows.is_none()
+}
+
+/// Whether today is a day of Mabel and Otto's vows: every day from the one the
+/// church stood until the logger has been, and that day whole (D113).
 pub fn vows_day(world: &World) -> bool {
-    stood(world, Project::Church) == Some(world.clock.day)
+    vows_wait(world) || world.projects.vows == Some(world.clock.day)
+}
+
+/// Whether it is before noon, when the vows are over for the day.
+pub fn before_noon(world: &World) -> bool {
+    world.clock.tick < (VOWS_UNTIL * crate::player::STEPS_PER_S as f32) as u32
+}
+
+/// Until how many seconds into the church's morning the townsfolk stay in its
+/// yard: longer on a morning of the vows.
+pub fn church_until(world: &World) -> f32 {
+    if vows_day(world) { VOWS_UNTIL } else { CHURCH_UNTIL }
+}
+
+/// Whether talking to `who` now is being at the vows: Mabel or Otto, bound for
+/// their place before the church's door, and the logger not there before.
+pub fn at_vows(world: &World, who: Who) -> bool {
+    use crate::folk::Spot;
+    vows_wait(world) && (world.town.folk.iter()).any(|folk| folk.who == who && matches!(folk.goal, Spot::Vows(_)))
+}
+
+/// The logger was at the vows: the town need not wait another morning, and
+/// its mornings at the church go by the week from today.
+pub fn keep_vows(world: &mut World) {
+    world.projects.vows = Some(world.clock.day);
 }
 
 /// Where `who` stands on the church's morning: in its yard, but Mabel and
-/// Otto before its door the morning of their vows.
+/// Otto before its door the morning of their vows, when the rest leave the
+/// ground before the two of them open, Rosa in the middle (D113).
 pub fn church_spot(world: &World, who: Who) -> crate::folk::Spot {
     use crate::folk::Spot;
     match who {
         Who::Mabel if vows_day(world) => Spot::Vows(0),
         Who::Otto if vows_day(world) => Spot::Vows(1),
+        Who::June if vows_day(world) => Spot::Yard(0),
+        Who::Hank if vows_day(world) => Spot::Yard(1),
+        Who::Rosa if vows_day(world) => Spot::Yard(3),
         _ => Spot::Yard(who as u8),
+    }
+}
+
+/// What Mabel and Otto say first of an afternoon the logger has not been to
+/// their vows (D113): that there is another morning.
+pub fn waiting_line(who: Who) -> Option<&'static str> {
+    match who {
+        Who::Mabel => Some("We waited for you, dear. We'll be at the church again tomorrow."),
+        Who::Otto => Some("Not without you. Tomorrow morning, the church. I'll be on time."),
+        _ => None,
     }
 }
 
@@ -949,10 +1005,11 @@ pub fn bell(map: &Map) -> Option<Vec2> {
     base(map, Project::Church).map(|at| at + BELL)
 }
 
-/// The lines of `who`'s talk remembering projects they spoke for, standing.
+/// The lines of `who`'s talk remembering projects they spoke for, standing;
+/// the church's, which is of the vows, once the logger has been to them.
 pub fn remembered(world: &World, who: Who) -> Vec<&'static str> {
     (world.projects.built.iter())
-        .filter(|(project, _)| project.speaker() == who)
+        .filter(|&&(project, _)| project.speaker() == who && !(project == Project::Church && vows_wait(world)))
         .map(|(project, _)| project.remembered())
         .collect()
 }
@@ -1118,7 +1175,8 @@ pub fn benches(world: &World) -> Vec<town::Prop> {
 
 /// At most one project taken, none of it framed or standing; the parts
 /// brought only toward the one taken and no more than it wants, and none left
-/// to want; none framed and standing, nor standing twice.
+/// to want; none framed and standing, nor standing twice; and the vows only
+/// once the church stands.
 pub fn check(world: &World) -> Result<(), String> {
     let projects = &world.projects;
     match projects.taken {
@@ -1158,6 +1216,11 @@ pub fn check(world: &World) -> Result<(), String> {
         if projects.built[index + 1..].iter().any(|(held, _)| held == project) {
             return Err(format!("{project:?} stands twice"));
         }
+    }
+    if let Some(day) = projects.vows
+        && stood(world, Project::Church).is_none_or(|from| day < from)
+    {
+        return Err(format!("the vows on day {day} with the church standing {:?}", stood(world, Project::Church)));
     }
     Ok(())
 }

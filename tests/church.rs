@@ -5,8 +5,8 @@
 //! truck at its own stop on the lane; its last part handed over with the
 //! $1,000 for its bell; standing the next morning, its bell ringing at dawn
 //! and dusk; Mabel and Otto renewing their vows before its door that morning
-//! with the town in its yard, and the town gathering there every seventh
-//! morning after.
+//! with the town in its yard, and every morning until the logger has been
+//! (D113), and the town gathering there every seventh morning after.
 
 mod common;
 
@@ -19,7 +19,8 @@ use logger::hud::{hints, line};
 use logger::projects::{self, Project};
 use logger::quests::{Quest, Want};
 use logger::shed::Shed;
-use logger::{Event, Facing, Good, Piece, Species, World, clock, sound};
+use logger::save;
+use logger::{Event, Facing, Good, Piece, Player, Species, World, clock, sound, tips};
 
 fn log(world: &mut World, species: Species, half_meters: u32) -> Piece {
     Piece { id: world.ids.next_id(), species, tree: 0, half_meters, crown: false }
@@ -162,6 +163,9 @@ fn the_last_part_waits_on_the_bell_s_money_and_frames_it_paid_for_less_the_bell(
     let events = mornings(&mut world, 1);
     assert!(events.contains(&Event::ProjectStood { project: Project::Church }), "{events:?}");
     assert_eq!(projects::look(&world, Project::Church), (projects::CHURCH, projects::STANDING_FRAME));
+    // Remembered once the logger has been to the vows.
+    assert!(!projects::remembered(&world, Who::Mabel).contains(&Project::Church.remembered()));
+    projects::keep_vows(&mut world);
     assert!(projects::remembered(&world, Who::Mabel).contains(&Project::Church.remembered()));
 }
 
@@ -229,7 +233,11 @@ fn the_morning_it_stands_mabel_and_otto_renew_their_vows_before_its_door_with_th
         let want = match folk.who {
             Who::Mabel => Spot::Vows(0),
             Who::Otto => Spot::Vows(1),
-            who => Spot::Yard(who as u8),
+            Who::June => Spot::Yard(0),
+            Who::Hank => Spot::Yard(1),
+            Who::Rosa => Spot::Yard(3),
+            Who::Nell => Spot::Yard(5),
+            Who::Teo => Spot::Yard(6),
         };
         assert_eq!(folk.goal, want, "{:?}", folk.who);
         assert!(!folk.inside, "{:?} out", folk.who);
@@ -239,6 +247,11 @@ fn the_morning_it_stands_mabel_and_otto_renew_their_vows_before_its_door_with_th
         cells.push(cell);
         assert!(folk::lines(&world, folk.who).first() == Some(&projects::church_line(&world, folk.who)));
     }
+    // No one stands right before the two of them, who are seen over the rest.
+    let cell_of = |who: Who| folk::spot_cell(&world.town.map, who, projects::church_spot(&world, who));
+    for couple in [Who::Mabel, Who::Otto] {
+        assert!(Who::ALL.into_iter().all(|who| who == couple || cell_of(who).col != cell_of(couple).col), "before {couple:?}");
+    }
     assert_eq!(Spot::Vows(0).facing(), Facing::Right);
     assert_eq!(Spot::Vows(1).facing(), Facing::Left);
     // Each walks there from their door.
@@ -247,8 +260,11 @@ fn the_morning_it_stands_mabel_and_otto_renew_their_vows_before_its_door_with_th
         let spot = folk::spot_cell(&world.town.map, who, projects::church_spot(&world, who));
         assert!(!folk::route(&world.town.map, home, spot).is_empty(), "{who:?} reaches the church");
     }
-    // After the morning, back to their day.
-    let after = church_at(0, projects::CHURCH_UNTIL + 1.0);
+    // They stay past an ordinary church morning's end, until noon, and then
+    // go back to their day.
+    let late = church_at(0, projects::VOWS_UNTIL - 1.0);
+    assert!(late.town.folk.iter().all(|folk| matches!(folk.goal, Spot::Yard(_) | Spot::Vows(_))));
+    let after = church_at(0, projects::VOWS_UNTIL + 1.0);
     for folk in &after.town.folk {
         assert!(!matches!(folk.goal, Spot::Yard(_) | Spot::Vows(_)), "{:?}", folk.who);
     }
@@ -256,11 +272,22 @@ fn the_morning_it_stands_mabel_and_otto_renew_their_vows_before_its_door_with_th
 
 #[test]
 fn every_seventh_morning_after_the_town_gathers_in_the_yard_and_two_days_after_show_night_once_the_market_is_back() {
-    let world = church_at(7, 60.0);
+    // Once the logger has been to the vows, the day the church stood here.
+    let been = |offset: u32, seconds: f32| {
+        let mut world = church_at(0, seconds);
+        projects::keep_vows(&mut world);
+        world.clock.day += offset;
+        world.town.folk = folk::settle(&world, world.clock.tick);
+        world.check_invariants().unwrap();
+        world
+    };
+    let world = been(7, 60.0);
     assert!(projects::church_day(&world) && !projects::vows_day(&world));
     assert!(world.town.folk.iter().all(|folk| folk.goal == Spot::Yard(folk.who as u8)));
+    let after = been(7, projects::CHURCH_UNTIL + 1.0);
+    assert!(!after.town.folk.iter().any(|folk| matches!(folk.goal, Spot::Yard(_))), "an ordinary morning ends sooner");
     for offset in 1..7 {
-        assert!(!projects::church_day(&church_at(offset, 60.0)), "not {offset} days after");
+        assert!(!projects::church_day(&been(offset, 60.0)), "not {offset} days after");
     }
     // The market back: five days after market day, never on it nor on show
     // night.
@@ -269,6 +296,7 @@ fn every_seventh_morning_after_the_town_gathers_in_the_yard_and_two_days_after_s
     world.quests.market_from = world.clock.day + 1;
     world.projects.built.retain(|&(project, _)| project != Project::Church);
     world.projects.built.push((Project::Church, world.clock.day - 1));
+    world.projects.vows = Some(world.clock.day - 1);
     let market = world.quests.market_from;
     for day in market..market + 21 {
         world.clock.day = day;
@@ -289,4 +317,137 @@ fn the_church_is_drawn_as_its_fenced_lot_until_it_stands_and_kept_in_a_save() {
     let loaded = World::load(1, common::tuning_at("homes_built"), &save).unwrap();
     assert_eq!(loaded.projects, world.projects);
     assert_eq!(projects::look(&loaded, Project::Church), (projects::CHURCH, projects::STANDING_FRAME));
+}
+
+/// The logger before Mabel at the church's door, facing her, on the morning
+/// of the vows.
+fn before_mabel(world: &mut World) {
+    let at = folk::spot_cell(&world.town.map, Who::Mabel, Spot::Vows(0));
+    world.player = Player::on_cell(&world.town.map, Cell::new(at.col - 1, at.row));
+    world.player.facing = Facing::Right;
+    assert_eq!(folk::ahead(world), Some(folk::Listener::Folk(Who::Mabel)));
+}
+
+/// What the talk box says, in one line.
+fn said(world: &World) -> String {
+    world.town.talk.expect("the talk box is open").text(world)
+}
+
+#[test]
+fn the_town_waits_every_morning_until_the_logger_has_been_to_the_vows() {
+    // The last part in, Mabel asks the logger to come.
+    let mut world = in_zone();
+    all_but_a_pine(&mut world);
+    world.money = 1_000;
+    world.carry = Some(log(&mut world, Species::Pine, 8));
+    no_calls(press(&mut world, A));
+    assert_eq!(said(&world), "All of it, and the bell paid for! Come by in the morning, dear.");
+    press(&mut world, A);
+    assert!(!projects::vows_wait(&world), "not before it stands");
+    // Two mornings gone by elsewhere, and the third they are there again.
+    for morning in 1..=3 {
+        mornings(&mut world, 1);
+        assert!(projects::vows_wait(&world) && projects::vows_day(&world), "morning {morning}");
+        world.clock.tick = 60 * 60;
+        world.town.folk = folk::settle(&world, world.clock.tick);
+        assert!(world.town.folk.iter().all(|folk| matches!(folk.goal, Spot::Yard(_) | Spot::Vows(_))), "morning {morning}");
+        if morning < 3 {
+            // Of an afternoon they say that there is another.
+            world.clock.tick = (projects::VOWS_UNTIL * 60.0) as u32 + 60;
+            assert!(!projects::before_noon(&world));
+            for who in [Who::Mabel, Who::Otto] {
+                assert_eq!(folk::lines(&world, who).first().copied(), projects::waiting_line(who));
+            }
+            assert!(!folk::lines(&world, Who::June).contains(&projects::church_line(&world, Who::June)));
+        }
+    }
+    // Someone else in the yard is not the vows; Mabel at the door is, an ask
+    // of hers taken or not.
+    world.quests.taken.push(Quest::Kneeler);
+    assert!(!projects::at_vows(&world, Who::June));
+    world.town.day = world.clock.day;
+    before_mabel(&mut world);
+    let events = no_calls(press(&mut world, A));
+    assert!(events.contains(&Event::Talked { who: Who::Mabel, line: 0 }), "{events:?}");
+    assert_eq!(said(&world), "Forty years today, dear. And a church to say it in. Stay for it!");
+    assert_eq!(world.projects.vows, Some(world.clock.day));
+    assert!(projects::vows_day(&world) && !projects::vows_wait(&world), "the rest of the morning is theirs still");
+    world.check_invariants().unwrap();
+    // Asked again, she speaks of her stool.
+    press(&mut world, A);
+    press(&mut world, A);
+    assert_eq!(said(&world), Quest::Kneeler.waiting());
+    press(&mut world, A);
+    // The next morning is an ordinary one.
+    mornings(&mut world, 1);
+    assert!(!projects::vows_day(&world) && !projects::church_day(&world));
+    world.clock.tick = 60 * 60;
+    world.town.folk = folk::settle(&world, world.clock.tick);
+    assert!(!world.town.folk.iter().any(|folk| matches!(folk.goal, Spot::Yard(_) | Spot::Vows(_))));
+}
+
+/// What a save made before D113 has of the town's projects.
+#[derive(serde::Serialize)]
+struct OldProjects {
+    built: Vec<(Project, u32)>,
+}
+
+#[derive(serde::Serialize)]
+struct Old {
+    day: u32,
+    projects: OldProjects,
+}
+
+#[test]
+fn a_save_with_the_church_standing_finds_the_town_waiting_and_one_kept_after_the_vows_does_not() {
+    // A save made before the vows were kept has no word of them.
+    let mut world = world_at("church_built");
+    world.clock.day += 9;
+    let built = world.projects.built.clone();
+    let old = Old { day: world.clock.day, projects: OldProjects { built } };
+    let mut loaded = World::load(1, common::tuning_at("clearing"), &Save::of(&old)).unwrap();
+    assert!(projects::vows_wait(&loaded) && projects::vows_day(&loaded));
+    held(&mut loaded, Input::NONE, 2);
+    let shown = tips::shown(&loaded).map(|hints| line(&hints)).unwrap_or_default();
+    assert_eq!(shown, "The church stands: they wait for you");
+    // Said once that morning.
+    let steps = (loaded.tuning.hud.tip_seconds * 60.0) as u32;
+    held(&mut loaded, Input::NONE, steps + 2);
+    assert_eq!(tips::shown(&loaded), None);
+    // After the vows, a save keeps that they were.
+    projects::keep_vows(&mut world);
+    let kept = save::kept(&world);
+    let loaded = World::load(1, common::tuning_at("clearing"), &Save::of(&kept)).unwrap();
+    assert_eq!(loaded.projects.vows, Some(world.clock.day));
+    assert!(!projects::vows_wait(&loaded));
+}
+
+#[test]
+fn walked_to_from_the_lane_otto_is_talked_to_past_the_others() {
+    let mut world = world_at("church_built");
+    held(&mut world, common::DOWN, 24);
+    held(&mut world, common::LEFT, 90);
+    let events = no_calls(press(&mut world, A));
+    assert!(events.contains(&Event::Talked { who: Who::Otto, line: 0 }), "{:?} {events:?}", world.player.feet());
+    assert_eq!(said(&world), "Forty years. Thought I'd built the surprise. You built the church.");
+    assert!(!projects::vows_wait(&world));
+}
+
+#[test]
+fn no_pine_stands_before_the_churchs_door() {
+    let world = world_at("church_built");
+    let yard: Vec<Rect> = (Who::ALL.into_iter())
+        .map(|who| world.town.map.cell_rect(folk::spot_cell(&world.town.map, who, projects::church_spot(&world, who))))
+        .collect();
+    // A pine's crown is 27 pixels up from its trunk's cell and 8 to each side
+    // of its middle.
+    for pine in world.town.map.spawns_of("pine") {
+        let trunk = world.town.map.cell_rect(pine);
+        let crown = Rect::new(trunk.center().x - 8.0, trunk.bottom() - 27.0, 16.0, 27.0);
+        for cell in &yard {
+            // Their face, over the feet in the middle of their cell.
+            let face = Rect::new(cell.center().x - 4.0, cell.bottom() - 16.0, 8.0, 8.0);
+            assert!(!(crown.overlaps(face) && trunk.bottom() > cell.bottom()), "the pine at {pine:?} hides a face at {cell:?}");
+        }
+    }
 }

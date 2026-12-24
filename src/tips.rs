@@ -99,6 +99,8 @@ pub enum Note {
     /// A building's site was laid out, bought on a clear lot or its lot
     /// cleared: it stands the next morning.
     Site(Item),
+    /// The town waits at the church for the logger, this morning (D113).
+    Vows,
 }
 
 impl Note {
@@ -112,6 +114,7 @@ impl Note {
             Note::Found(entry) => vec![note(&format!("New in the book: {}", entry.name()))],
             Note::Roped(item) => vec![note(&format!("Clear the {}'s lot and it builds", crate::roped::name(*item)))],
             Note::Site(item) => vec![note(&format!("The {} stands by tomorrow morning", crate::roped::name(*item)))],
+            Note::Vows => vec![note("The church stands: they wait for you")],
             Note::New(items) => {
                 let Some(&first) = items.first() else { return Vec::new() };
                 let place = shop::seller(world, first).map_or("", crate::Store::sign);
@@ -138,6 +141,8 @@ pub struct Tips {
     pub showing: Option<(Note, u32)>,
     /// The items on sale at the last step, none before the first.
     pub listed: Option<Vec<Item>>,
+    /// The last day the line on the vows was queued (D113), 0 before.
+    pub vows: u32,
 }
 
 fn key(key: &'static str, text: &str) -> Hint {
@@ -241,6 +246,12 @@ pub fn step(world: &mut World, events: &[Event]) {
             world.tips.queue.push(Note::Found(*entry));
             offer(world, Tip::Book);
         }
+    }
+    // Each morning the town waits for the logger at the church (D113), after a
+    // load too.
+    if crate::projects::vows_wait(world) && crate::projects::before_noon(world) && world.tips.vows != world.clock.day {
+        world.tips.vows = world.clock.day;
+        world.tips.queue.push(Note::Vows);
     }
     if crate::tractor::driving(world) && crate::jinker::hitched(world) && !crate::jinker::loaded(world) {
         offer(world, Tip::Winch);
