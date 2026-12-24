@@ -11,7 +11,11 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- Logger has music: a short, quiet tune now and then for each season, one for the night and one for the town, with quiet in between.
+
 ## Controls
+
+- On the map, `a` turns the music on, soft or off, apart from the other sounds. The choice is kept with your save.
 
 ## Interface
 

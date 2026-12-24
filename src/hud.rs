@@ -104,8 +104,11 @@ pub fn hints(world: &World) -> Vec<Hint> {
         hints.push(key("<>", "page"));
         if open.page != crate::overview::Page::Map {
             hints.push(key("^v", "pick"));
+        } else {
+            // How loud the music is, which `a` turns (D113).
+            hints.push(key(buttons::A, world.music.setting.name()));
         }
-        return hints;
+        return fit(hints);
     }
     let mut hints = keys(world);
     if world.menu.is_none() && world.rail.held_back {

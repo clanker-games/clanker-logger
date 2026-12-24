@@ -15,6 +15,9 @@
 //! Left and right turn to the book's two pages (D101, `book`), the animals
 //! watched and the fish caught, where up and down pick an entry.
 //!
+//! On the map's page `a` turns the music on, soft or off (D113), which the
+//! hint bar names. The tune plays on while the screen is open.
+//!
 //! It is opened only on foot or at the wheel, with no menu open, and not while
 //! asleep or on the trip to town. A screen to read, it makes no sound.
 
@@ -151,6 +154,7 @@ pub fn can_open(world: &World) -> bool {
 /// while it is open a fresh `start` or `b` closes it, a fresh `left` or
 /// `right` turns its page (D101), and a fresh `up` or `down` moves the asks'
 /// list an entry where there is more of it (D99) or picks a row of the book.
+/// On the map's page a fresh `a` turns the music on, soft or off (D113).
 /// Returns whether the step is the screen's, when the rest of the world stands
 /// still.
 pub fn step(world: &mut World, input: &Input) -> bool {
@@ -177,8 +181,11 @@ pub fn step(world: &mut World, input: &Input) -> bool {
         } else if open.page == Page::Map && pressed.up {
             open.scroll = open.scroll.saturating_sub(1);
         }
+        let map = open.page == Page::Map;
         if pressed.start || pressed.b {
             world.overview = None;
+        } else if pressed.a && map {
+            crate::music::turn(world);
         }
         return true;
     }

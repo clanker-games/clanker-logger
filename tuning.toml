@@ -367,3 +367,13 @@ moving_steps = 12       # the same while an arrow drives it
 walk_stride = 30        # steps between a big animal's hooves as it walks
 flee_stride = 15        # the same as it bolts
 hoof_reach = 0.0        # pixels past the view its hooves are still heard from: none, they are heard as loud far off as near
+
+[music]
+# The tunes (D113), each played once and followed by quiet.
+level = 0.045           # how loud a tune plays, times its file's level: 18 dB under chopping, as loud as driving the tractor
+soft = 0.5              # times that when the player sets the music to soft, on the map screen
+rest = 120.0            # seconds of quiet after a tune has played to its end
+morning = 4.0           # seconds of quiet before the first tune of a morning
+town = 2.0              # seconds before the town's tune, coming into town
+change = 20.0           # seconds before any other tune after a change of hour or place
+fade = 3.0              # seconds a tune cut short by a change takes to fade away

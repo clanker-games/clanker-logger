@@ -30,7 +30,7 @@
 //!
 //! Each system is a module with its types, its step and its draw: `animals`, `player`,
 //! `trees`, `tools`, `felling`, `wood`, `bucking`, `haul`, `decor`, `cow`, `warehouse`, `orders`,
-//! `truck`, `truck_trailer` (its small trailer, D67), `errand` (the truck in town), `barn`, `tractor`, `trailer`, `grapple`, `processor`, `shop`, `station`, `log_deck`, `mill`, `boom`, `workshop`, `town`, `river`, `planting`, `menu`, `overview` (the map screen), `rail`, `smoke`, `clock`, `sound`, `camera`, `hud`
+//! `truck`, `truck_trailer` (its small trailer, D67), `errand` (the truck in town), `barn`, `tractor`, `trailer`, `grapple`, `processor`, `shop`, `station`, `log_deck`, `mill`, `boom`, `workshop`, `town`, `river`, `planting`, `menu`, `overview` (the map screen), `rail`, `smoke`, `clock`, `sound`, `music`, `camera`, `hud`
 //! (the hint bar), `save` (what a save keeps, D29), and `scenarios`, the starts
 //! that tests and `sim` begin from; `draw` puts their drawing in order. Its
 //! tuning is `tuning.toml`, its asset files are in `assets/`, and its tests are
@@ -57,6 +57,7 @@ pub mod garden;
 pub mod glass;
 pub mod lawn;
 pub mod mower;
+pub mod music;
 pub mod nature;
 pub mod grinding;
 pub mod haul;
@@ -203,6 +204,8 @@ pub struct Tuning {
     pub book: book::BookTuning,
     /// The world's small sounds (D106).
     pub ambient: ambient::AmbientTuning,
+    /// The music (D113): its levels, and the quiet between its tunes.
+    pub music: music::MusicTuning,
 }
 
 impl Default for Tuning {
@@ -304,6 +307,9 @@ pub struct World {
     /// The map screen, while it is open (D52); the world stands still.
     #[serde(default)]
     pub overview: Option<Overview>,
+    /// The music as it plays and how loud the player wants it (D113).
+    #[serde(default)]
+    pub music: music::Music,
     /// The buildings bought whose lots are roped off, waiting to be clear
     /// (D100), in the order they were bought.
     #[serde(default)]
@@ -598,6 +604,30 @@ impl Game for World {
             name: "owl_hoot_2.wav",
             bytes: include_bytes!("../assets/owl_hoot_2.wav"),
         },
+        AssetFile {
+            name: "music_winter.wav",
+            bytes: include_bytes!("../assets/music_winter.wav"),
+        },
+        AssetFile {
+            name: "music_spring.wav",
+            bytes: include_bytes!("../assets/music_spring.wav"),
+        },
+        AssetFile {
+            name: "music_summer.wav",
+            bytes: include_bytes!("../assets/music_summer.wav"),
+        },
+        AssetFile {
+            name: "music_fall.wav",
+            bytes: include_bytes!("../assets/music_fall.wav"),
+        },
+        AssetFile {
+            name: "music_night.wav",
+            bytes: include_bytes!("../assets/music_night.wav"),
+        },
+        AssetFile {
+            name: "music_town.wav",
+            bytes: include_bytes!("../assets/music_town.wav"),
+        },
     ];
 
     type Tuning = Tuning;
@@ -649,6 +679,7 @@ impl Game for World {
             yard: decor::Yard::default(),
             menu: None,
             overview: None,
+            music: music::Music::default(),
             roped: Vec::new(),
             tips: tips::Tips::default(),
             lessons: Lessons::default(),
@@ -707,6 +738,8 @@ impl Game for World {
         let first = events.len();
         let asleep = clock::asleep(self);
         let input = if asleep { &Input::NONE } else { input };
+        // The music plays on under the map screen (D113).
+        music::step(self);
         // The map screen stops the world while it is open (D52).
         if overview::step(self, input) {
             self.prev_input = held;
@@ -859,6 +892,7 @@ impl Game for World {
         quests::check(self)?;
         menu::check(self)?;
         overview::check(self)?;
+        music::check(self)?;
         roped::check(self)?;
         tips::check(self)?;
         lessons::check(self)?;
@@ -907,7 +941,8 @@ impl Game for World {
     }
 
     /// The sounds that last while the world says so (the engine's A113): a
-    /// train going by rumbles from where it is (D109).
+    /// train going by rumbles from where it is (D109), the truck's engine purrs
+    /// (D111), and a tune plays (D113).
     fn voices(&self, _seat: u32, voices: &mut Voices) {
         if let Some(rumble) = rail::rumble(self) {
             voices.play("train_rumble").level(rumble.level).pitch(rumble.pitch).at(rumble.at.x, rumble.at.y);
@@ -915,6 +950,7 @@ impl Game for World {
         if let Some(engine) = truck::engine(self) {
             voices.play("truck_engine").level(engine.level).pitch(engine.pitch);
         }
+        music::voice(self, voices);
     }
 
     fn saves(event: &Event) -> bool {

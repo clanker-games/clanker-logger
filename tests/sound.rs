@@ -8,6 +8,7 @@ use common::{held, world_at};
 use engine::assets::Assets;
 use engine::prelude::*;
 use logger::animals::{Kind, Voice};
+use logger::music::Tune;
 use logger::rail::FLASH_STEPS;
 use logger::scenarios::TRAIN_DUE_IN;
 use logger::planting::Refusal;
@@ -168,10 +169,16 @@ fn every_event() -> Vec<Event> {
     events
 }
 
-/// The sounds no event plays, each a voice named from the state while it
-/// lasts (the engine's A113): the train going by (D109) and the truck's
-/// engine (D111).
+/// The sounds no event plays that go round, each a voice named from the state
+/// while it lasts (the engine's A113): the train going by (D109) and the
+/// truck's engine (D111).
 const VOICES: [&str; 2] = ["train_rumble", "truck_engine"];
+
+/// Whether no event plays the sound `name`: a voice, one of those or a tune
+/// (D113, `tests/music.rs`).
+fn is_voice(name: &str) -> bool {
+    VOICES.contains(&name) || Tune::ALL.iter().any(|tune| tune.sound() == name)
+}
 
 #[test]
 fn every_voice_goes_round_in_two_seconds() {
@@ -194,7 +201,7 @@ fn every_sound_an_event_names_is_in_the_assets_and_every_sound_is_played() {
     }
     let played: Vec<&str> = events.iter().filter_map(World::sound).collect();
     for sound in assets().sounds() {
-        if VOICES.contains(&sound.name.as_str()) {
+        if is_voice(&sound.name) {
             continue;
         }
         assert!(played.contains(&sound.name.as_str()), "no event plays `{}`", sound.name);
@@ -263,8 +270,9 @@ fn every_sound_is_short_and_none_clips() {
         let peak = samples.samples.iter().fold(0.0f32, |peak, s| peak.max(s.abs()));
         assert!(peak < 0.95, "`{}` peaks at {peak}", sound.name);
         // The longest an event plays is a tree coming down, 1.8 s; a voice
-        // goes round for as long as it is named (D109).
-        if VOICES.contains(&sound.name.as_str()) {
+        // goes round for as long as it is named (D109), and a tune is a
+        // minute (D113).
+        if is_voice(&sound.name) {
             continue;
         }
         assert!(samples.seconds() < 2.0, "`{}` lasts {} s", sound.name, samples.seconds());

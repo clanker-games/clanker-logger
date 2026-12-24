@@ -238,7 +238,7 @@ fn the_map_screen_turns_to_the_books_pages_and_picks_their_rows() {
     hold(&mut world, Input::NONE, 1);
     let open = world.overview.expect("the map screen");
     assert_eq!((open.page, open.row), (Page::Map, 0));
-    assert_eq!(bar(&world), "Enter/X close  <> page");
+    assert_eq!(bar(&world), "Enter/X close  <> page  Z music on");
     assert!(page_texts(&world).is_empty(), "the map has no page of the book");
     let tick = world.clock.tick;
     // Right: the animals.
