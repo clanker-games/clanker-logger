@@ -11,7 +11,10 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
-- The town waits for you at the church: Mabel and Otto say their vows on the first morning you come, not only on the first one it stands. A game with the church already standing gets its morning too.
+- The game has an ending. The morning the church stands, the town keeps a place for you in its yard: take it for Mabel and Otto's vows, a word from everyone, what you built and the credits. Then the day goes on, and so does your game.
+- The town waits for you every morning until you come, and a game with the church already standing gets its morning too.
+- Mabel and Otto's church is the last building the town asks for, once Rosa's market is back.
+- Rosa and the notice board have a new word for you when the town is whole.
 - Nothing stands in front of the couple at the church door any more.
 
 ## Controls

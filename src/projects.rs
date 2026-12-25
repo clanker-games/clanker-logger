@@ -34,7 +34,8 @@
 //! bell rings at dawn and dusk, heard in town where it hangs; the morning it
 //! stands Mabel and Otto are before its door to renew their vows, with the town
 //! in its yard, until noon, and so every morning until the logger has come and
-//! talked to one of them there (D114); and every seventh day after, two days
+//! taken their place there (D114), which is the game's ending (`ending`,
+//! D115); and every seventh day after, two days
 //! after show night, the townsfolk gather there in the morning.
 //!
 //! The projects are content, here in code, as the asks are. What is taken,
@@ -399,7 +400,7 @@ fn finished(world: &World, project: Project) -> bool {
 /// owned, for its benches; the homes down the lane each once the one before
 /// stands (M18b); the nursery once the second home stands and both maple and
 /// oak have reached stock (M18c); the church once the second home stands and
-/// maple has (M18d).
+/// maple has (M18d), and last of all, once Rosa's market is back (D115).
 pub fn posted(world: &World, project: Project) -> bool {
     !taken(world, project)
         && !finished(world, project)
@@ -410,7 +411,11 @@ pub fn posted(world: &World, project: Project) -> bool {
             Project::Nursery => {
                 built(world, Project::HomeEast) && [Species::Maple, Species::Oak].iter().all(|species| world.known.contains(species))
             }
-            Project::Church => built(world, Project::HomeEast) && world.known.contains(&Species::Maple),
+            Project::Church => {
+                built(world, Project::HomeEast)
+                    && world.known.contains(&Species::Maple)
+                    && crate::quests::done(world, crate::quests::Quest::Market)
+            }
         }
 }
 
@@ -898,13 +903,6 @@ pub fn church_until(world: &World) -> f32 {
     if vows_day(world) { VOWS_UNTIL } else { CHURCH_UNTIL }
 }
 
-/// Whether talking to `who` now is being at the vows: Mabel or Otto, bound for
-/// their place before the church's door, and the logger not there before.
-pub fn at_vows(world: &World, who: Who) -> bool {
-    use crate::folk::Spot;
-    vows_wait(world) && (world.town.folk.iter()).any(|folk| folk.who == who && matches!(folk.goal, Spot::Vows(_)))
-}
-
 /// The logger was at the vows: the town need not wait another morning, and
 /// its mornings at the church go by the week from today.
 pub fn keep_vows(world: &mut World) {
@@ -913,7 +911,8 @@ pub fn keep_vows(world: &mut World) {
 
 /// Where `who` stands on the church's morning: in its yard, but Mabel and
 /// Otto before its door the morning of their vows, when the rest leave the
-/// ground before the two of them open, Rosa in the middle (D114).
+/// ground before the two of them open, and the logger's place in the middle
+/// (D115).
 pub fn church_spot(world: &World, who: Who) -> crate::folk::Spot {
     use crate::folk::Spot;
     match who {
@@ -921,8 +920,10 @@ pub fn church_spot(world: &World, who: Who) -> crate::folk::Spot {
         Who::Otto if vows_day(world) => Spot::Vows(1),
         Who::June if vows_day(world) => Spot::Yard(0),
         Who::Hank if vows_day(world) => Spot::Yard(1),
-        Who::Rosa if vows_day(world) => Spot::Yard(3),
-        _ => Spot::Yard(who as u8),
+        Who::Rosa if vows_day(world) => Spot::Yard(2),
+        Who::Nell if vows_day(world) => Spot::Yard(6),
+        Who::Teo if vows_day(world) => Spot::Yard(7),
+        _ => Spot::Yard(who as u8 + 1),
     }
 }
 
@@ -987,11 +988,18 @@ pub fn bell_frame(world: &World) -> Option<u32> {
     if !built(world, Project::Church) {
         return None;
     }
+    if world.ending.is_some() {
+        return crate::ending::since_stroke(world).and_then(swing);
+    }
     let tick = world.clock.tick;
     let [dusk, _, dawn, _] = world.tuning.clock.bounds();
     let since = [dusk, dawn].into_iter().filter_map(|from| tick.checked_sub(from)).find(|&since| since < BELL_STROKES * BELL_EVERY)?;
-    let since = since % BELL_EVERY;
-    // Out, back through the middle, and out the other way.
+    swing(since % BELL_EVERY)
+}
+
+/// The bell's frame `since` steps after a stroke: out, back through the
+/// middle, and out the other way.
+fn swing(since: u32) -> Option<u32> {
     match since / SWING_BEAT % 4 {
         _ if since >= SWING_STEPS => None,
         0 => Some(0),

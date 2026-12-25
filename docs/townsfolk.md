@@ -164,7 +164,7 @@ The clock's post is 5 m, longer than any order asks for (4 m), so it asks the lo
 **Lines.**
 
 - "This square had a market once. Wagons from three valleys."
-- "The town needs timber to grow again. Maybe you're the one."
+- "The town needs timber to grow again. Maybe you're the one." Once the logger has been at the vows (D115): "The town needed timber, child. It needed you more."
 - "Sit a while. The bench is warm in the afternoon."
 - "Three benches for a square that once sat a hundred. Hm."
 - "My mother sold apples from a maple stall. Forty years, child."
@@ -249,8 +249,21 @@ A suggested order over a game, by what the logger can make when:
 - **Once maple is known:** Otto 3, Hank 3, Rosa 3, last of all: market day.
 - **Down the lane, once Rosa's homes stand (D88):** Nell 1 and Teo 1 in pine, then their maple asks.
 - **For the town, once maple and oak are known and the homes stand:** Hank's nursery, before Otto's and Hank's seed asks if they are not done yet.
-- **Last, once maple is known and the homes stand:** Mabel and Otto's church, with the bell's $1,000 on hand for its last part.
+- **Last, once maple is known, the homes stand and Rosa's market is back (D115):** Mabel and Otto's church, with the bell's $1,000 on hand for its last part.
 
 **The church's morning (D88, M18d).** Once the church stands, everyone spends the morning in its yard, from a little after dawn until about two minutes into the day, until noon on the mornings of the vows (D114), and every seventh day after the one the logger came to (five days after market day once the market is back), and then goes on with their day. Each has a line for it, said first when spoken to that morning: on the vows morning, June: "Mabel and Otto, at the door! I haven't cried at a wedding in years."; Hank: "Otto's got a collar on. Never seen it. Don't tell him I said."; Rosa: "The whole town in one yard, child. Like it was. Like it was."; Nell: "Mum said everyone came to the last one. Now I see why."; Teo: "Gran's crying. I'm not. It's the sawdust. From your beams." On the mornings after, June: "The children sing at church now. Badly. Lovely, though."; Hank: "Church. I stand at the back. Near the door. Old habit."; Rosa: "My mother was married here. Well, where it stands now."; Nell: "Church in the morning, the farm after. Like at home."; Teo: "I check the pews every week. They don't creak. Good benches."; Mabel: "Church this morning, dear. Otto rang the bell himself. Twice."
+
+**The vows, the game's ending (D115).** With the logger in their place in the yard, in turn (`ending::LINES`):
+
+- Mabel: "Stand with us, dear. We kept you a place by the door."
+- Otto: "Thirty years of trains. Never late. Not late today."
+- Mabel: "You were late to the first one, Otto. I waited. I'd wait again."
+- Otto: "I'd say yes again. That's the speech. That's all of it."
+- June: "The children want to cheer. Can they cheer? They're cheering!"
+- Hank: "Good church. Good beams. That's all I'm saying."
+- Nell: "Breakfast at mine, after. The whole town. Mind the hens."
+- Teo: "I looked for a bad joint all morning. There isn't one."
+- Mabel: "You'll stay a while, dear? There's no hurry. There never was."
+- Rosa: "I said this town needed timber, child. It needed you."
 
 Every person's lines hint at their next ask; once it is done, the quest session may swap the line for one that remarks on it.

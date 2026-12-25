@@ -1510,3 +1510,19 @@ Turned down: shorter, softer chugs on a faster beat (overlapping chugs still pul
 - **Checked.** `tests/church.rs`: two mornings missed and the third attended, the lines, the next morning ordinary, an old save, and no pine before anyone in the yard.
 
 Turned down: the vows done as soon as the logger walks into the yard, which a truck driven past could set off; and the town waiting all day, which would empty the square until the logger came.
+
+## D115. The ending: a place at the vows, what was built, and the credits
+
+**Decided** (2026-12-24) by the designer, to "Should I build the closing scene and credits as drafted?" and its four defaults: "for credits, say something like made on clanker-engine by Matthew Holmes". The credits are their words; the rest is the draft's defaults (M16b, `ending-draft.md` on branch `ending-draft`), with the ten lines the agent's first guesses. Built on branch `closing-scene`. The town's page of that draft (M16c) stays *Proposed*.
+
+- **The church morning is the ending.** It answers Open question 2 of `design.md`. On a morning the town waits (D114), until noon, `a` in the church's yard with nobody ahead, or to Mabel or Otto, takes the logger's place (`ending::offered`, "Z take your place"). This stands in for D114's talking to one of them as being there. The others in the yard are talked to as ever.
+- **It plays** (`src/ending.rs`, `World::ending`): the picture fades to the logger in the open place among the town, facing the door; the bell's three strokes; ten boxes, Rosa's last; dark; a page of what was built, with the day, the buildings in the order they went up, the asks and the book; the credits; and the yard again. `a` is the next of it, and `b` skips from the words to the pages.
+- **The clock holds.** The ending steps before all else in the world and nothing else of it steps but the townsfolk where they stand, so no order, animal or tree moves, and the day goes on from the same step. What moves by the clock (faces, water, the bell) goes by the steps it has played.
+- **The view goes past the map's foot** by 56 pixels while the words are said, dark under it, so the talk box covers none of the yard.
+- **Once a game.** `Projects::vows` is set as the yard comes back, skipped or not. The ending itself is not in a save, which is only made asleep.
+- **The church waits for the market.** `posted` asks for Rosa's market day too, so the square is alive when the vows come. A church already taken, framed or standing is as it was.
+- **After.** Rosa's "The town needs timber to grow again. Maybe you're the one." is "The town needed timber, child. It needed you more.", and the notice board with every building up and nothing left to ask says "Nothing to ask. Only thank you."
+- **The asks counted** leave out the two for seeds that the nursery takes off the board undone, so the count can always be filled.
+- **Checked.** `tests/ending.rs`: the whole of it with the clock at the same step, the skip, where and when it is offered, once a game and kept in a save, the pages fitting the screen, everyone in `CREDITS.txt` in the credits, and the board's thanks.
+
+Turned down: a new building or a last great order as the end, more work after the town's story is told; and an end to play, as nothing in the game stops the logger (pillar 2).

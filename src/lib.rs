@@ -49,6 +49,7 @@ pub mod clock;
 pub mod cow;
 pub mod decor;
 pub mod draw;
+pub mod ending;
 pub mod errand;
 pub mod event;
 pub mod felling;
@@ -311,6 +312,8 @@ pub struct World {
     /// The tips seen and the line shown above the hint bar (D89).
     #[serde(default)]
     pub tips: tips::Tips,
+    /// The ending while it plays (D115).
+    pub ending: Option<ending::Ending>,
     /// The progress through the lessons (D95), the engine's (its A150).
     #[serde(default)]
     pub lessons: Lessons,
@@ -651,6 +654,7 @@ impl Game for World {
             overview: None,
             roped: Vec::new(),
             tips: tips::Tips::default(),
+            ending: None,
             lessons: Lessons::default(),
             cow: None,
             truck: None,
@@ -707,6 +711,11 @@ impl Game for World {
         let first = events.len();
         let asleep = clock::asleep(self);
         let input = if asleep { &Input::NONE } else { input };
+        // The ending stops the world while it plays (D115).
+        if ending::step(self, input, events) {
+            self.prev_input = held;
+            return;
+        }
         // The map screen stops the world while it is open (D52).
         if overview::step(self, input) {
             self.prev_input = held;
@@ -886,7 +895,8 @@ impl Game for World {
         book::check(self)?;
         fishing::check(self)?;
         glass::check(self)?;
-        camera::check(self.camera, town::map(self), glass::past(self))
+        ending::check(self)?;
+        camera::check(self.camera, town::map(self), glass::past(self) + ending::past(self))
     }
 
     fn sound(event: &Event) -> Option<&'static str> {
