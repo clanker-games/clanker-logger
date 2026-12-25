@@ -221,3 +221,40 @@ fn how_loud_it_is_set_is_kept_in_the_save_and_on_in_an_older_one() {
     assert_eq!(loaded.music.setting, Setting::Off);
     assert_eq!(save::Kept::default().music, Setting::On);
 }
+
+#[test]
+fn the_tune_fades_under_the_ending_s_bell_and_the_waltz_plays_to_the_credits_and_on() {
+    use logger::ending::{Beat, FADE, LINES};
+    let mut world = world_at("vows");
+    let tuning = world.tuning.music.clone();
+    // The tune of the morning already playing fades for the bell.
+    assert_eq!(begins(&mut world).0, Tune::Town);
+    hold(&mut world, Input::NONE, 60);
+    tap(&mut world, A);
+    let beat = |world: &World| world.ending.map(|ending| ending.beat);
+    assert_eq!(beat(&world), Some(Beat::In));
+    while beat(&world) != Some(Beat::Line(0)) {
+        hold(&mut world, Input::NONE, 1);
+    }
+    assert!(heard(&world).is_empty(), "quiet by the first word");
+    let tick = world.clock.tick;
+    assert_eq!(begins(&mut world), (Tune::Town, secs(tuning.town)));
+    // Left to stand at a word past its end, it begins again soon.
+    hold(&mut world, Input::NONE, Tune::Town.length());
+    assert!(heard(&world).is_empty());
+    assert_eq!(begins(&mut world), (Tune::Town, secs(tuning.town)));
+    // Through the words, the pages and back to the yard with no break.
+    for _ in 0..LINES.len() {
+        tap(&mut world, A);
+    }
+    hold(&mut world, Input::NONE, FADE);
+    assert_eq!(beat(&world), Some(Beat::Built));
+    assert_eq!(heard(&world)[0].level, tuning.level);
+    tap(&mut world, A);
+    assert_eq!(beat(&world), Some(Beat::Credits));
+    tap(&mut world, A);
+    let since = heard(&world)[0].since;
+    hold(&mut world, Input::NONE, FADE);
+    assert_eq!((beat(&world), world.clock.tick > tick), (None, true));
+    assert_eq!(heard(&world)[0].since, since + u64::from(FADE), "it plays on in the yard");
+}

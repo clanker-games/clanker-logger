@@ -94,6 +94,8 @@ fn every_event() -> Vec<Event> {
         Event::TripRefused { why: Burden::Mower },
         Event::Talked { who: logger::folk::Who::Mabel, line: 0 },
         Event::ReadBoard,
+        Event::VowsLine { line: 0 },
+        Event::EndingPage { page: 0 },
         Event::ReadSign { project: logger::projects::Project::Stage },
         Event::QuestTaken { quest: logger::quests::Quest::Fence },
         Event::QuestRefused { quest: logger::quests::Quest::Fence },

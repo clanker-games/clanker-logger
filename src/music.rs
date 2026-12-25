@@ -18,6 +18,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::clock::{self, Part};
 use crate::seasons::{self, Season};
+use crate::ending::Beat;
 use crate::{World, town};
 
 /// The music's tuning: `[music]`.
@@ -139,8 +140,12 @@ pub struct Music {
 }
 
 /// The tune for where the logger is and the hour: none asleep or on the trip,
-/// whose fades the music goes with.
+/// whose fades the music goes with. In the ending (D115) a tune fades as the
+/// bell rings, and from the first word to the credits the town's waltz plays.
 pub fn wanted(world: &World) -> Option<Tune> {
+    if let Some(ending) = world.ending {
+        return (!matches!(ending.beat, Beat::In | Beat::Bell)).then_some(Tune::Town);
+    }
     if clock::asleep(world) || town::traveling(world) {
         return None;
     }
@@ -168,10 +173,11 @@ pub fn wait(tuning: &MusicTuning, last: Option<Tune>, next: Tune) -> u32 {
     })
 }
 
-/// One step of the music, under the map screen too, where the world stands
-/// still and the tune plays on.
+/// One step of the music, under the map screen and through the ending too,
+/// where the world stands still and the tune plays on.
 pub fn step(world: &mut World) {
     let wanted = wanted(world);
+    let ending = world.ending.is_some();
     let asleep = clock::asleep(world);
     let sleep = world.tuning.clock.fade_steps();
     let tuning = &world.tuning.music;
@@ -182,7 +188,9 @@ pub fn step(world: &mut World) {
             music.quiet = 0;
         } else if let Some(next) = wanted {
             music.quiet = music.quiet.saturating_add(1);
-            if music.quiet >= wait(tuning, music.last, next) {
+            // The ending goes at the player's pace, so it has no long quiet.
+            let wait = if ending { steps(tuning.town) } else { wait(tuning, music.last, next) };
+            if music.quiet >= wait {
                 (music.tune, music.at, music.faded, music.quiet) = (Some(next), 0, 0, 0);
             }
         }

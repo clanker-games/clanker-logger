@@ -735,6 +735,7 @@ pub fn rows(world: &World, tab: Tab) -> Vec<Vec<Part>> {
         Tab::Shop => "Nothing for sale.",
         Tab::Sleep | Tab::Make => "",
         Tab::Sell => "Bring goods to sell.",
+        Tab::Asks if crate::ending::nothing_to_ask(world) => "Nothing to ask. Only thank you.",
         Tab::Asks => "Nothing posted yet.",
         Tab::Bed => "Nothing on the bed.",
         Tab::Saw => "The cradle is empty.",

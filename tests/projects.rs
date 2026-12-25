@@ -330,6 +330,8 @@ fn every_sign_fits_the_talk_box_whatever_its_lot_is_at() {
         }
         world.bought.push(Item::Workshop);
         world.known.extend([Species::Maple, Species::Oak]);
+        // The church is posted last, once the market is back (D115).
+        world.quests.done.push(logger::quests::Quest::Market);
         for project in Project::ALL {
             assert!(projects::posted(&world, project), "{project:?} is posted in its turn");
             let who = project.speaker().name();

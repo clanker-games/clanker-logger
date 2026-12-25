@@ -90,9 +90,11 @@ pub fn world(world: &World, d: &mut DrawList) {
         crate::fx::draw_pay(world, d);
         menu::draw(world, d);
         crate::fx::draw_coins(world, d);
+        crate::ending::draw_foot(world, d);
         folk::draw_talk(world, d);
         crate::book::draw_find(world, d);
         overview::draw(world, d);
+        crate::ending::draw(world, d);
         hud::draw(world, d);
         return;
     }
