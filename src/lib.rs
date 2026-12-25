@@ -37,6 +37,7 @@
 //! in `tests/`. `cargo sim` runs it headless; `cargo play` opens its
 //! window.
 
+pub mod achievements;
 pub mod ambient;
 pub mod animals;
 pub mod barn;
@@ -997,6 +998,13 @@ impl Game for World {
     /// the ones no run got to.
     fn goals(&self, goals: &mut Goals) {
         self.lessons.goals(lessons::LESSONS, goals);
+    }
+
+    /// What a player may earn, once and for good (D116).
+    const ACHIEVEMENTS: &'static [Achievement] = achievements::ACHIEVEMENTS;
+
+    fn achievements(&self, _seat: u32, earned: &mut Earned) {
+        achievements::say(self, earned);
     }
 
     /// A slot's line on the title screen (D92): the day the save wakes to and

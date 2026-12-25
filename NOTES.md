@@ -17,6 +17,8 @@ v0.3, dated today, and commits nothing. -->
 - Rosa and the notice board have a new word for you when the town is whole.
 - Logger has music: a short, quiet tune now and then for each season, one for the night and one for the town, with quiet in between.
 - Nothing stands in front of the couple at the church door any more.
+- There are nineteen achievements to earn, three of them hidden until you do, from your first tree to every animal and fish in the book. What your saves already show counts when you load them.
+- Signed in, your friends see what you earned in the launcher's Feed, and you see theirs.
 
 ## Controls
 
@@ -27,6 +29,8 @@ v0.3, dated today, and commits nothing. -->
 - On a morning the town waits for you at the church, a line above the hint bar says so.
 
 ## Fixes
+
+- Otto takes the oak he asked for off the truck, 3 m or longer. Once you had said yes, he never could.
 
 # v0.21 · 2026-12-23
 

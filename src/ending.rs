@@ -271,11 +271,8 @@ pub fn nothing_to_ask(world: &World) -> bool {
 /// is in the book.
 pub fn counts(world: &World) -> [(&'static str, usize, usize); 3] {
     use crate::quests::Quest;
-    let nursery = projects::built(world, Project::Nursery);
     let done = world.quests.done.len();
-    let asks = (Quest::ALL.iter())
-        .filter(|quest| crate::quests::done(world, **quest) || !(nursery && matches!(quest, Quest::Oaks | Quest::Maples)))
-        .count();
+    let asks = Quest::ALL.into_iter().filter(|&quest| !crate::quests::closed(world, quest)).count();
     let (animals, fish) = (&crate::book::ANIMALS[..], crate::book::fishes());
     [
         ("Asks done", done, asks),

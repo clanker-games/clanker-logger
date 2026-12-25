@@ -267,6 +267,10 @@ Every tool keeps a use after the next one arrives. *Proposed* (D13). The axe kee
 - Each season has an animal of its own, seen in no other: the snow hare in winter, the fawn in spring, the turtle at the water's edge in summer, the goose on the water in fall.
 - Binoculars, held up with `b` at home, swing the view far ahead so a wary animal can be watched from where it does not mind.
 
+## Achievements
+
+**Decided** (D116): nineteen, the engine's (its A206), said over the picture as each is earned, kept once for the player whatever the slot, and shown in the launcher to them and their friends. They mark what the game already holds: the first tree, the far places opened, the town built, the book filled, a year worked. Nothing in the game comes of one.
+
 ## Never
 
 - A physics engine, or anything that tumbles, snags or wedges. (D2)

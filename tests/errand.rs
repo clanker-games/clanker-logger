@@ -16,7 +16,7 @@ use engine::prelude::*;
 use logger::errand::{self, Part, Stop};
 use logger::hud::{hints, line};
 use logger::menu::{Offer, Tab};
-use logger::quests::Quest;
+use logger::quests::{self, Quest};
 use logger::town::{self, Burden, Place};
 use logger::warehouse::TakeRefusal;
 use logger::{Armful, Event, Facing, Good, Item, Piece, Species, Store, World, overview};
@@ -297,6 +297,41 @@ fn at_a_house_on_the_south_side_the_logger_gets_out_south() {
     let truck = errand::rect(&world).unwrap();
     assert_eq!(world.player.facing, Facing::Down);
     assert!(world.player.body.rect().y >= truck.bottom());
+}
+
+/// Otto's oak is asked for by a least length (D87), and is too heavy to carry:
+/// the truck's bed is its one way to him.
+#[test]
+fn the_bed_hands_otto_his_oak_of_three_meters_or_longer_as_the_menu_is_played() {
+    let mut world = World::new(1, priced("truck_parked"));
+    world.known.push(Species::Oak);
+    world.quests.taken = vec![Quest::Oaks];
+    let it = *errand::errand(&world).unwrap();
+    let bed = errand::bed(it.at, it.facing);
+    let feet = world.player.feet();
+    // Six with a 4 m quarter among them, five and one too short, and the last.
+    for (load, given) in [(vec![6, 6, 8, 6, 6, 6], 6), (vec![6, 6, 6, 6, 6, 5], 11), (vec![6], 12)] {
+        let short = load.contains(&5);
+        let pieces = load.into_iter().map(|half| piece(&mut world, Species::Oak, half)).collect();
+        let truck = world.truck.as_mut().unwrap();
+        truck.goods.clear();
+        truck.load = pieces;
+        world.town.talk = None;
+        world.player = logger::Player::standing_at((bed.center().x as i32, feet.y as i32));
+        world.player.facing = Facing::Down;
+        press(&mut world, A);
+        assert_eq!(tab(&world), Some((Store::Truck, Tab::Bed)));
+        assert!(logger::menu::lines(&world)[2].contains("for Otto"), "{:?}", logger::menu::lines(&world));
+        assert_eq!(offer(&world), Offer::Deliver);
+        let events = no_calls(press(&mut world, A));
+        match given {
+            12 => assert!(matches!(events[..], [Event::QuestDone { quest: Quest::Oaks, .. }]), "{events:?}"),
+            _ => assert!(matches!(events[..], [Event::Given { quest: Quest::Oaks, given: so_far, .. }] if so_far == given), "{events:?}"),
+        }
+        let left: Vec<u32> = world.truck.as_ref().unwrap().load.iter().map(|piece| piece.half_meters).collect();
+        assert_eq!(left, if short { vec![5] } else { vec![] }, "only the short one is not his");
+    }
+    assert!(quests::done(&world, Quest::Oaks));
 }
 
 #[test]

@@ -1,0 +1,25 @@
+{
+  "achievements": 1,
+  "game": "logger",
+  "list": [
+    { "name": "timber", "title": "Timber!", "text": "Fell your first tree" },
+    { "name": "something_back", "title": "Something back", "text": "Plant a sapling" },
+    { "name": "good_company", "title": "Good company", "text": "Buy the cow" },
+    { "name": "good_neighbor", "title": "Good neighbor", "text": "Do a favor for someone in town" },
+    { "name": "far_bank", "title": "The far bank", "text": "Mend the broken bridge" },
+    { "name": "cabin", "title": "A roof out there", "text": "Make the old cabin whole" },
+    { "name": "old_fires", "title": "Old fires", "text": "Fire the kiln at the cabin" },
+    { "name": "all_aboard", "title": "All aboard", "text": "Open the rail station" },
+    { "name": "gentle_giant", "title": "Gentle giant", "text": "Fell a giant oak" },
+    { "name": "market_day", "title": "Market day", "text": "Bring the market back to the square" },
+    { "name": "town_again", "title": "A town again", "text": "Build every one of the town's projects" },
+    { "name": "every_favor", "title": "Friend to everyone", "text": "Do every favor the town asks" },
+    { "name": "quiet_eyes", "title": "Quiet eyes", "text": "Find an animal for the book" },
+    { "name": "naturalist", "title": "Naturalist", "text": "Find every animal in the book" },
+    { "name": "angler", "title": "Angler", "text": "Catch every fish in the book" },
+    { "name": "four_seasons", "title": "Four seasons", "text": "Work a whole year" },
+    { "name": "vows", "title": "Forty years wed", "text": "Be there for Mabel and Otto's vows", "hidden": true },
+    { "name": "old_whiskers", "title": "Old Whiskers", "text": "Catch the old one in Hank's pond", "hidden": true },
+    { "name": "first_light", "title": "First light", "text": "See the white stag", "hidden": true }
+  ]
+}
