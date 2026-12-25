@@ -558,6 +558,11 @@ pub fn press(world: &mut World, input: &Input, events: &mut Vec<Event>) -> bool 
         return false;
     }
     let fresh = input.newly_pressed(&world.prev_input);
+    // The logger's place at the vows (D115).
+    if fresh.a && crate::ending::offered(world) {
+        crate::ending::begin(world);
+        return true;
+    }
     if world.town.talk.is_some() || (door(world).is_none() && folk::ahead(world).is_some()) {
         return folk::press(world, input, events);
     }

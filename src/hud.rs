@@ -92,6 +92,9 @@ pub fn hints(world: &World) -> Vec<Hint> {
     if crate::clock::asleep(world) || town::traveling(world) {
         return Vec::new();
     }
+    if world.ending.is_some() {
+        return crate::ending::hints(world);
+    }
     if let Some(open) = world.overview {
         // The asks' list moves where it holds more than fits (D99); the
         // book's pages (D101) are picked from.
@@ -104,8 +107,11 @@ pub fn hints(world: &World) -> Vec<Hint> {
         hints.push(key("<>", "page"));
         if open.page != crate::overview::Page::Map {
             hints.push(key("^v", "pick"));
+        } else {
+            // How loud the music is, which `a` turns (D113).
+            hints.push(key(buttons::A, world.music.setting.name()));
         }
-        return hints;
+        return fit(hints);
     }
     let mut hints = keys(world);
     if world.menu.is_none() && world.rail.held_back {
@@ -214,6 +220,9 @@ fn keys(world: &World) -> Vec<Hint> {
         // Whose home they stand before (D104).
         if let Some(name) = town::before(world) {
             hints.push(note(&name));
+        }
+        if crate::ending::offered(world) {
+            return vec![key(buttons::A, "take your place")];
         }
         if let Some(store) = town::door(world) {
             hints.push(key(buttons::A, store.sign()));

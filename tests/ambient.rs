@@ -90,11 +90,12 @@ fn at_the_tractors_wheel_the_engine_chugs_faster_driven_and_no_feet_fall() {
     assert!(engines(&held(&mut world, RIGHT, 120)).is_empty());
 }
 
-/// The voices the world names this frame, for the one seat.
+/// The voices the world names this frame, for the one seat, but the music's
+/// (D113, `tests/music.rs`).
 fn voices(world: &World) -> Vec<Voice> {
     let mut voices = Voices::new();
     world.voices(0, &mut voices);
-    voices.list().to_vec()
+    (voices.list().iter()).filter(|voice| !voice.sound.starts_with("music_")).copied().collect()
 }
 
 #[test]

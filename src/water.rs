@@ -145,10 +145,11 @@ pub struct Splash {
 }
 
 /// Steps since the first morning, from the clock: it runs in town too, and sleep
-/// jumps it on behind the fade.
+/// jumps it on behind the fade. While the ending plays, its own steps, the
+/// clock standing still (D115).
 pub fn time(world: &World) -> u64 {
     let day = u64::from(world.tuning.clock.length());
-    u64::from(world.clock.day.saturating_sub(1)) * day + u64::from(world.clock.tick)
+    u64::from(world.clock.day.saturating_sub(1)) * day + u64::from(world.clock.tick) + crate::ending::played(world)
 }
 
 /// Whether `cell` is of the kind of the water.

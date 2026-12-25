@@ -317,6 +317,10 @@ pub enum Event {
     TripRefused { why: town::Burden },
     /// The logger talked to `who` in town, who said their line `line` (D54).
     Talked { who: folk::Who, line: u32 },
+    /// Line `line` of the ending is said (D115).
+    VowsLine { line: u32 },
+    /// Page `page` of the ending opened: what was built, then the credits.
+    EndingPage { page: u32 },
     /// The logger read the notice board on the town square (D54), which opens
     /// its menu of asks (D55).
     ReadBoard,

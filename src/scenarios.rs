@@ -12,7 +12,7 @@ use crate::{
 };
 
 /// Every start there is.
-pub const STARTS: [&str; 108] = [
+pub const STARTS: [&str; 109] = [
     "clearing",
     "by_tree",
     "behind_tree",
@@ -88,6 +88,7 @@ pub const STARTS: [&str; 108] = [
     "nursery_built",
     "church",
     "church_built",
+    "vows",
     "barn_ready",
     "roped",
     "barn",
@@ -1126,6 +1127,28 @@ pub fn build(world: &mut World, name: &str) {
             let stop = (world.town.map.spawns_of("stop_church").next()).expect("the town has a church stop");
             world.player = Player::on_cell(&world.town.map, Cell::new(stop.col + 1, stop.row - 3));
             world.player.facing = Facing::Down;
+        }
+        // `church_built` with the nursery standing too, the market back and
+        // most asks done, some of the book found, and the logger in the yard
+        // before their place (D115): `a` begins the ending.
+        "vows" => {
+            build(world, "church_built");
+            world.known.push(Species::Oak);
+            world.bought.push(Item::Truck);
+            let today = world.clock.day;
+            world.projects.built.insert(3, (crate::projects::Project::Nursery, today));
+            world.quests.done = (crate::quests::Quest::ALL.into_iter())
+                .filter(|quest| !matches!(quest, crate::quests::Quest::NellTable | crate::quests::Quest::TeoChairs))
+                .collect();
+            world.quests.market_from = today + 3;
+            for entry in crate::book::ANIMALS.into_iter().take(11).chain(crate::book::fishes().into_iter().take(5)) {
+                crate::book::record(world, entry, if entry.is_fish() { 20 } else { 0 }, &mut Vec::new());
+            }
+            crate::town::reshape(world);
+            world.town.folk = crate::folk::settle(world, world.clock.tick);
+            let place = (world.town.map.spawns_of(crate::projects::YARD).nth(crate::ending::PLACE)).expect("the yard has the logger's place");
+            world.player = Player::on_cell(&world.town.map, Cell::new(place.col + 4, place.row));
+            world.player.facing = Facing::Up;
         }
         // At the wheel of the truck at the west road's end, a cell south of
         // where it waits, clear of the pine the road bends round, facing the

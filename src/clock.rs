@@ -323,7 +323,7 @@ pub fn brightness(world: &World) -> f32 {
         None => 1.0,
         Some(sleep) => ((sleep as f32 - fade).abs() / fade).min(1.0),
     };
-    sleep.min(town::brightness(world))
+    sleep.min(town::brightness(world)).min(crate::ending::brightness(world))
 }
 
 /// The tag of the moon and the stars over the dark of sleep's fade.

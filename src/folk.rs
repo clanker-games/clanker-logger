@@ -294,7 +294,7 @@ impl Who {
             ],
             Who::Rosa => &[
                 ("This square had a market once. Wagons from three valleys.", Some(Quest::Market)),
-                ("The town needs timber to grow again. Maybe you're the one.", None),
+                (HOPE, None),
                 ("Sit a while. The bench is warm in the afternoon.", None),
                 ("Three benches for a square that once sat a hundred. Hm.", Some(Quest::Bench)),
                 ("My mother sold apples from a maple stall. Forty years, child.", None),
@@ -642,6 +642,8 @@ pub enum Say {
     Sign(Project),
     /// What of an ask was left by its giver's door, the box's `who`.
     Left(Quest),
+    /// A line of the ending's (D115), an index into `ending::LINES`.
+    Vows(u32),
 }
 
 /// The talk box, while it is open: who, and what they said.
@@ -691,6 +693,7 @@ impl Talk {
             }
             Say::Framed(project) => project.thanks().to_string(),
             Say::Sign(project) => projects::sign(world, project).join(" "),
+            Say::Vows(line) => crate::ending::LINES[line as usize].1.to_string(),
             Say::Left(quest) if quests::done(world, quest) => {
                 format!("Left for {}, the last of it. The pay was under the mat.", self.who.name())
             }
@@ -733,7 +736,9 @@ pub fn lines(world: &World, who: Who) -> Vec<&'static str> {
     }
     for &(line, hint) in who.lines() {
         if !hint.is_some_and(|quest| quests::done(world, quest)) {
-            lines.push(line);
+            // Rosa's hope for the town, once it has come true (D115).
+            let come_true = line == HOPE && world.projects.vows.is_some();
+            lines.push(if come_true { HOPE_COME_TRUE } else { line });
         }
     }
     lines.extend(quests::remembered(world, who));
@@ -877,6 +882,10 @@ pub fn settle(world: &World, tick: u32) -> Vec<Folk> {
         .collect()
 }
 
+/// Rosa's line of what the town needs, and what it is after the ending (D115).
+pub const HOPE: &str = "The town needs timber to grow again. Maybe you're the one.";
+pub const HOPE_COME_TRUE: &str = "The town needed timber, child. It needed you more.";
+
 /// The box ahead of the logger's feet that a person must be in to be talked to.
 fn reach(world: &World) -> Rect {
     let feet = world.player.feet();
@@ -955,9 +964,7 @@ pub fn talking(world: &World) -> bool {
 /// (D55). Talking to someone with an ask of theirs taken, they take what of it
 /// the logger holds (D59), and thank them for it all or say how much they have,
 /// or say what they still hope
-/// for; otherwise they say their next line. Mabel or Otto before the church's
-/// door on the morning of their vows speak of nothing else first, and the
-/// logger has been to them (D114). Returns whether the box or the
+/// for; otherwise they say their next line. Returns whether the box or the
 /// board's menu is open, which holds the logger still.
 pub fn press(world: &mut World, input: &Input, events: &mut Vec<Event>) -> bool {
     let fresh = input.newly_pressed(&world.prev_input);
@@ -1006,14 +1013,6 @@ pub fn press(world: &mut World, input: &Input, events: &mut Vec<Event>) -> bool 
             return true;
         }
     };
-    if projects::at_vows(world, who) {
-        projects::keep_vows(world);
-        events.push(Event::Talked { who, line: 0 });
-        world.town.talk = Some(Talk { who, say: Say::Line(0) });
-        world.player.walk = 0;
-        world.player.idle = 0;
-        return true;
-    }
     let say = match quests::due(world, who) {
         Some(quest) if quests::ready(world, quest) => match quests::give(world, quest, events) {
             true => Say::Thanks(quest),

@@ -1497,6 +1497,23 @@ Turned down: shorter, softer chugs on a faster beat (overlapping chugs still pul
 - **Moths.** Up to three round each lit lamp on a dry night but winter's.
 - **What it costs.** Release, medians of 100 frames each from 13 starts, before and after one after the other on one machine: draw and raster 3.1 ms before and 3.1 ms after on average, the step under 0.1 ms in both. Not measured on a phone.
 
+## D113. Music: a short tune now and then, and quiet between
+
+**Built** (2026-12-24) at the designer's "Draft ending and add music", on branch `music`. It answers Open question 7, and D30's turning music down, which stood while the engine played only one-shot sounds. Every choice below is the agent's, for the designer to hear and judge.
+
+- **Six tunes.** One for each season's days, one from dusk to morning, and one for the town by day (`music::wanted`), about a minute each. They are a family: spring's tune, mi re do sol la do on a fingerpicked guitar, is winter's played slowly on a felt piano, with bells of ice, and fall's in a minor key as a waltz; summer is a lazy guitar and bass, the night a thumb piano over held strings, and the town a small waltz for an accordion. A new game begins on winter's last day, so the first sleep brings the same tune thawed.
+- **More quiet than music.** A tune plays once through and is followed by two minutes of quiet (`[music] rest`), so about a third of a day has music. It never goes round: D106 was found "over stimulating", and a tune heard forty times a day would be worse than none.
+- **It moves with the logger.** The town's tune begins as they come into town, dusk's and home's after 20 seconds. A tune cut short fades over three seconds, and by the dark of a sleep. It plays on under the map screen, and stops with the game under Esc.
+- **In the ending** (D115) a tune playing fades as the logger takes their place and the church's bell begins, and two seconds after the first word the town's waltz begins and plays through the words, what was built and the credits, as long as the player takes over them, from its start again if it ends, and on into the yard. The credits do not name the music: nobody else made it, and "by Matthew Holmes" covers the game.
+- **Quiet.** `[music] level`, 0.045, puts a tune at about -44 dB a second, measured in `sim run --mix`: 18 dB under a second of chopping, about the tractor driven, and over the truck's engine, the gusts and the footfalls. First set at 0.07, 4 dB louder, it stood well over every small sound D106 had turned down. Every tune's file is as loud as the others, so one number moves them all.
+- **Turned down on its own.** `a` on the map screen turns the music on, soft (half its level) and off, named on the hint bar, and the save keeps it. The engine's Esc menu has one `Sound` for everything and a game can add no row to it. A `Music` row there would be a change to the engine: a game naming which of its voices are music, the menu's second volume over them, and the choice kept in `settings.json`. It would serve every game, and is left for the designer to ask for.
+- **Made, not recorded.** `scripts/make_music.py` writes the tunes from text, a note at a time, its guitar, piano, bars, reeds and bass each a sum of partials that die at their own rates. Nobody else's recording or tune is in them, so `CREDITS.txt` has nothing to add. To change a tune, edit its notes and run the script; to use a composer's, put a WAV file in its place and set its length in `music::LENGTHS`, which a test asks for.
+- **Small.** The engine reads music as a WAV file, a whole one, and a minute at the usual quality is 5 MB. These are one channel of 8-bit samples at 16,000 a second, a megabyte a minute and half that in a zip, the hiss of the rounding moved out of the 3 to 4 kHz the ear hears best. The web zip grows by about 3 MB, from 4.6.
+- **State.** `World::music` counts the steps since the tune began, so a replay and a restored run hear the same; only the setting is saved, and a load begins its morning with the season's tune.
+- **Checked.** `tests/music.rs`: each season, the night and the town has its own; each file's length and its silent end; once through and then quiet; a day's share; the fades at dusk, asleep and into town; the setting, its hint and the save; and a drive with a train going by, on, soft and off, every sound but the music the same.
+
+Turned down: the notes played one by one as voices, which would cost no download but falls out of time wherever a frame is late; tunes in `sounds.toml`, which stop at ten seconds; music all day long; and a tune under the title screen, where the engine holds a game's voices.
+
 ## D114. The church's morning waits for the logger
 
 **Decided** (2026-12-24) by the designer: "Build the fix", to the first piece of the ending's draft (M16a, `ending-draft.md` on branch `ending-draft`). Built on branch `church-morning`. The rest of that draft, the scene, the credits and the town's page, stays *Proposed*. The lines and noon are the agent's first guesses.
@@ -1510,3 +1527,19 @@ Turned down: shorter, softer chugs on a faster beat (overlapping chugs still pul
 - **Checked.** `tests/church.rs`: two mornings missed and the third attended, the lines, the next morning ordinary, an old save, and no pine before anyone in the yard.
 
 Turned down: the vows done as soon as the logger walks into the yard, which a truck driven past could set off; and the town waiting all day, which would empty the square until the logger came.
+
+## D115. The ending: a place at the vows, what was built, and the credits
+
+**Decided** (2026-12-24) by the designer, to "Should I build the closing scene and credits as drafted?" and its four defaults: "for credits, say something like made on clanker-engine by Matthew Holmes". The credits are their words; the rest is the draft's defaults (M16b, `ending-draft.md` on branch `ending-draft`), with the ten lines the agent's first guesses. Built on branch `closing-scene`. The town's page of that draft (M16c) stays *Proposed*.
+
+- **The church morning is the ending.** It answers Open question 2 of `design.md`. On a morning the town waits (D114), until noon, `a` in the church's yard with nobody ahead, or to Mabel or Otto, takes the logger's place (`ending::offered`, "Z take your place"). This stands in for D114's talking to one of them as being there. The others in the yard are talked to as ever.
+- **It plays** (`src/ending.rs`, `World::ending`): the picture fades to the logger in the open place among the town, facing the door; the bell's three strokes; ten boxes, Rosa's last; dark; a page of what was built, with the day, the buildings in the order they went up, the asks and the book; the credits; and the yard again. `a` is the next of it, and `b` skips from the words to the pages.
+- **The clock holds.** The ending steps before all else in the world and nothing else of it steps but the townsfolk where they stand, so no order, animal or tree moves, and the day goes on from the same step. What moves by the clock (faces, water, the bell) goes by the steps it has played.
+- **The view goes past the map's foot** by 56 pixels while the words are said, dark under it, so the talk box covers none of the yard.
+- **Once a game.** `Projects::vows` is set as the yard comes back, skipped or not. The ending itself is not in a save, which is only made asleep.
+- **The church waits for the market.** `posted` asks for Rosa's market day too, so the square is alive when the vows come. A church already taken, framed or standing is as it was.
+- **After.** Rosa's "The town needs timber to grow again. Maybe you're the one." is "The town needed timber, child. It needed you more.", and the notice board with every building up and nothing left to ask says "Nothing to ask. Only thank you."
+- **The asks counted** leave out the two for seeds that the nursery takes off the board undone, so the count can always be filled.
+- **Checked.** `tests/ending.rs`: the whole of it with the clock at the same step, the skip, where and when it is offered, once a game and kept in a save, the pages fitting the screen, everyone in `CREDITS.txt` in the credits, and the board's thanks.
+
+Turned down: a new building or a last great order as the end, more work after the town's story is told; and an end to play, as nothing in the game stops the logger (pillar 2).

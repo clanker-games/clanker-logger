@@ -171,13 +171,23 @@ fn on_sale(world: &World) -> Vec<Item> {
         .collect()
 }
 
-/// Whether something covers the band: the map screen, the talk box, sleep or
-/// the trip, when a line waits and its clock stands still.
+/// Whether something covers the band: the ending, the map screen, the talk
+/// box, sleep or the trip, when a line waits and its clock stands still.
 fn covered(world: &World) -> bool {
-    crate::overview::open(world)
+    world.ending.is_some()
+        || crate::overview::open(world)
         || crate::folk::talking(world)
         || crate::clock::asleep(world)
         || crate::town::traveling(world)
+}
+
+/// The logger has come to the church (D115): the line that they are waited for
+/// goes.
+pub fn come(world: &mut World) {
+    world.tips.queue.retain(|note| *note != Note::Vows);
+    if matches!(world.tips.showing, Some((Note::Vows, _))) {
+        world.tips.showing = None;
+    }
 }
 
 /// Queues `tip` unless it has been seen.

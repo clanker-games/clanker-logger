@@ -297,11 +297,12 @@ fn old_smoke_breaks_up_as_it_drifts() {
     assert!(seen.len() == 2 && seen[0] > seen[1] && seen[1] > 0.0, "the oldest under, with the most holes: {seen:?}");
 }
 
-/// The voices the world names this frame, for the one seat.
+/// The voices the world names this frame, for the one seat, but the music's
+/// (D113, `tests/music.rs`).
 fn voices(world: &World) -> Vec<Voice> {
     let mut voices = Voices::new();
     world.voices(0, &mut voices);
-    voices.list().to_vec()
+    (voices.list().iter()).filter(|voice| !voice.sound.starts_with("music_")).copied().collect()
 }
 
 #[test]
