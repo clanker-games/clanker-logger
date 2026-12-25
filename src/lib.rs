@@ -37,6 +37,7 @@
 //! in `tests/`. `cargo sim` runs it headless; `cargo play` opens its
 //! window.
 
+pub mod achievements;
 pub mod ambient;
 pub mod animals;
 pub mod barn;
@@ -968,7 +969,7 @@ impl Game for World {
     }
 
     /// The tunes, whose volume the shipped player's menu has a row for, `Music`
-    /// under `Sound`, and keeps (the engine's A205, D113).
+    /// under `Sound`, and keeps (the engine's A208, D113).
     const MUSIC: &'static [&'static str] = music::NAMES;
 
     /// The shipped player's Esc menu (the engine's A138) has `Resume`, `Sound`,
@@ -1001,6 +1002,13 @@ impl Game for World {
     /// the ones no run got to.
     fn goals(&self, goals: &mut Goals) {
         self.lessons.goals(lessons::LESSONS, goals);
+    }
+
+    /// What a player may earn, once and for good (D116).
+    const ACHIEVEMENTS: &'static [Achievement] = achievements::ACHIEVEMENTS;
+
+    fn achievements(&self, _seat: u32, earned: &mut Earned) {
+        achievements::say(self, earned);
     }
 
     /// A slot's line on the title screen (D92): the day the save wakes to and

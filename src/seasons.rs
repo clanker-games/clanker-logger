@@ -112,6 +112,11 @@ pub enum Weather {
     Snow,
 }
 
+/// The days in a year.
+pub fn year(tuning: &SeasonsTuning) -> u32 {
+    4 * tuning.days.max(1)
+}
+
 /// Day `day`'s place in the year, from 0 on the first day of winter: a new
 /// game's day 1 is winter's `start_day` (D103).
 pub fn year_day(tuning: &SeasonsTuning, day: u32) -> u32 {
@@ -128,7 +133,7 @@ pub fn of_day(tuning: &SeasonsTuning, day: u32) -> Season {
 /// the second year when the game starts late in it.
 pub fn first_day_of(tuning: &SeasonsTuning, season: Season) -> u32 {
     let days = tuning.days.max(1);
-    let year = days * 4;
+    let year = year(tuning);
     let index = Season::ALL.iter().position(|&each| each == season).unwrap_or(0) as u32;
     let offset = year_day(tuning, 1);
     (index * days + year - offset) % year + 1

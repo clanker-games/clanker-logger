@@ -499,31 +499,28 @@ pub fn load_name(world: &World, load: Load) -> String {
     }
 }
 
-/// What an ask would want of a load to take it.
-fn want_of(world: &World, load: Load) -> Option<quests::Want> {
-    let truck = world.truck.as_ref()?;
-    Some(match load {
-        Load::Piece(index) => {
-            let piece = truck.load.get(index)?;
-            quests::Want::Logs(piece.species, piece.half_meters)
-        }
-        Load::Goods(index) => quests::Want::Goods(truck.goods.get(index)?.good),
-    })
+/// Whether `quest` asks for what a load is: by the same rule it is counted
+/// and taken off the bed by, so a longer log will do where the ask says so.
+fn wanted_by(world: &World, quest: Quest, load: Load) -> bool {
+    let Some(truck) = &world.truck else { return false };
+    let want = quest.wants().0;
+    match load {
+        Load::Piece(index) => truck.load.get(index).is_some_and(|piece| quests::wants_piece(want, piece)),
+        Load::Goods(index) => truck.goods.get(index).is_some_and(|goods| want == quests::Want::Goods(goods.good)),
+    }
 }
 
 /// The ask taken that wants a load, wherever the truck is: the one it is for.
 pub fn asked_for(world: &World, load: Load) -> Option<Quest> {
-    let want = want_of(world, load)?;
-    (world.quests.taken.iter().copied()).find(|&quest| quest.wants().0 == want && quests::still(world, quest) > 0)
+    (world.quests.taken.iter().copied()).find(|&quest| wanted_by(world, quest, load) && quests::still(world, quest) > 0)
 }
 
 /// The ask a load would go to, unloaded at the truck's stop: of someone who
 /// lives there, taken, wanting it, and taking it now.
 pub fn delivers(world: &World, load: Load) -> Option<Quest> {
     let stop = parked_at(world)?;
-    let want = want_of(world, load)?;
     (world.quests.taken.iter().copied()).find(|&quest| {
-        stop.lives(quest.giver()) && quest.wants().0 == want && quests::takes(world, quest, quests::on_bed(world, quest))
+        stop.lives(quest.giver()) && wanted_by(world, quest, load) && quests::takes(world, quest, quests::on_bed(world, quest))
     })
 }
 

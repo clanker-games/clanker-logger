@@ -414,7 +414,16 @@ pub fn posted(world: &World, quest: Quest) -> bool {
         && crate::projects::moved_in(world, quest.giver())
         && quest.after().is_none_or(|before| done(world, before))
         && (species == Species::Pine || world.known.contains(&species))
-        && !(matches!(quest, Quest::Oaks | Quest::Maples) && crate::projects::built(world, crate::projects::Project::Nursery))
+        && !closed(world, quest)
+}
+
+/// Whether `quest` is one the town no longer asks and never will: Otto's oak
+/// or Hank's maple, not taken by the time the nursery stood (M18c).
+pub fn closed(world: &World, quest: Quest) -> bool {
+    matches!(quest, Quest::Oaks | Quest::Maples)
+        && !taken(world, quest)
+        && !done(world, quest)
+        && crate::projects::built(world, crate::projects::Project::Nursery)
 }
 
 /// The board's rows: every ask posted or taken, in the board's order.
@@ -433,7 +442,7 @@ pub fn still(world: &World, quest: Quest) -> u32 {
 }
 
 /// Whether `want` is a log `piece`.
-fn wants_piece(want: Want, piece: &crate::Piece) -> bool {
+pub fn wants_piece(want: Want, piece: &crate::Piece) -> bool {
     match want {
         Want::Goods(_) => false,
         Want::Logs(species, half_meters) => piece.species == species && piece.half_meters == half_meters,

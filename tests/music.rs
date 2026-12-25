@@ -9,7 +9,7 @@ use engine::assets::Assets;
 use engine::prelude::*;
 use logger::music::{self, Tune};
 use logger::town::Place;
-use logger::{World, clock, seasons};
+use logger::{World, clock, save, seasons};
 
 const A: Input = Input { a: true, ..Input::NONE };
 const START: Input = Input { start: true, ..Input::NONE };
@@ -226,4 +226,21 @@ fn the_music_the_menu_turns_is_every_tune_and_no_other_sound() {
     for sound in assets.sounds() {
         assert_eq!(World::MUSIC.contains(&sound.name.as_str()), sound.name.starts_with("music_"), "{}", sound.name);
     }
+}
+
+/// What a save of v0.22 has: all of today's, and the map screen's on, soft or
+/// off.
+#[derive(serde::Serialize)]
+struct Old {
+    #[serde(flatten)]
+    kept: save::Kept,
+    music: &'static str,
+}
+
+#[test]
+fn a_save_with_the_old_setting_loads_without_it() {
+    let world = world_at("clearing");
+    let load = |save: &Save| World::load(1, world.tuning.clone(), save).expect("it loads");
+    let old = Old { kept: save::kept(&world), music: "off" };
+    assert!(load(&Save::of(&old)) == load(&Save::of(&old.kept)));
 }

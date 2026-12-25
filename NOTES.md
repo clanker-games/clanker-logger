@@ -11,22 +11,38 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+## Controls
+
+- The menu Esc opens has a `Music` row under `Sound`, which turns the music down or off and leaves the other sounds alone. The choice is kept for the next time you play. On a phone, the button with three bars at the top right opens that menu, and a tap on the left or right of the row turns it. It takes the place of `a` on the map, so music you had set to soft or off there is on again until you turn it here.
+
+## Interface
+
+## Fixes
+
+# v0.22 · 2026-12-25
+
+## Gameplay
+
 - The game has an ending. The morning the church stands, the town keeps a place for you in its yard: take it for Mabel and Otto's vows, a word from everyone, what you built and the credits. Then the day goes on, and so does your game.
 - The town waits for you every morning until you come, and a game with the church already standing gets its morning too.
 - Mabel and Otto's church is the last building the town asks for, once Rosa's market is back.
 - Rosa and the notice board have a new word for you when the town is whole.
 - Logger has music: a short, quiet tune now and then for each season, one for the night and one for the town, with quiet in between.
 - Nothing stands in front of the couple at the church door any more.
+- There are nineteen achievements to earn, three of them hidden until you do, from your first tree to every animal and fish in the book. What your saves already show counts when you load them.
+- Signed in, your friends see what you earned in the launcher's Feed, and you see theirs.
 
 ## Controls
 
-- The menu Esc opens has a `Music` row under `Sound`, which turns the music down or off and leaves the other sounds alone. The choice is kept for the next time you play. On a phone, the button with three bars at the top right opens that menu, and a tap on the left or right of the row turns it.
+- On the map, `a` turns the music on, soft or off, apart from the other sounds. The choice is kept with your save.
 
 ## Interface
 
 - On a morning the town waits for you at the church, a line above the hint bar says so.
 
 ## Fixes
+
+- Otto takes the oak he asked for off the truck, 3 m or longer. Once you had said yes, he never could.
 
 # v0.21 · 2026-12-23
 
