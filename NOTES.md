@@ -17,6 +17,12 @@ v0.3, dated today, and commits nothing. -->
 
 ## Fixes
 
+# v0.24 · 2026-12-25
+
+## Gameplay
+
+- Oak can no longer run out for good. With every giant oak felled, the farm now sells acorns, so you can grow a new one, even if Otto never had his oak and there is no nursery. A town that was stuck for want of oak can be finished.
+
 # v0.23 · 2026-12-25
 
 ## Controls

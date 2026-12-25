@@ -18,7 +18,9 @@ use logger::overview::{self, Mark};
 use logger::planting::{self, Plant, Refusal};
 use logger::quests::{self, Quest};
 use logger::save::{self, Kept};
+use logger::shed;
 use logger::shop::{self, Item};
+use logger::tips::{Note, Tips};
 use logger::{Event, Piece, Species, Store, World, clock, giants, orders, river};
 
 fn mornings(world: &mut World, count: u32) -> Vec<Event> {
@@ -49,15 +51,17 @@ fn stump_site(world: &World) -> (u32, u32) {
 /// Hands Otto twelve oak quarters off the truck's bed, six at a time, the
 /// last of them 4 m long.
 fn finish_otto(world: &mut World) -> Vec<Event> {
+    let quarters = (0..12).map(|index| quarter(world, if index % 6 == 5 { 8 } else { 6 })).collect();
+    hand_otto(world, quarters)
+}
+
+/// Hands Otto `quarters` off the truck's bed, six at a time.
+fn hand_otto(world: &mut World, quarters: Vec<Piece>) -> Vec<Event> {
     world.bought.push(Item::Truck);
     logger::truck::arrive(world);
     let mut events = Vec::new();
-    for half in [6, 6] {
-        let mut bed = Vec::new();
-        for index in 0..6 {
-            bed.push(quarter(world, if half == 6 && index == 5 { 8 } else { 6 }));
-        }
-        world.truck.as_mut().unwrap().load = bed;
+    for bed in quarters.chunks(6) {
+        world.truck.as_mut().unwrap().load = bed.to_vec();
         quests::give_from_bed(world, Quest::Oaks, &mut events);
     }
     events
@@ -114,6 +118,95 @@ fn the_farm_sells_acorns_once_otto_has_his_oak_a_few_a_week() {
     assert_eq!(shop::left(&world, Item::Acorn), Some(week));
     assert!(shop::buy(&mut world, Item::Acorn, &mut Vec::new()));
     world.check_invariants().unwrap();
+}
+
+/// Takes away every giant still standing, as if felled and hauled off, their
+/// trunks' cells grass again.
+fn fell_every_giant(world: &mut World) {
+    let trunks: Vec<_> = world.trees.iter().filter(|tree| tree.giant).flat_map(|tree| tree.trunk_cells()).collect();
+    world.trees.retain(|tree| !tree.giant);
+    for cell in trunks {
+        world.map.set(cell, logger::trees::GROUND_KIND);
+    }
+    world.check_invariants().unwrap();
+}
+
+#[test]
+fn oak_that_has_run_out_is_grown_again_with_neither_otto_nor_the_nursery() {
+    let mut world = world_at("regrow");
+    world.tuning.seasons.days = 1000;
+    logger::scenarios::in_season(&mut world, logger::seasons::Season::Spring);
+    // One giant left standing, and the farm still has none.
+    let last = world.trees.iter().find(|tree| tree.giant).cloned().expect("a giant");
+    fell_every_giant(&mut world);
+    let mut one_left = world.clone();
+    for cell in last.trunk_cells() {
+        one_left.map.set(cell, logger::trees::TRUNK_KIND);
+    }
+    one_left.trees.push(last);
+    one_left.check_invariants().unwrap();
+    assert!(!shop::on_sale(&one_left, Item::Acorn));
+    one_left.money = 5000;
+    assert!(!shop::buy(&mut one_left, Item::Acorn, &mut Vec::new()));
+
+    // None standing and no oak anywhere: what was a dead end is not.
+    assert!(!orders::oak_left(&world));
+    assert!(!quests::done(&world, Quest::Oaks));
+    let farm = shop::for_sale(&world, Store::Farm);
+    assert!(farm.contains(&Item::Acorn) && !farm.contains(&Item::MapleSapling), "{farm:?}");
+
+    // A save from such a game loads with them on sale.
+    let loaded = World::load(1, common::tuning_at("clearing"), &Save::of(&save::kept(&world))).unwrap();
+    assert!(!giants::any_standing(&loaded));
+    assert!(shop::for_sale(&loaded, Store::Farm).contains(&Item::Acorn));
+
+    // At the price and by the week as ever.
+    let (day, week) = (world.clock.day, world.tuning.shop.acorns_a_week);
+    world.money = 10_000;
+    for _ in 0..week {
+        assert!(shop::buy(&mut world, Item::Acorn, &mut Vec::new()));
+    }
+    assert_eq!(world.money, 10_000 - 1000 * week);
+    let mut events = Vec::new();
+    assert!(!shop::buy(&mut world, Item::Acorn, &mut events));
+    assert_eq!(events, [Event::ShelfEmpty { item: Item::Acorn, refill: day + 7 }]);
+
+    // Planted and growing they stay on sale; the giant grown, they go, and
+    // felled it brings them back, with the oak Otto asks for.
+    press(&mut world, A);
+    let acorn = world.planted.last().expect("the acorn planted").id;
+    mornings(&mut world, 29);
+    assert!(shop::on_sale(&world, Item::Acorn) && orders::oak_left(&world));
+    mornings(&mut world, 1);
+    assert!(giants::any_standing(&world) && !shop::on_sale(&world, Item::Acorn));
+    held(&mut world, Input::NONE, 1);
+    let new = Note::New(vec![Item::Acorn]);
+    world.tips = Tips { seen: world.tips.seen.clone(), listed: world.tips.listed.clone(), ..Tips::default() };
+    let events = held(&mut world, A, 48 * 10 + 60);
+    assert!(events.iter().any(|event| matches!(event, Event::TreeFelled { tree, .. } if *tree == acorn)), "{events:?}");
+    assert!(shop::on_sale(&world, Item::Acorn));
+    // The tips' band says so.
+    assert_eq!(logger::hud::line(&new.line(&world)), "New at FARM: Acorn");
+    let told = world.tips.showing.iter().map(|(note, _)| note).chain(&world.tips.queue).filter(|note| **note == new);
+    assert_eq!(told.count(), 1, "{:?}", world.tips);
+    world.check_invariants().unwrap();
+
+    // Its log in the saw shed's cradle, as the jinker lays it, three cuts of
+    // 3 m are the twelve quarters, and Otto takes them.
+    let index = world.trunks.iter().position(|trunk| trunk.tree == acorn).expect("its log");
+    let log = world.trunks.remove(index);
+    assert_eq!(log.species, Species::Oak);
+    shed::begin(&mut world);
+    shed::morning(&mut world, &mut Vec::new());
+    world.shed.as_mut().unwrap().cradle = Some(log);
+    world.stock.clear();
+    for _ in 0..3 {
+        shed::saw(&mut world, shed::Cut::Quarters { half_meters: 6 }, &mut Vec::new());
+    }
+    let quarters: Vec<_> = world.stock.drain(..).filter(|piece| piece.species == Species::Oak).collect();
+    assert_eq!(quarters.len(), 12);
+    hand_otto(&mut world, quarters);
+    assert!(quests::done(&world, Quest::Oaks));
 }
 
 #[test]

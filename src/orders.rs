@@ -162,7 +162,7 @@ pub fn on_board(world: &World) -> Vec<Species> {
 /// cannot come.
 pub fn oak_left(world: &World) -> bool {
     let oak = |piece: &Piece| piece.species == Species::Oak && !crate::shed::is_beam(piece);
-    world.trees.iter().any(|tree| tree.giant)
+    crate::giants::any_standing(world)
         || world.planted.iter().any(|young| young.species == Species::Oak)
         || world.trunks.iter().any(|trunk| trunk.species == Species::Oak)
         || world.jinker.as_ref().is_some_and(|jinker| jinker.log.is_some())

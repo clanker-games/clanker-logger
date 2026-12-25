@@ -22,8 +22,8 @@
 //! warehouse sells a
 //! second and a third bigger warehouse, each once the one before it is owned,
 //! and the garage the truck's small trailer once the truck is (D67, D68).
-//! The farm sells acorns once Otto's ask for oak is done and maple saplings
-//! once Hank's ask for maple is (D87), each a few a week: the shelf holds
+//! The farm sells acorns once Otto's ask for oak is done, and while no giant
+//! oak stands (D117), and maple saplings once Hank's ask for maple is (D87), each a few a week: the shelf holds
 //! `acorns_a_week` and `maple_saplings_a_week` and is full again `WEEK`
 //! mornings after the first of the week's is bought (`Seeds`); an empty shelf
 //! refuses. Once the town's nursery stands (D88, M18c) it sells both in the
@@ -104,8 +104,8 @@ pub enum Item {
     /// The saw shed (D87), built of timber from stock once the jinker is
     /// owned, which cuts a giant oak's log into quarters.
     Shed,
-    /// An acorn (D87), at the farm once Otto's ask for oak is done, a few a
-    /// week, which grows into a giant oak at a giant's place in the hills.
+    /// An acorn (D87), at the farm once Otto's ask for oak is done or while no
+    /// giant stands (D117), a few a week, which grows into a giant oak at a giant's place in the hills.
     Acorn,
     /// A maple sapling (D87), at the farm once Hank's ask for maple is done,
     /// a few a week, which grows into a maple on the far bank.
@@ -560,7 +560,9 @@ pub fn on_sale(world: &World, item: Item) -> bool {
         Item::Kiln => world.kilns.fired,
         Item::Shed => owned(world, Item::Jinker),
         Item::RidingMower => owned(world, Item::PushMower),
-        Item::Acorn => crate::quests::done(world, crate::quests::Quest::Oaks) || nursery(world),
+        Item::Acorn => {
+            crate::quests::done(world, crate::quests::Quest::Oaks) || nursery(world) || !crate::giants::any_standing(world)
+        }
         Item::MapleSapling => crate::quests::done(world, crate::quests::Quest::Maples) || nursery(world),
         _ => true,
     }

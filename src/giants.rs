@@ -3,7 +3,8 @@
 //! them. They stand from the first morning at sites listed here, not drawn in
 //! the map, so no other tree is renumbered: the old oaks under a site are taken
 //! out as if felled, with every other tree's id kept, as the log deck's and
-//! the mill's yard take theirs (D74, D77). Once felled a giant is gone for good.
+//! the mill's yard take theirs (D74, D77). Once felled a giant is gone, but for one
+//! grown from an acorn in its place.
 //!
 //! The chainsaw alone fells one, in `[giant] chops` strokes, onto a fall 2
 //! cells wide (`felling`), and its log lies 2 cells wide (`wood`'s girth).
@@ -214,6 +215,12 @@ pub fn stand(world: &mut World, kept: Option<&[Option<u32>]>) {
         }
         world.trees.push(tree);
     }
+}
+
+/// Whether any giant stands, one of the first 24 or one grown since. While
+/// none does the farm sells acorns, so oak can always be grown again (D117).
+pub fn any_standing(world: &World) -> bool {
+    world.trees.iter().any(|tree| tree.giant)
 }
 
 /// The site of `tree`, if it is a giant standing at one.

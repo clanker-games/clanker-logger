@@ -1552,7 +1552,7 @@ Turned down: a new building or a last great order as the end, more work after th
 - **They give nothing.** No money, no item, no line of talk. So the book stays what D101 made it, a reason to sit on the bench and not a task with a reward, and nothing in the game says how many are left.
 - **From what a save keeps,** with no new field and no version bump. So a game played before this earns, as it is loaded, what it can still show, in one line. Two may be gone from an old game: a sapling planted shows only while one grows, and is earned at the next one planted; and the first tree shows by its stump or by wood that reached stock since the river (D47), else by the next one felled.
 - **When.** Old fires as the kiln is lit, not at the charcoal by morning. A town again as the last project stands, not as it is framed. Four seasons on the 29th morning, the season the game began in come round. Forty years wed as the yard comes back after the credits, so nothing is said over the ending; skipped, it is earned too.
-- **Friend to everyone** asks for every ask but Otto's oak and Hank's maple once the nursery stands, which takes the two off the board (`quests::closed`). Taken before it stood, they are still asked, and count. One way of playing still shuts it out, with two more: the giants all felled and their oak all sold (D117).
+- **Friend to everyone** asks for every ask but Otto's oak and Hank's maple once the nursery stands, which takes the two off the board (`quests::closed`). Taken before it stood, they are still asked, and count. One way of playing shut it out, with two more: the giants all felled and their oak all sold, which D117 mends.
 - **Otto's oak could not be handed over.** The truck looked for a log of the very length an ask says, and Otto asks for 3 m or longer, so once taken his ask stayed for good, a place of the three with it. `errand::wanted_by` now goes by the rule the asks are counted by (`quests::wants_piece`), and a game with it taken already can finish it. `tests/errand.rs`.
 - **Checked.** `tests/achievements.rs`: each earned by its deed and by nothing before it, and kept in a save; the sets one short, whichever one that is; all nineteen in one game; and the first save of all.
 
@@ -1560,7 +1560,11 @@ Turned down: "Into stock", which comes a minute after Timber!; and one for money
 
 ## D117. Oak that has run out can be grown again
 
-***Proposed*** (2026-12-24) by the agent, found in a review of D116 and not built.
+**Decided** (2026-12-25) by the designer, at their "Build it" to the agent's proposal, which a review of D116 had found.
 
 - **What is wrong.** Oak comes from the 24 giants and from acorns, and acorns are sold only once Otto has his twelve quarters or the nursery stands, which takes twelve too. A player who fells every giant and sells the oak before either can never have an acorn, so the nursery is never built, nor the church if the saw shed stands and its beams are sold: the town is never whole and the game has no ending.
-- **Proposed.** The farm sells acorns, at their price and by the week as now, also once no giant stands. A game stuck already is unstuck by it.
+- **The farm sells acorns also while no giant stands** (`shop::on_sale`, `giants::any_standing`), at their price and three a week as ever. The first giant grown takes them off again until it is felled, unless Otto has his oak or the nursery stands by then, which put them on sale for good.
+- **A game stuck already is unstuck** as it is loaded: which giants stand is in every save, so there is no new field and no version bump.
+- **Friend to everyone** (D116) can now always be earned.
+- **Told** by the tips' band as the last giant falls, "New at FARM: Acorn", as anything newly on sale is. A game loaded with none standing is told nothing, and finds the row at the farm.
+- **Checked.** `tests/regrow.rs`: none on sale with one giant left, on sale with none and after a load, three a week, one planted and grown and off sale, felled, told of and on sale again, and Otto's ask filled with quarters sawn from it.
