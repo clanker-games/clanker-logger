@@ -20,7 +20,7 @@ v0.3, dated today, and commits nothing. -->
 
 ## Controls
 
-- The menu Esc opens has a `Music` row under `Sound`, which turns the music down or off and leaves the other sounds alone. The choice is kept for the next time you play.
+- The menu Esc opens has a `Music` row under `Sound`, which turns the music down or off and leaves the other sounds alone. The choice is kept for the next time you play. On a phone, the button with three bars at the top right opens that menu, and a tap on the left or right of the row turns it.
 
 ## Interface
 
