@@ -20,7 +20,7 @@ v0.3, dated today, and commits nothing. -->
 
 ## Controls
 
-- On the map, `a` turns the music on, soft or off, apart from the other sounds. The choice is kept with your save.
+- The menu Esc opens has a `Music` row under `Sound`, which turns the music down or off and leaves the other sounds alone. The choice is kept for the next time you play.
 
 ## Interface
 

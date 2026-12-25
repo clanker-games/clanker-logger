@@ -77,8 +77,6 @@ pub struct Kept {
     pub giants: Option<Vec<Option<u32>>>,
     /// The tips seen (D89), each shown once a game.
     pub tips: Vec<crate::tips::Tip>,
-    /// How loud the player wants the music (D113); on in a save made before.
-    pub music: crate::music::Setting,
     /// The buildings bought whose lots are roped off (D100): paid for, their
     /// timber taken, and not among what was bought until their lots are clear.
     #[serde(default)]
@@ -183,7 +181,6 @@ impl Default for Kept {
             grown: Vec::new(),
             giants: None,
             tips: Vec::new(),
-            music: crate::music::Setting::default(),
             roped: Vec::new(),
             lessons: Lessons::default(),
             stumps: Vec::new(),
@@ -294,7 +291,6 @@ pub fn kept(world: &World) -> Kept {
             .collect(),
         giants: Some(crate::giants::kept(world)),
         tips: world.tips.seen.clone(),
-        music: world.music.setting,
         roped: world.roped.clone(),
         lessons: world.lessons.clone(),
         stumps: world.stumps.clone(),
@@ -395,7 +391,6 @@ pub fn load(seed: u64, tuning: Tuning, save: &Save) -> Result<World, String> {
     world.bought = kept.bought;
     world.roped = (kept.roped.into_iter()).filter(|&item| crate::roped::building(item) && !world.bought.contains(&item)).collect();
     world.tips.seen = kept.tips;
-    world.music.setting = kept.music;
     world.lessons = kept.lessons;
     world.known = kept.known;
     world.goods = kept.goods;

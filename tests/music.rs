@@ -1,19 +1,18 @@
 //! The music (D113): a tune for the season, the night and the town, each
 //! played once and followed by quiet, fading where the logger or the hour moves
-//! on, and turned down apart from the other sounds on the map screen.
+//! on, and the list of them that the player's menu turns down apart.
 
 mod common;
 
 use common::{hold, world_at};
 use engine::assets::Assets;
 use engine::prelude::*;
-use logger::music::{self, Setting, Tune};
+use logger::music::{self, Tune};
 use logger::town::Place;
-use logger::{World, clock, hud, save, seasons};
+use logger::{World, clock, seasons};
 
 const A: Input = Input { a: true, ..Input::NONE };
 const START: Input = Input { start: true, ..Input::NONE };
-const RIGHT: Input = Input { right: true, ..Input::NONE };
 
 fn secs(seconds: f32) -> u32 {
     (seconds * 60.0).round() as u32
@@ -172,54 +171,14 @@ fn coming_into_town_brings_its_tune_soon() {
 }
 
 #[test]
-fn a_on_the_map_turns_the_music_down_and_off_and_the_hint_bar_says_so() {
+fn a_tune_plays_on_under_the_map() {
     let mut world = world_at("clearing");
     begins(&mut world);
-    let full = heard(&world)[0].level;
     tap(&mut world, START);
-    let line = |world: &World| hud::line(&hud::hints(world));
-    assert!(line(&world).ends_with("music on"), "{}", line(&world));
-    let since = heard(&world)[0].since;
+    let before = heard(&world)[0];
     hold(&mut world, Input::NONE, 60);
-    assert_eq!(heard(&world)[0].since, since + 60, "it plays on under the map");
-    tap(&mut world, A);
-    assert_eq!(world.music.setting, Setting::Soft);
-    assert!(line(&world).ends_with("music soft"), "{}", line(&world));
-    let soft = heard(&world)[0].level;
-    assert!((soft - full * world.tuning.music.soft).abs() < 1e-6);
-    tap(&mut world, A);
-    assert!(line(&world).ends_with("music off"), "{}", line(&world));
-    assert!(heard(&world).is_empty());
-    tap(&mut world, A);
-    assert_eq!(heard(&world)[0].level, full, "and on again where it had got to");
-    // The book's pages have no such key.
-    tap(&mut world, RIGHT);
-    tap(&mut world, A);
-    assert_eq!(world.music.setting, Setting::On);
-    assert!(!line(&world).contains("music"), "{}", line(&world));
-}
-
-#[test]
-fn turned_on_in_the_quiet_a_tune_begins_at_once() {
-    let mut world = world_at("clearing");
-    world.music.setting = Setting::Off;
-    world.music.last = Some(Tune::Winter);
-    tap(&mut world, START);
-    tap(&mut world, A);
-    assert_eq!(world.music.setting, Setting::On);
-    assert_eq!(heard(&world).len(), 1, "{:?}", world.music);
-}
-
-#[test]
-fn how_loud_it_is_set_is_kept_in_the_save_and_on_in_an_older_one() {
-    let mut world = world_at("clearing");
-    assert_eq!(save::kept(&world).music, Setting::On);
-    world.music.setting = Setting::Off;
-    assert_eq!(save::kept(&world).music, Setting::Off);
-    let saved = world.save().expect("a save");
-    let loaded = <World as Game>::load(1, world.tuning.clone(), &saved).expect("it loads");
-    assert_eq!(loaded.music.setting, Setting::Off);
-    assert_eq!(save::Kept::default().music, Setting::On);
+    let after = heard(&world)[0];
+    assert_eq!((after.level, after.since), (before.level, before.since + 60));
 }
 
 #[test]
@@ -259,33 +218,12 @@ fn the_tune_fades_under_the_ending_s_bell_and_the_waltz_plays_to_the_credits_and
     assert_eq!(heard(&world)[0].since, since + u64::from(FADE), "it plays on in the yard");
 }
 
+/// What the menu's `Music` row turns, and `Sound` alone turns the rest.
 #[test]
-fn turned_down_only_the_music_changes_and_every_other_sound_is_as_it_was() {
-    // At the wheel with a train due, the engine and the train are heard as
-    // well: the same drive with the music on, soft and off.
-    let others = |world: &World| {
-        let mut voices = Voices::new();
-        world.voices(0, &mut voices);
-        (voices.list().iter()).filter(|voice| !voice.sound.starts_with("music_")).copied().collect::<Vec<Voice>>()
-    };
-    let drive = |setting: Setting| {
-        let mut world = world_at("driving");
-        world.rail.until = 60;
-        world.music.setting = setting;
-        let (mut rest, mut music) = (Vec::new(), Vec::new());
-        for step in 0..900 {
-            let mut events = Vec::new();
-            world.step(if step % 200 < 60 { &RIGHT } else { &Input::NONE }, &mut events);
-            let sounds: Vec<Option<&str>> = events.iter().map(World::sound).collect();
-            rest.push((sounds, others(&world)));
-            music.push(heard(&world).first().map_or(0.0, |voice| voice.level));
-        }
-        (rest, music)
-    };
-    let (on, soft, off) = (drive(Setting::On), drive(Setting::Soft), drive(Setting::Off));
-    let named = |name: &str| on.0.iter().any(|(_, voices)| voices.iter().any(|voice| voice.sound == name));
-    assert!(named("truck_engine") && named("train_rumble"), "both are heard");
-    assert!(on.0 == soft.0 && on.0 == off.0, "no other sound changes");
-    let most = |music: &[f32]| music.iter().fold(0.0f32, |most, &level| most.max(level));
-    assert!(most(&on.1) > most(&soft.1) && most(&soft.1) > 0.0 && most(&off.1) == 0.0);
+fn the_music_the_menu_turns_is_every_tune_and_no_other_sound() {
+    assert_eq!(World::MUSIC, Tune::ALL.map(Tune::sound));
+    let assets = Assets::cached(World::ASSETS).expect("the assets load");
+    for sound in assets.sounds() {
+        assert_eq!(World::MUSIC.contains(&sound.name.as_str()), sound.name.starts_with("music_"), "{}", sound.name);
+    }
 }

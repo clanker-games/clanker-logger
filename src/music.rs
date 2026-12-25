@@ -10,8 +10,9 @@
 //! so a replay hears the same music. The tunes are written by
 //! `scripts/make_music.py`.
 //!
-//! The player turns the music down apart from the other sounds with `a` on the
-//! map screen (`Setting`), kept in the save.
+//! The player turns the music down apart from the other sounds in the menu Esc
+//! opens, whose `Music` row the engine gives a game that lists its music (its
+//! A205), `NAMES`, and keeps beside the saves. The game does not know it.
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -27,8 +28,6 @@ use crate::{World, town};
 pub struct MusicTuning {
     /// How loud a tune plays, times its file's own level.
     pub level: f32,
-    /// How loud it is set to soft, times that.
-    pub soft: f32,
     /// Seconds of quiet after a tune has played to its end.
     pub rest: f32,
     /// Seconds of quiet before the first tune of a morning, or of a launch.
@@ -89,45 +88,19 @@ impl Tune {
     }
 }
 
+/// The sounds that are music, which the player's menu turns apart from the
+/// rest: every tune's.
+pub const NAMES: &[&str] =
+    &["music_winter", "music_spring", "music_summer", "music_fall", "music_night", "music_town"];
+
 /// The tunes' lengths in steps, in the order of `Tune::ALL`, as
 /// `scripts/make_music.py` prints them.
 const LENGTHS: [u32; 6] = [3268, 3784, 3765, 3603, 3609, 3516];
-
-/// How loud the player wants the music, apart from every other sound.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Setting {
-    #[default]
-    On,
-    Soft,
-    Off,
-}
-
-impl Setting {
-    /// The next of the three, round the end.
-    pub fn next(self) -> Setting {
-        match self {
-            Setting::On => Setting::Soft,
-            Setting::Soft => Setting::Off,
-            Setting::Off => Setting::On,
-        }
-    }
-
-    /// Its name on the hint bar.
-    pub fn name(self) -> &'static str {
-        match self {
-            Setting::On => "music on",
-            Setting::Soft => "music soft",
-            Setting::Off => "music off",
-        }
-    }
-}
 
 /// The music as it plays.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Music {
-    pub setting: Setting,
     /// The tune playing, and the steps since it began.
     pub tune: Option<Tune>,
     pub at: u32,
@@ -212,27 +185,13 @@ pub fn step(world: &mut World) {
     }
 }
 
-/// Turns the music to its next setting. Turned on in a stretch of quiet, a
-/// tune begins at once, so the player hears that it is.
-pub fn turn(world: &mut World) {
-    world.music.setting = world.music.setting.next();
-    if world.music.setting == Setting::On && world.music.tune.is_none() {
-        world.music.quiet = u32::MAX;
-    }
-}
-
 /// The tune sounding now, its level and the steps since it began; none in the
-/// quiet or turned off.
+/// quiet.
 pub fn playing(world: &World) -> Option<(Tune, f32, u32)> {
     let (tuning, music) = (&world.tuning.music, &world.music);
     let tune = music.tune?;
-    let setting = match music.setting {
-        Setting::On => 1.0,
-        Setting::Soft => tuning.soft,
-        Setting::Off => return None,
-    };
     let left = 1.0 - music.faded as f32 / steps(tuning.fade).max(1) as f32;
-    Some((tune, tuning.level * setting * left * left, music.at))
+    Some((tune, tuning.level * left * left, music.at))
 }
 
 /// Names the tune as a voice, `at` steps into its file.
@@ -245,10 +204,8 @@ pub fn voice(world: &World, voices: &mut Voices) {
 /// Levels from 0 to 1, times that are times, and a tune within its length.
 pub fn check(world: &World) -> Result<(), String> {
     let (tuning, music) = (&world.tuning.music, &world.music);
-    for (name, value) in [("level", tuning.level), ("soft", tuning.soft)] {
-        if !(0.0..=1.0).contains(&value) {
-            return Err(format!("[music] {name} is {value}, a level from 0 to 1"));
-        }
+    if !(0.0..=1.0).contains(&tuning.level) {
+        return Err(format!("[music] level is {}, from 0 to 1", tuning.level));
     }
     let times = [tuning.rest, tuning.morning, tuning.town, tuning.change, tuning.fade];
     if let Some(time) = times.iter().find(|time| !(0.0..=3600.0).contains(*time)) {

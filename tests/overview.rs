@@ -182,7 +182,7 @@ fn the_hint_bar_names_the_map() {
     let mut world = world_at("clearing");
     assert_eq!(line(&world), "Enter map", "on the first day, with nothing else to do");
     tap(&mut world, START);
-    assert_eq!(line(&world), "Enter/X close  <> page  Z music on");
+    assert_eq!(line(&world), "Enter/X close  <> page");
     tap(&mut world, START);
     world.clock.day = 2;
     assert_eq!(line(&world), "", "not after the first day");
@@ -268,7 +268,7 @@ fn the_towns_project_taken_is_listed_first_with_what_it_still_wants() {
     let lines = listed(&world);
     assert_eq!(lines[..5], ["Asks", "Stage       0/16", " 8 pine 3m", " 6 pine 2m", " 2 Benches"]);
     assert!(lines[5].starts_with("June") && lines.len() == 7, "{lines:?}");
-    assert_eq!(line(&world), "Enter/X close  <> page  Z music on", "all of it fits: nothing to scroll");
+    assert_eq!(line(&world), "Enter/X close  <> page", "all of it fits: nothing to scroll");
     assert!(lines.iter().all(|line| line.len() <= overview::ASKS_COLUMNS));
     // A part brought, the count and its line say so.
     tap(&mut world, START);
@@ -310,7 +310,7 @@ fn a_list_longer_than_its_room_scrolls_an_entry_at_a_time() {
     assert_eq!(top[0], "Asks           v");
     assert_eq!(top[1], "Stage       0/16");
     assert!(top.len() - 1 <= room && top.len() % 2 == 1, "{top:?}");
-    assert_eq!(line(&world), "^v more asks  Enter/X close  Z music on");
+    assert_eq!(line(&world), "^v more asks  Enter/X close  <> page");
     // Every line drawn is over the key and inside the panel.
     let key_top = overview::key_at(&world)[0].1;
     let over_the_key = |world: &World| {

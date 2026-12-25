@@ -308,7 +308,7 @@ pub struct World {
     /// The map screen, while it is open (D52); the world stands still.
     #[serde(default)]
     pub overview: Option<Overview>,
-    /// The music as it plays and how loud the player wants it (D113).
+    /// The music as it plays (D113).
     #[serde(default)]
     pub music: music::Music,
     /// The buildings bought whose lots are roped off, waiting to be clear
@@ -967,8 +967,12 @@ impl Game for World {
         save::saves(event)
     }
 
-    /// The shipped player's Esc menu (the engine's A138) has `Resume`, `Sound`
-    /// and `Exit`, and no `Save` (D50): the game saves only at the morning sleep
+    /// The tunes, whose volume the shipped player's menu has a row for, `Music`
+    /// under `Sound`, and keeps (the engine's A205, D113).
+    const MUSIC: &'static [&'static str] = music::NAMES;
+
+    /// The shipped player's Esc menu (the engine's A138) has `Resume`, `Sound`,
+    /// `Music` and `Exit`, and no `Save` (D50): the game saves only at the morning sleep
     /// brings, since a load wakes at home on the saved morning and a save mid-day
     /// would give back the day's hours and lose what is in the logger's arms.
     const SAVE_ANYWHERE: bool = false;
