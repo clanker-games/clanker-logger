@@ -258,3 +258,34 @@ fn the_tune_fades_under_the_ending_s_bell_and_the_waltz_plays_to_the_credits_and
     assert_eq!((beat(&world), world.clock.tick > tick), (None, true));
     assert_eq!(heard(&world)[0].since, since + u64::from(FADE), "it plays on in the yard");
 }
+
+#[test]
+fn turned_down_only_the_music_changes_and_every_other_sound_is_as_it_was() {
+    // At the wheel with a train due, the engine and the train are heard as
+    // well: the same drive with the music on, soft and off.
+    let others = |world: &World| {
+        let mut voices = Voices::new();
+        world.voices(0, &mut voices);
+        (voices.list().iter()).filter(|voice| !voice.sound.starts_with("music_")).copied().collect::<Vec<Voice>>()
+    };
+    let drive = |setting: Setting| {
+        let mut world = world_at("driving");
+        world.rail.until = 60;
+        world.music.setting = setting;
+        let (mut rest, mut music) = (Vec::new(), Vec::new());
+        for step in 0..900 {
+            let mut events = Vec::new();
+            world.step(if step % 200 < 60 { &RIGHT } else { &Input::NONE }, &mut events);
+            let sounds: Vec<Option<&str>> = events.iter().map(World::sound).collect();
+            rest.push((sounds, others(&world)));
+            music.push(heard(&world).first().map_or(0.0, |voice| voice.level));
+        }
+        (rest, music)
+    };
+    let (on, soft, off) = (drive(Setting::On), drive(Setting::Soft), drive(Setting::Off));
+    let named = |name: &str| on.0.iter().any(|(_, voices)| voices.iter().any(|voice| voice.sound == name));
+    assert!(named("truck_engine") && named("train_rumble"), "both are heard");
+    assert!(on.0 == soft.0 && on.0 == off.0, "no other sound changes");
+    let most = |music: &[f32]| music.iter().fold(0.0f32, |most, &level| most.max(level));
+    assert!(most(&on.1) > most(&soft.1) && most(&soft.1) > 0.0 && most(&off.1) == 0.0);
+}
