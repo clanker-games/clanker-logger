@@ -43,7 +43,7 @@ fn a_new_game_starts_on_the_last_day_of_winter_and_the_year_turns_every_week() {
     // Winter's last day (D103): the first sleep wakes in spring.
     assert_eq!((world.clock.day, seasons::now(&world)), (1, Season::Winter));
     assert_eq!(clock::label(&world), "Winter 7");
-    assert_eq!(seasons::left_label(&world), "Winter, last day");
+    assert_eq!(seasons::of_label(&world), "Winter 7 of 7");
     let mut turns = Vec::new();
     for _ in 0..29 {
         let mut events = Vec::new();
@@ -64,7 +64,7 @@ fn a_new_game_starts_on_the_last_day_of_winter_and_the_year_turns_every_week() {
         "each season's notice on its first morning"
     );
     assert_eq!((world.clock.day, clock::label(&world)), (30, "Spring 1".to_string()));
-    assert_eq!(seasons::left_label(&world), "Spring, 6 days left");
+    assert_eq!(seasons::of_label(&world), "Spring 1 of 7");
 }
 
 #[test]

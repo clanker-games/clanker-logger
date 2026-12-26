@@ -105,7 +105,7 @@ pub fn hints(world: &World) -> Vec<Hint> {
         }
         hints.push(key("{start}/{b}", "close"));
         hints.push(key("<>", "page"));
-        if open.page != crate::overview::Page::Map {
+        if !open.page.entries().is_empty() {
             hints.push(key("^v", "pick"));
         }
         return hints;

@@ -255,7 +255,7 @@ fn the_map_screen_turns_to_the_books_pages_and_picks_their_rows() {
     assert_eq!(world.overview.map(|open| open.row), Some(ANIMALS.len() as u32 - 1));
     press(&mut world, DOWN);
     assert_eq!(world.overview.map(|open| open.row), Some(0));
-    // Right again: the fish, from its first row; then the map, and back.
+    // Right again: the fish, from its first row.
     press(&mut world, DOWN);
     press(&mut world, RIGHT);
     assert_eq!(world.overview.map(|open| (open.page, open.row)), Some((Page::Fish, 0)));
@@ -263,8 +263,12 @@ fn the_map_screen_turns_to_the_books_pages_and_picks_their_rows() {
         press(&mut world, DOWN);
     }
     assert_eq!(world.overview.map(|open| open.row), Some(0));
+    // The town's page (D118) is past the fish, and past it the map.
+    press(&mut world, RIGHT);
+    assert_eq!(world.overview.map(|open| (open.page, open.row)), Some((Page::Town, 0)));
     press(&mut world, RIGHT);
     assert_eq!(world.overview.map(|open| open.page), Some(Page::Map));
+    press(&mut world, LEFT);
     press(&mut world, LEFT);
     assert_eq!(world.overview.map(|open| open.page), Some(Page::Fish));
     world.check_invariants().expect("sound");
@@ -306,7 +310,7 @@ fn a_page_lists_what_is_found_by_name_and_the_rest_as_unknown() {
             _ => None,
         })
         .collect();
-    assert_eq!(top, ["Map", "Animals", "Fish", "4/18"]);
+    assert_eq!(top, ["Map", "Animals", "Fish", "Town", "4/18"]);
     // The second row is not: a hint of where to look, and no name.
     press(&mut world, DOWN);
     let texts = page_texts(&world);

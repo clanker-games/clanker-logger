@@ -160,15 +160,10 @@ pub fn label(world: &World) -> String {
     format!("{} {}", now(world).name(), day_in(&world.tuning.seasons, world.clock.day))
 }
 
-/// The map screen's: "Winter, 5 days left", "Winter, last day".
-pub fn left_label(world: &World) -> String {
-    let tuning = &world.tuning.seasons;
-    let left = tuning.days.max(1) - day_in(tuning, world.clock.day);
-    match left {
-        0 => format!("{}, last day", now(world).name()),
-        1 => format!("{}, 1 day left", now(world).name()),
-        n => format!("{}, {n} days left", now(world).name()),
-    }
+/// The map screen's, "Winter 3 of 7", short enough to go beside its four pages
+/// (D118).
+pub fn of_label(world: &World) -> String {
+    format!("{} of {}", label(world), world.tuning.seasons.days.max(1))
 }
 
 /// Whether the ground is frozen: winter, when nothing is planted.

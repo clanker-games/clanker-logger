@@ -1568,3 +1568,18 @@ Turned down: "Into stock", which comes a minute after Timber!; and one for money
 - **Friend to everyone** (D116) can now always be earned.
 - **Told** by the tips' band as the last giant falls, "New at FARM: Acorn", as anything newly on sale is. A game loaded with none standing is told nothing, and finds the row at the farm.
 - **Checked.** `tests/regrow.rs`: none on sale with one giant left, on sale with none and after a load, three a week, one planted and grown and off sale, felled, told of and on sale again, and Otto's ask filled with quarters sawn from it.
+
+## D118. The town's page on the map screen
+
+**Decided** (2026-12-26) by the designer: "Build it", to "Should I build the Town page on its own branch?", the last piece of the ending's draft (M16c, `ending-draft.md` on branch `ending-draft`). Built on branch `town-page`. How it looks and its words are the agent's.
+
+- **What was missing.** The game has an ending (D115) and said nothing of where it was going: the notice board tells of the next building alone.
+- **A fourth page**, `Town`, on the map screen, from the first day: six plots, the stage, the two homes, the market, the nursery and the church, each drawn as it will stand (`src/town_page.rs`). One that does not stand yet is dark and says "Not yet"; one that does is lit and says the day it first stood, the market's its first market day. Framed is not standing yet.
+- **The asks done** are in the corner, "Asks 14/20", counted as the ending's page counts them, without the two the nursery closed.
+- **Nothing on it is picked.** All six fit at once, so up and down do nothing there.
+- **Last in the row,** after Fish, so the pages players know are where they were, and it is one press left of the map.
+- **The season's words are shorter.** Four names leave no room for "Winter, 5 days left", so the map says "Winter 2 of 7" (`seasons::of_label`).
+- **In a save.** Nothing new: the days were kept already, so a game under way shows its own.
+- **Checked.** `tests/town_page.rs`: all dark on the first day, each lit with its day as it stands, the market from its first day, the days kept in a save, everything inside the panel and off its neighbours up to day 9999, and the season beside the names.
+
+Turned down: a list with a picture of the one picked, as the book has, which shows one building at a time and not the town filling up; and saying what each building needs, which the board and the lots' signs do.
