@@ -3,7 +3,7 @@
 //! the cow, and taken beside a tree as the map's pines stand; a stump cleared by planting; a stage every morning, slept or
 //! not, and a pine to fell on the 4th.
 
-mod common;
+use crate::common;
 
 use common::{A, B, DOWN, RIGHT, UP, draw_list, held, press, priced, walk_to, world_at};
 use engine::prelude::*;

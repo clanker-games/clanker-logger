@@ -104,7 +104,8 @@ A game on Clanker Engine, a 2D engine in Rust made for AI agents: everything is 
 - Check the engine's API against its guide and source, not memory.
 - Write tests with the code. A feature without a headless test is not finished.
 - Keep tool output short by default, because it lands in an agent's context. Write full dumps to files.
-- `cargo test` and `cargo lint` both pass when the work is done.
+- `cargo test` and `cargo lint` both pass when the work is done. While working, run the tests of what you changed, `cargo test hud::` for `tests/hud.rs`, and the whole of them once at the end. "Tests that stay fast" in the engine's guide has how to time them.
+- The files of `tests/` are modules of one program: a new one adds its line to `tests/main.rs`, and a test fails if it does not. A sweep over many starts or seeds goes over the threads with `common::each`.
 - Stage files by name and never throw away changes that are not yours: another session may be working here. `.claude/settings.json` denies the commands that would, `git add -A` and `git reset --hard` among them, and the reads of the owner's sign-in tokens.
 - A change a player would notice adds its line under `# Next` in `NOTES.md`, in the player's words, in the commit that makes it. Before a release is tagged, `cargo ship notes TAG` makes the draft that tag's notes: commit it, then tag.
 

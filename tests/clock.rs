@@ -4,7 +4,7 @@
 //! fades out, skips to the next morning and rotates the oldest order off the
 //! board, and the buttons do nothing while it fades.
 
-mod common;
+use crate::common;
 
 use common::{A, LEFT, RIGHT, draw_list, held, press};
 use engine::prelude::*;

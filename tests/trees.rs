@@ -5,7 +5,7 @@
 //! the logger when the logger is behind it, and behind them when they are in
 //! front.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 

@@ -5,7 +5,7 @@
 //! two pages and their rows, every line fitting, the first find told above
 //! the hint bar, and the book sound and kept in a save.
 
-mod common;
+use crate::common;
 
 use common::{A, B, DOWN, LEFT, RIGHT, UP, draw_list, held, hold, press, tuning_at, world_at};
 use engine::prelude::*;

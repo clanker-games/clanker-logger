@@ -4,7 +4,7 @@
 //! when, the town's one fish after dusk, the same catch every run, the rod,
 //! the bobber and the card drawn, and the catch kept in the book in a save.
 
-mod common;
+use crate::common;
 
 use common::{A, B, DOWN, LEFT, draw_list, held, index_of, press, world_at};
 use engine::prelude::*;

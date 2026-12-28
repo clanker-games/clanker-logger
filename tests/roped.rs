@@ -3,7 +3,7 @@
 //! the rope, the shop's row and the hint bar say so; nothing more goes into
 //! the lot; and a save keeps it waiting.
 
-mod common;
+use crate::common;
 
 use common::{A, DOWN, RIGHT, draw_list, held, no_calls, press, world_at};
 use engine::prelude::*;

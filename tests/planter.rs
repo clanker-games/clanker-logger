@@ -5,7 +5,7 @@
 //! over a cell that takes none and stopping when they run out; the Stock tab
 //! puts the saplings in hand back and takes them out; the crate of 25; a save.
 
-mod common;
+use crate::common;
 
 use common::{A, DOWN, LEFT, SHIFT, at_door, draw_list, held, index_of, press};
 use engine::prelude::*;

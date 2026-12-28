@@ -4,7 +4,7 @@
 //! the arms and off the truck's bed, a full bin refused, the hint bar, the
 //! tip, the bags drawn and the bin kept in a save.
 
-mod common;
+use crate::common;
 
 use common::{A, draw_list, held, press, world_at};
 use engine::prelude::*;

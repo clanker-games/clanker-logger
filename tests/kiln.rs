@@ -5,7 +5,7 @@
 //! store; every way in; the big kiln on sale once the old one has fired,
 //! standing south of the yard, loaded from stock; and the kilns in a save.
 
-mod common;
+use crate::common;
 
 use common::{A, B, SHIFT, at_door, held, press, priced, world_at};
 use engine::prelude::*;

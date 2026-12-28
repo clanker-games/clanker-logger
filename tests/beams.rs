@@ -9,7 +9,7 @@
 //! sold in town, and the board dropping oak once the last giant is cut and
 //! sold.
 
-mod common;
+use crate::common;
 
 use common::{A, B, DOWN, held, no_calls, press, priced};
 use engine::prelude::*;

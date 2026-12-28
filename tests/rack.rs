@@ -5,7 +5,7 @@
 //! unchanged for long pieces; the hints and the Stock tab's foot; the rack and
 //! its ends drawn and the pile without them; and kept in a save.
 
-mod common;
+use crate::common;
 
 use common::{A, RIGHT, draw_list, no_calls, press, priced};
 use engine::prelude::*;

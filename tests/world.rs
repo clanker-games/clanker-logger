@@ -3,7 +3,7 @@
 //! the camera follows the logger and stays on the map, and the frame draws the
 //! map, the warehouse, the logger once and the trees near the view.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 

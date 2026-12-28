@@ -6,7 +6,7 @@
 //! show night, the townsfolk at the show and its lanterns lit; and all of it
 //! kept in a save.
 
-mod common;
+use crate::common;
 
 use common::{A, DOWN, draw_list, held, no_calls, press, priced, world_at};
 use engine::prelude::*;

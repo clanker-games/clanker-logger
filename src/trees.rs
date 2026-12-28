@@ -255,22 +255,20 @@ impl Tree {
     }
 
     /// The map cells its trunk stands on: one, or a giant's four.
-    pub fn trunk_cells(&self) -> Vec<Cell> {
-        if !self.giant {
-            return vec![self.trunk];
-        }
+    pub fn trunk_cells(&self) -> impl Iterator<Item = Cell> + use<> {
         let Cell { col, row } = self.trunk;
-        vec![self.trunk, Cell::new(col + 1, row), Cell::new(col, row + 1), Cell::new(col + 1, row + 1)]
+        let cells = if self.giant { 4 } else { 1 };
+        (0..cells).map(move |nth| Cell::new(col + nth % 2, row + nth / 2))
     }
 
     /// Whether its trunk stands on `cell`.
     pub fn stands_on(&self, cell: Cell) -> bool {
-        self.trunk_cells().contains(&cell)
+        self.trunk_cells().any(|trunk| trunk == cell)
     }
 
     /// Whether it owns the tree cell `grid`.
     pub fn owns(&self, grid: (u32, u32)) -> bool {
-        self.trunk_cells().into_iter().any(|cell| tree_cell(cell) == grid)
+        self.trunk_cells().any(|cell| tree_cell(cell) == grid)
     }
 
     /// How many map cells across its log lies: a giant's 2 (D87), every
@@ -546,10 +544,12 @@ pub fn check(trees: &[Tree], map: &Map) -> Result<(), String> {
 }
 
 /// How many cells of the map are of `kind`, counted in its rows, which hold each
-/// cell as its kind's key: a scan of the text, not a lookup a cell.
+/// cell as its kind's key: a search of the text for the key, which steps over what
+/// is not it many cells at a time. The checks count kinds after every step of a
+/// test, and a look at each cell in turn was most of what the tests took.
 pub fn count_kind(map: &Map, kind: &str) -> usize {
     let Some(key) = map.kinds().iter().find(|known| known.name == kind).map(|known| known.key) else {
         return 0;
     };
-    map.rows().iter().map(|row| row.chars().filter(|&ch| ch == key).count()).sum()
+    map.rows().iter().map(|row| row.matches(key).count()).sum()
 }

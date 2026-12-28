@@ -3,7 +3,7 @@
 //! against the warehouse and against standing trees from either side, never leave
 //! the map, face the way they walk, and show the frames of that way.
 
-mod common;
+use crate::common;
 
 use common::{DOWN, LEFT, RIGHT, UP, after, body_at, draw_list, held, hold, index_of, world_at};
 use engine::prelude::*;

@@ -8,7 +8,7 @@
 //! hauled onto the landing, or waits for room; sleep landing them all; and
 //! the mill and its logs kept in a save.
 
-mod common;
+use crate::common;
 
 use common::{A, SHIFT, held, press, world_at};
 use engine::prelude::*;

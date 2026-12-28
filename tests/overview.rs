@@ -2,7 +2,7 @@
 //! closes it, it opens only where it can, it draws the map's cells as they are
 //! now, and it marks the logger on the map or in the town's box.
 
-mod common;
+use crate::common;
 
 use common::{draw_list, hold, index_of, world_at};
 use engine::prelude::*;

@@ -8,7 +8,7 @@
 //! and the hill road's loop driven loaded, every frame the log is drawn over a
 //! tree's crown reported.
 
-mod common;
+use crate::common;
 
 use common::{B, SHIFT, draw_list, drive_route, held, no_calls, press, tractor_route, walk_feet, walk_to};
 use engine::prelude::*;

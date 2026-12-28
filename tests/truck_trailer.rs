@@ -6,7 +6,7 @@
 //! the train, stands behind the truck in town, solid there, and comes home
 //! behind it; a save keeps its loads and hitches it again.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 

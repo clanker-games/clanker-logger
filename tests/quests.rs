@@ -6,7 +6,7 @@
 //! what each ask done puts in the town, the cells it makes solid and the days
 //! it changes; market day; and what is taken and done kept in a save.
 
-mod common;
+use crate::common;
 
 use common::{A, DOWN, draw_list, held, no_calls, press, world_at};
 use engine::prelude::*;

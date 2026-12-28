@@ -3,7 +3,7 @@
 //! with its shadow the same picture, a load on the bed still seen, and the
 //! turn itself, its box and the way it drives, done in one step as ever.
 
-mod common;
+use crate::common;
 
 use common::{DOWN, LEFT, RIGHT, UP, draw_list, hold, index_of, world_at};
 use engine::prelude::*;

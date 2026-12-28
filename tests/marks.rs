@@ -1,7 +1,7 @@
 //! The marks on the ground (D112): the dashed line round a place, and round
 //! the ghost of a fall.
 
-mod common;
+use crate::common;
 
 use common::{draw_list, hold, world_at};
 use engine::prelude::*;

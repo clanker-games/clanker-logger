@@ -7,7 +7,7 @@
 //! ghost in half a second or refused when blocked; and a save that raises the
 //! barn again and stands the tractor on its apron.
 
-mod common;
+use crate::common;
 
 use common::{A, B, DOWN, LEFT, RIGHT, UP, draw_list, held, index_of, press};
 use engine::prelude::*;

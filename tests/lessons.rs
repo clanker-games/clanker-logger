@@ -4,7 +4,7 @@
 //! a game past its first day never starts it, and `[hud] lessons` off shows
 //! nothing.
 
-mod common;
+use crate::common;
 
 use common::{draw_list, hold, world_at};
 use engine::prelude::*;

@@ -10,7 +10,7 @@
 //! each drawn on its end; a save keeping what is on each end and what the
 //! grapple holds; and the plan's check.
 
-mod common;
+use crate::common;
 
 use common::{A, B, DOWN, LEFT, RIGHT, SHIFT, UP, draw_list, held, index_of, press};
 use engine::prelude::*;

@@ -5,7 +5,7 @@
 //! and rise and fall with the wave, and splashes break where it meets the ford,
 //! the bridge and the trestle; the pond has neither (D65).
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeMap;
 

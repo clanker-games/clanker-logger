@@ -8,7 +8,7 @@
 //! with the town in its yard, and every morning until the logger has been
 //! (D114), and the town gathering there every seventh morning after.
 
-mod common;
+use crate::common;
 
 
 use common::{A, draw_list, held, no_calls, press, priced, world_at};

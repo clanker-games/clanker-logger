@@ -5,7 +5,7 @@
 //! through; talking with `a` and the notice board; the homes' windows and the
 //! square's lamps at night; and the square drawn in order.
 
-mod common;
+use crate::common;
 
 use common::{A, B, UP, draw_list, held, index_of, no_calls, press, world_at};
 use engine::prelude::*;

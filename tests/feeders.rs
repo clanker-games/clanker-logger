@@ -7,7 +7,7 @@
 //! water, herons at its edge, bears in the hills, none of the three in
 //! winter.
 
-mod common;
+use crate::common;
 
 use common::{held, world_at};
 use engine::prelude::*;

@@ -6,7 +6,7 @@
 //! the train waits for it, and a save keeps what is on its bed. At home a held
 //! `a` at it takes its last load off into the arms (D105).
 
-mod common;
+use crate::common;
 
 use common::{A, B, DOWN, LEFT, RIGHT, UP, draw_list, held, index_of, press, walk_feet, walk_to};
 use engine::prelude::*;

@@ -6,7 +6,7 @@
 //! building raised over it; a bird at the bird bath; the fountain running; and
 //! all of it kept in a save.
 
-mod common;
+use crate::common;
 
 use common::{A, B, UP, draw_list, held, index_of, no_calls, press, priced, world_at};
 use engine::prelude::*;

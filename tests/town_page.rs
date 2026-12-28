@@ -3,7 +3,7 @@
 //! in its corner; everything on the page inside its panel and off its
 //! neighbours; and the map page's season beside the four pages' names.
 
-mod common;
+use crate::common;
 
 use common::{LEFT, draw_list, hold, press, world_at};
 use engine::prelude::*;

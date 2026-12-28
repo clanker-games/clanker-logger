@@ -1,7 +1,7 @@
 //! The seasons (D96): the year from winter, what winter stops and fall slows,
 //! the sled on the snow, the lawn, the weather and the looks.
 
-mod common;
+use crate::common;
 
 use common::{A, RIGHT, draw_list, held, press, world_at};
 use engine::prelude::*;

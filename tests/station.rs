@@ -10,7 +10,7 @@
 //! the first on a longer siding, the zone beside them, loaded in turn and
 //! carried home on the train's last cars.
 
-mod common;
+use crate::common;
 
 use common::{A, SHIFT, held, press, world_at};
 use engine::prelude::*;

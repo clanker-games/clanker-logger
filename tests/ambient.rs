@@ -5,7 +5,7 @@
 //! it is, a small one's none; a gust as the wind runs by on a breezy day and
 //! none on a calm one; and each one's sound short and quiet.
 
-mod common;
+use crate::common;
 
 use common::{DOWN, LEFT, RIGHT, held, world_at};
 use engine::assets::Assets;

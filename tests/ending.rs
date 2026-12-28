@@ -3,7 +3,7 @@
 //! the page of what was built and the credits; the clock standing still
 //! through it all, and the game going on after; once a game, kept in a save.
 
-mod common;
+use crate::common;
 
 use common::{A, B, DOWN, LEFT, draw_list, held, no_calls, press, world_at};
 use engine::prelude::*;

@@ -2,7 +2,7 @@
 //! meters over cuts already made, swings that cut, and the pieces they make, each
 //! with a species and a length that add up to the trunk's.
 
-mod common;
+use crate::common;
 
 use common::{DOWN, LEFT, RIGHT, UP, body_at, draw_list, world_at};
 use engine::prelude::*;
@@ -125,7 +125,8 @@ fn lengths_always_add_up_to_the_trunks_through_any_input() {
     // Mashed buttons from cut mode: whatever is cut, lifted or put down, the
     // pieces of the tree, lying, carried or in stock, add up to the trunk, with
     // the invariants checked each step.
-    for seed in 0..24 {
+    let seeds: Vec<u64> = (0..24).collect();
+    common::each(&seeds, |&seed| {
         let mut world = cutting();
         let tree = world.trunks[0].tree;
         let mut rng = Rng::new(seed);
@@ -152,7 +153,7 @@ fn lengths_always_add_up_to_the_trunks_through_any_input() {
         let off = (world.carry.iter().chain(&world.stock)).filter(|p| p.tree == tree).count();
         let pieces = lying + off;
         assert_eq!(pieces, cuts + 1, "seed {seed}");
-    }
+    });
 }
 
 #[test]

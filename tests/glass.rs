@@ -6,7 +6,7 @@
 //! their dark surround drawn over the world, and a wary animal past the
 //! view's edge watched through them into the book.
 
-mod common;
+use crate::common;
 
 use common::{A, B, DOWN, LEFT, RIGHT, UP, draw_list, held, hold, index_of, tuning_at, world_at};
 use engine::prelude::*;

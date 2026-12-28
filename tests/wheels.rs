@@ -5,7 +5,7 @@
 //! truck, its small trailer, the tractor, the log trailer's bunks, and the
 //! truck in town.
 
-mod common;
+use crate::common;
 
 use common::{DOWN, LEFT, RIGHT, UP, draw_list, hold, index_of, world_at};
 use engine::prelude::*;

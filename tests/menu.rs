@@ -2,7 +2,7 @@
 //! hands, and the buttons alone turn its tabs, pick its rows, fill an order, sell
 //! scrap, buy at the shop and close it. Its rows are drawn as text in a panel.
 
-mod common;
+use crate::common;
 
 use common::{A, B, DOWN, LEFT, RIGHT, UP, body_at, draw_list, held, press, priced, world_at};
 use engine::prelude::*;
@@ -302,7 +302,7 @@ fn the_menu_is_drawn_in_its_panel_in_screen_space_under_the_hint_bar() {
 
 #[test]
 fn every_row_fits_the_panel_over_mashed_runs() {
-    for start in STARTS {
+    common::each(&STARTS, |start| {
         let mut world = World::new(5, priced(start));
         // Money enough to buy, and a stock of every length, so every row shows.
         world.money = 99_999;
@@ -326,7 +326,7 @@ fn every_row_fits_the_panel_over_mashed_runs() {
                 assert!(PANEL.contains_rect(glyphs), "{start}: `{text}` at {pos:?} leaves the panel");
             }
         }
-    }
+    });
 }
 
 #[test]
