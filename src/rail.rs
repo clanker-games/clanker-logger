@@ -270,24 +270,24 @@ pub fn on_track(world: &World) -> Vec<Rect> {
         boxes.push(cow::body_at(cow.at()));
         boxes.push(cow.sled_rect(&world.tuning.cow));
     }
-    if let Some(truck) = &world.truck {
-        boxes.push(truck.rect());
-    }
-    if let Some(tractor) = &world.tractor {
-        boxes.push(tractor.rect());
-    }
+    boxes.extend(vehicles(world));
+    boxes.retain(|rect| rect.overlaps(track));
+    boxes
+}
+
+/// The boxes of the truck, the tractor, what they tow and the mowers (D91), as
+/// `on_track` has them.
+pub fn vehicles(world: &World) -> Vec<Rect> {
+    let mut boxes: Vec<Rect> = world.truck.iter().map(|truck| truck.rect()).collect();
+    boxes.extend(world.tractor.iter().map(|tractor| tractor.rect()));
     if let Some(trailer) = &world.trailer {
         boxes.extend(trailer.parts(world.tuning.trailer.span));
     }
     if let Some(jinker) = &world.jinker {
         boxes.extend(jinker.parts());
     }
-    if let Some(trailer) = &world.truck_trailer {
-        boxes.push(trailer.rect());
-    }
-    // The mowers (D91).
+    boxes.extend(world.truck_trailer.iter().map(|trailer| trailer.rect()));
     boxes.extend(crate::mower::rects(world));
-    boxes.retain(|rect| rect.overlaps(track));
     boxes
 }
 

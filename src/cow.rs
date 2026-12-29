@@ -14,13 +14,15 @@
 //!
 //! The seed planter (D73) is hitched in the sled's place once bought, swapped
 //! for it in the yard (`planter`): the cow's `hitch` says which is on.
+//!
+//! On ground closed in all round it is unhitched and grazes (`pasture`, D121).
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::player::{BODY_H, BODY_W};
 use crate::wood::{PX_PER_M, Piece};
-use crate::{Event, Facing, Item, Species, World, felling, haul, map_rect, planter, shop, sound, warehouse};
+use crate::{Event, Facing, Item, Species, World, felling, haul, map_rect, pasture, planter, shop, sound, warehouse};
 
 /// The tags of the cow, its shadow, the sled, the log on it by the piece's id,
 /// and the lead.
@@ -84,6 +86,17 @@ pub struct CowTuning {
     /// Tree cells along a row from one sapling the planter plants to the next
     /// (D73).
     pub spacing: u32,
+    /// Steps between two looks at whether the cow's ground is closed in (D121).
+    pub look_steps: u32,
+    /// The fewest and the most cells closed in that make a pasture.
+    pub pasture_least: u32,
+    pub pasture_most: u32,
+    /// How many of the cells nearest it, by steps, it picks its next spot from.
+    pub graze_near: u32,
+    /// Steps to a pixel as it ambles there.
+    pub graze_walk_steps: u32,
+    /// Steps it stands at a spot, at least and at most.
+    pub graze_rest: [u32; 2],
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -109,6 +122,13 @@ pub struct Cow {
     /// The row the planter plants, while Shift is held (D73).
     #[serde(default)]
     pub row: Option<planter::Row>,
+    /// Whether the ground it is on was closed in when last looked at
+    /// (`pasture::look`), which it is not while it grazes.
+    #[serde(default)]
+    pub shut_in: bool,
+    /// Unhitched and grazing on closed-in ground (D121).
+    #[serde(default)]
+    pub graze: Option<pasture::Graze>,
 }
 
 /// What the cow pulls (D73).
@@ -162,6 +182,8 @@ impl Cow {
             load: None,
             hitch: Hitch::Sled,
             row: None,
+            shut_in: false,
+            graze: None,
         }
     }
 
@@ -175,16 +197,19 @@ impl Cow {
         self.place.saturating_sub(tuning.sled_gap as usize)
     }
 
-    /// The sled's point on the trail: where the logger's feet were.
+    /// The sled's point on the trail: where the logger's feet were. While the cow
+    /// grazes, where its lead was let go (D121).
     pub fn sled(&self, tuning: &CowTuning) -> Point {
-        self.trail[self.sled_place(tuning)]
+        match &self.graze {
+            Some(graze) => graze.sled,
+            None => self.trail[self.sled_place(tuning)],
+        }
     }
 
     /// The box the cow is touched in, round its feet: where `a` takes its lead
     /// and where no tree falls.
     pub fn touch(&self) -> Rect {
-        let (x, y) = self.at();
-        Rect::new(x as f32 - 7.0, y as f32 - 7.0, 14.0, 8.0)
+        touch_at(self.at())
     }
 
     /// The sled's box on the ground: the box the logger's body had there.
@@ -236,6 +261,11 @@ pub fn body_at(at: Point) -> Rect {
     )
 }
 
+/// The box the cow is touched in with its feet at `at`.
+pub fn touch_at((x, y): Point) -> Rect {
+    Rect::new(x as f32 - 7.0, y as f32 - 7.0, 14.0, 8.0)
+}
+
 /// The logger's feet as a point of the trail.
 pub fn feet(world: &World) -> Point {
     let feet = world.player.feet();
@@ -249,18 +279,35 @@ pub fn free(map: &Map, at: Point) -> bool {
     map_rect(map).contains_rect(body) && !map.blocks(body)
 }
 
-/// The pixels from `from` to `to`, `to` the last and `from` left out: both axes
-/// at once and then the longer one alone, or along x first, or along y first.
+/// The next pixel from `at` to `to`, by `order`: 0 is both axes at once and then
+/// the longer one alone, 1 along x first and 2 along y first.
+pub fn toward(at: Point, to: Point, order: u8) -> Point {
+    let (dx, dy) = ((to.0 - at.0).signum(), (to.1 - at.1).signum());
+    match order {
+        1 if dx != 0 => (at.0 + dx, at.1),
+        2 if dy != 0 => (at.0, at.1 + dy),
+        _ => (at.0 + dx, at.1 + dy),
+    }
+}
+
+/// The way the cow faces having walked from `from` to `to`, `facing` before.
+pub fn facing_along(from: Point, to: Point, facing: Facing) -> Facing {
+    match ((to.0 - from.0).signum(), (to.1 - from.1).signum()) {
+        (1, _) => Facing::Right,
+        (-1, _) => Facing::Left,
+        (_, 1) => Facing::Down,
+        (_, -1) => Facing::Up,
+        _ => facing,
+    }
+}
+
+/// The pixels from `from` to `to` by `order` (`toward`), `to` the last and
+/// `from` left out.
 fn pixels(from: Point, to: Point, order: u8) -> Vec<Point> {
     let mut at = from;
     let mut out = Vec::new();
     while at != to {
-        let (dx, dy) = ((to.0 - at.0).signum(), (to.1 - at.1).signum());
-        at = match order {
-            1 if dx != 0 => (at.0 + dx, at.1),
-            2 if dy != 0 => (at.0, at.1 + dy),
-            _ => (at.0 + dx, at.1 + dy),
-        };
+        at = toward(at, to, order);
         out.push(at);
     }
     out
@@ -419,38 +466,53 @@ pub fn press(world: &mut World, input: &Input, events: &mut Vec<Event>) -> bool 
     false
 }
 
-/// Takes the lead: the trail runs on from the cow to the logger's feet.
+/// Takes the lead: the trail runs on from the cow to the logger's feet. A cow
+/// grazing is hitched again (D121).
 pub fn take(world: &mut World, events: &mut Vec<Event>) {
     let to = feet(world);
     let moo = sound::moo(&world.clock);
     let Some(cow) = world.cow.as_mut() else { return };
     let Some(path) = way(&world.map, cow.at(), to) else { return };
+    let hitched = pasture::hitch_up(world);
+    let Some(cow) = world.cow.as_mut() else { return };
     cow.trail.truncate(cow.place + 1);
     cow.trail.extend(path);
     cow.led = true;
     events.push(Event::LeadTaken { moo });
+    if hitched {
+        events.push(Event::Hitched { hitch: cow.hitch });
+    }
+    pasture::look(world);
 }
 
-/// Lets go of the lead: the cow stands where it is, and the trail ends there.
+/// Lets go of the lead: the cow stands where it is, and the trail ends there and
+/// begins at the sled, since nothing trails from an empty one. On ground closed
+/// in it is unhitched and grazes (D121).
 pub fn let_go(world: &mut World, events: &mut Vec<Event>) {
     let Some(cow) = world.cow.as_mut() else { return };
     cow.trail.truncate(cow.place + 1);
+    cow.drop_behind(cow.sled_place(&world.tuning.cow));
     cow.led = false;
     cow.walk = 0;
     cow.row = None;
     events.push(Event::LeadDropped);
+    pasture::look(world);
+    if world.cow.as_ref().is_some_and(|cow| cow.shut_in) {
+        pasture::begin(world, events);
+    }
 }
 
 /// One step of the cow, after the logger's: led, the trail grows to their feet
 /// and the cow walks along it until it is `gap` behind them, the sled after it.
-pub fn step(world: &mut World) {
+/// Not led, it stands, or grazes (`pasture`).
+pub fn step(world: &mut World, events: &mut Vec<Event>) {
     arrive(world);
     let to = feet(world);
     let walking = world.player.walk > 0;
     let tuning = world.tuning.cow.clone();
     let Some(cow) = world.cow.as_mut() else { return };
     if !cow.led {
-        cow.walk = 0;
+        pasture::step(world, events);
         return;
     }
     let last = *cow.trail.last().expect("a trail has a point");
@@ -469,14 +531,7 @@ pub fn step(world: &mut World) {
     while cow.rope() > tuning.gap as usize {
         let from = cow.at();
         cow.place += 1;
-        let (dx, dy) = (cow.at().0 - from.0, cow.at().1 - from.1);
-        cow.facing = match (dx.signum(), dy.signum()) {
-            (1, _) => Facing::Right,
-            (-1, _) => Facing::Left,
-            (_, 1) => Facing::Down,
-            (_, -1) => Facing::Up,
-            _ => cow.facing,
-        };
+        cow.facing = facing_along(from, cow.at(), cow.facing);
         moved = true;
     }
     cow.walk = if moved || (walking && cow.rope() >= tuning.gap as usize) {
@@ -489,6 +544,10 @@ pub fn step(world: &mut World) {
     let keep = tuning.sled_gap as usize + if cow.hitch == Hitch::Planter { 0 } else { KEEP };
     if cow.place > keep {
         cow.drop_behind(cow.place - keep);
+    }
+    // What the hint bar says of letting go (D121).
+    if pasture::looks(world) {
+        pasture::look(world);
     }
 }
 
@@ -552,7 +611,10 @@ fn sled_middle(cow: &Cow, tuning: &CowTuning) -> Vec2 {
 }
 
 /// Whether the trail runs along x at the sled, which the sled lies along.
-fn sled_across(cow: &Cow, tuning: &CowTuning) -> bool {
+pub fn sled_across(cow: &Cow, tuning: &CowTuning) -> bool {
+    if let Some(graze) = &cow.graze {
+        return graze.across;
+    }
     let place = cow.sled_place(tuning);
     let ahead = cow.trail[(place + 4).min(cow.place)];
     let here = cow.trail[place];
@@ -597,7 +659,10 @@ pub fn draw_ground(world: &World, d: &mut DrawList) {
     let at = vec2(x as f32, y as f32);
     planter::draw_spare(world, d);
     let sled = sled_middle(cow, tuning);
-    d.line(sled, at - vec2(0.0, 2.0), TRACE_COLOR).tag(SLED_TAG, 0);
+    // Unhitched, no traces run to it (D121).
+    if cow.graze.is_none() {
+        d.line(sled, at - vec2(0.0, 2.0), TRACE_COLOR).tag(SLED_TAG, 0);
+    }
     d.sprite(cow.hitch.sprite(), sled)
         .frame(u32::from(!sled_across(cow, tuning)))
         .tag(SLED_TAG, 0);
@@ -781,8 +846,9 @@ pub fn draw(world: &World, d: &mut DrawList) {
     let Some(cow) = &world.cow else { return };
     let (x, y) = cow.at();
     let name = if cow.facing.is_across() { "cow_side" } else { "cow_front" };
+    let time = crate::water::time(world);
     d.sprite(name, vec2(x as f32, y as f32))
-        .frame(cow.frame(&world.tuning.cow, crate::water::time(world)))
+        .frame(pasture::frame(world, time).unwrap_or_else(|| cow.frame(&world.tuning.cow, time)))
         .flip_x(cow.facing == Facing::Left)
         .tag(COW_TAG, 0);
 }
@@ -829,5 +895,5 @@ pub fn check(world: &World) -> Result<(), String> {
     if cow.row.is_some() && (!cow.led || cow.hitch != Hitch::Planter) {
         return Err("a row planted with no planter led".to_string());
     }
-    Ok(())
+    pasture::check(world)
 }

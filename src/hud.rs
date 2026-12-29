@@ -650,7 +650,9 @@ fn keys(world: &World) -> Vec<Hint> {
             hints.push(note(&format!("hauling {} m", crate::bucking::meters_text(log.half_meters))));
         }
     } else if cow::can_let_go(world) {
-        hints.push(key(buttons::B, "let go"));
+        // On closed-in ground she grazes (D121).
+        let shut_in = world.cow.as_ref().is_some_and(|cow| cow.shut_in);
+        hints.push(key(buttons::B, if shut_in { GRAZE } else { "let go" }));
     }
     if crate::trailer::roll_spot(world).is_some() {
         hints.push(if crate::trailer::roll_spots(world).is_empty() { note("no room to roll off") } else { key(buttons::B, "roll off") });
@@ -680,6 +682,9 @@ fn keys(world: &World) -> Vec<Hint> {
 /// The words for holding `a` at a good set down.
 const LIFT: &str = "pick up";
 
+/// The words for letting go of the cow where she grazes (D121).
+const GRAZE: &str = "graze here";
+
 /// What `a` does at gate `index` (D120): opens it, or shuts it, or why not.
 fn gate_hint(world: &World, index: usize) -> Hint {
     if !world.yard.placed[index].open {
@@ -691,10 +696,16 @@ fn gate_hint(world: &World, index: usize) -> Hint {
     }
 }
 
-/// Leading the cow at a gate (D120), the way to let go of her is always named,
-/// which is what the logger led her into the pen for: where the line would not
-/// fit, lifting the gate goes first, and then what is only said.
+/// Leading the cow where the line would not fit, `graze here` is said shorter
+/// (D121). At a gate (D120) the way to let go of her is always named, which is
+/// what the logger led her into the pen for: lifting the gate goes first, and
+/// then what is only said.
 fn keep_let_go(world: &World, hints: &mut Vec<Hint>) {
+    if line(hints).len() >= COLUMNS
+        && let Some(graze) = hints.iter_mut().find(|hint| hint.text == GRAZE)
+    {
+        *graze = key(buttons::B, "let go");
+    }
     if !truck::leading(world) || gate::at_hand(world).is_none() {
         return;
     }
@@ -722,7 +733,7 @@ fn planter_hints(world: &World, hints: &mut Vec<Hint>) {
         hints.clear();
         hints.push(note(&format!("planting, {} left", world.saplings)));
     } else if crate::seasons::frozen(world) {
-        hints.push(note("ground too hard to plant"));
+        say_if_it_fits("ground too hard to plant", hints);
     } else if crate::planter::can_row(world) {
         hints.insert(0, key(buttons::SHIFT, &format!("row {}", world.saplings)));
         keep_let_go(world, hints);
@@ -731,7 +742,17 @@ fn planter_hints(world: &World, hints: &mut Vec<Hint>) {
             hints.pop();
         }
     } else {
-        hints.push(note("no saplings"));
+        say_if_it_fits("no saplings", hints);
+    }
+}
+
+/// Says `words` after the rest where the bar has room for them: a key, the one
+/// that lets go of the cow among them, is never dropped for what is only said
+/// (D121).
+fn say_if_it_fits(words: &str, hints: &mut Vec<Hint>) {
+    hints.push(note(words));
+    if hints.len() > 1 && line(hints).len() >= COLUMNS {
+        hints.pop();
     }
 }
 

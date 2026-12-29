@@ -46,6 +46,7 @@ mod nature;
 mod nursery;
 mod orders;
 mod overview;
+mod pasture;
 mod planter;
 mod planting;
 mod player;

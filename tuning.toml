@@ -152,6 +152,12 @@ gap = 16                # pixels of trail between the logger's feet and the cow'
 sled_gap = 14           # pixels of trail from the cow's feet back to the middle of the sled
 walk_frame_steps = 10   # steps each frame of the cow's walk shows
 spacing = 2             # tree cells along a row from one sapling the planter plants to the next (D73)
+look_steps = 30         # steps between looks at whether the cow's ground is closed in (D121): 0.5 s
+pasture_least = 9       # the fewest cells closed in that make a pasture
+pasture_most = 800      # and the most, about a screen of ground
+graze_near = 80         # it goes on to one of this many cells nearest it, by steps
+graze_walk_steps = 4    # steps to a pixel as it ambles: 15 px a second
+graze_rest = [240, 900] # steps it stands at a spot: 4 to 15 s
 
 [truck]
 speed = 120.0           # pixels a second along x or y on any ground, and along each on a diagonal (D43): 2 a step

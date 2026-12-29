@@ -53,6 +53,7 @@ fn every_event() -> Vec<Event> {
         Event::LeadTaken { moo: 2 },
         Event::LeadTaken { moo: 3 },
         Event::LeadDropped,
+        Event::Grazes { moo: 1, x: 40.0, y: 90.0 },
         Event::Loaded { trunk: 3, kg: 160 },
         Event::Boarded,
         Event::GotOut,

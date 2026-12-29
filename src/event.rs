@@ -99,7 +99,11 @@ pub enum Event {
     LeadTaken { moo: u32 },
     /// The logger let go of the cow's lead.
     LeadDropped,
-    /// The cow pulls `hitch` now, swapped in the yard (D73).
+    /// The cow, on ground closed in, was unhitched to graze (D121), and it mooed
+    /// at `x`, `y`: `moo` as `LeadTaken`'s.
+    Grazes { moo: u32, x: f32, y: f32 },
+    /// The cow pulls `hitch` now, swapped in the yard (D73), or hitched again as
+    /// its lead was taken in a pasture (D121).
     Hitched { hitch: crate::cow::Hitch },
     /// The swap was refused: log `log` is on the sled.
     HitchRefused { log: u32 },

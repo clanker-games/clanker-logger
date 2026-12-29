@@ -185,6 +185,8 @@ pub fn toggle(world: &mut World, index: usize, events: &mut Vec<Event>) {
     for (&cell, kind) in cells.iter().zip(gate.kinds()) {
         world.map.set(cell, kind);
     }
+    // The hint bar names letting go of the cow by it at once (D121).
+    crate::pasture::look(world);
     if open {
         events.push(Event::GateOpened { decor: id });
         return;

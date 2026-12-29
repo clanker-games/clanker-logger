@@ -12,7 +12,7 @@ use crate::{
 };
 
 /// Every start there is.
-pub const STARTS: [&str; 111] = [
+pub const STARTS: [&str; 112] = [
     "clearing",
     "by_tree",
     "behind_tree",
@@ -71,6 +71,7 @@ pub const STARTS: [&str; 111] = [
     "workshop",
     "decorating",
     "gated",
+    "pasture",
     "yard",
     "yard_turned",
     "bench",
@@ -199,6 +200,11 @@ pub const GATED: &[(Good, Facing, u32, u32)] = &[
 /// The cell the logger stands in, at its top, in `gated`: below the gate lying
 /// across.
 pub const GATED_STAND: (u32, u32) = (4, 7);
+
+/// The bottom-left of the gate in the fence of `pasture`, and the cell the
+/// logger stands in, inside it, from the block's top-left.
+pub const PASTURE_GATE: (u32, u32) = (6, 8);
+pub const PASTURE_STAND: (u32, u32) = (8, 4);
 
 /// The cell the logger stands in, at its top, in `decorating` and `yard`,
 /// from the block's top-left: below the bench.
@@ -454,6 +460,32 @@ pub fn build(world: &mut World, name: &str) {
             let cell = world.map.cell_rect(Cell::new(block.col + GATED_STAND.0, block.row + GATED_STAND.1));
             world.player = Player::standing_at((cell.center().x as i32, cell.y as i32 + BODY_H));
             world.player.facing = Facing::Up;
+        }
+        // `decorating`'s block fenced all round with a shut gate in the south
+        // side (D121), in spring, the logger inside leading the cow, facing
+        // right.
+        "pasture" => {
+            build(world, "decorating");
+            in_season(world, Season::Spring);
+            world.arms = None;
+            let block = yard_block(world).expect("a block of grass for the yard");
+            let (w, h) = YARD_BLOCK;
+            let gate = PASTURE_GATE;
+            for (col, row) in (0..h).flat_map(|row| (0..w).map(move |col| (col, row))) {
+                let cell = Cell::new(block.col + col, block.row + row);
+                if (col, row) == gate {
+                    set_down(world, Good::Gate, cell);
+                } else if (col == 0 || row == 0 || col == w - 1 || row == h - 1) && (col, row) != (gate.0 + 1, gate.1) {
+                    set_down(world, Good::Posts, cell);
+                }
+            }
+            let cell = world.map.cell_rect(Cell::new(block.col + PASTURE_STAND.0, block.row + PASTURE_STAND.1));
+            world.player = Player::standing_at((cell.center().x as i32, cell.bottom() as i32));
+            world.player.facing = Facing::Right;
+            world.bought.push(Item::Cow);
+            cow::arrive(world);
+            lead_behind(world);
+            crate::pasture::look(world);
         }
         // `decorating`'s block with every good of `YARD_TURNED` set down
         // turned (D105), the arms empty, the logger between the benches facing

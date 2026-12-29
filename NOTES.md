@@ -13,6 +13,7 @@ v0.3, dated today, and commits nothing. -->
 
 - In the truck at the warehouse door with nothing on it, press the action button to see what is in stock and load it without getting out. Close it and it opens again until you drive off; after that the button unloads the truck as before.
 - The workshop makes a gate for your fences, from two pine logs of 2 m. Tap the action button at it to open it and again to shut it, on foot, with your arms full or from the seat of the truck, the tractor or the riding mower, and hold the button to pick it up. The cow, every vehicle and the animals go through an open one.
+- Fence in some ground and let the cow go there, or shut the gate behind her: she is unhitched and grazes, wandering about, until you take her lead again. Her sled or planter waits where you left it and is hitched up as you take the lead.
 
 ## Controls
 
@@ -24,6 +25,8 @@ v0.3, dated today, and commits nothing. -->
 ## Fixes
 
 - Beside a fence and the cow at once, the button now does what the bar at the bottom says: face the cow to take her lead, or the fence to pick it up.
+- You can set a post or plant a sapling right behind the cow's empty sled once you have let her go.
+- In winter, leading the cow with the planter, the bar at the bottom no longer loses its buttons to `ground too hard to plant`.
 
 # v0.24 · 2026-12-25
 

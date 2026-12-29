@@ -94,6 +94,9 @@ pub struct Kept {
     pub sled: Option<Piece>,
     /// What the cow pulls, the sled or the seed planter (D73).
     pub hitch: cow::Hitch,
+    /// The cow in its pasture (D121): where it and what it pulled stand. Not in
+    /// one, a load stands it in the yard.
+    pub pasture: Option<crate::pasture::Pastured>,
     /// The saplings put back in the warehouse (D73).
     pub saplings_kept: u32,
     /// The pieces on the truck's bed (D39).
@@ -188,6 +191,7 @@ impl Default for Kept {
             trunks: Vec::new(),
             sled: None,
             hitch: cow::Hitch::Sled,
+            pasture: None,
             saplings_kept: 0,
             truck: Vec::new(),
             trailer: None,
@@ -298,6 +302,7 @@ pub fn kept(world: &World) -> Kept {
         trunks: world.trunks.clone(),
         sled: world.cow.as_ref().and_then(|cow| cow.load.clone()),
         hitch: world.cow.as_ref().map(|cow| cow.hitch).unwrap_or_default(),
+        pasture: crate::pasture::kept(world),
         saplings_kept: world.saplings_kept,
         truck: world.truck.as_ref().map(|truck| truck.load.clone()).unwrap_or_default(),
         trailer: world.trailer.as_ref().map(|trailer| trailer.load.clone()),
@@ -530,6 +535,8 @@ pub fn load(seed: u64, tuning: Tuning, save: &Save) -> Result<World, String> {
     // there (D79).
     world.cabin = kept.cabin;
     crate::cabin::wake(&mut world);
+    // The cow back in its pasture (D121), now that everything stands.
+    crate::pasture::settle(&mut world, kept.pasture);
     world.camera = crate::camera::follow(world.player.feet(), &world.map);
     Ok(world)
 }

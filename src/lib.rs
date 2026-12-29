@@ -75,6 +75,7 @@ pub mod marks;
 pub mod menu;
 pub mod orders;
 pub mod overview;
+pub mod pasture;
 pub mod roped;
 pub mod planter;
 pub mod planting;
@@ -841,7 +842,7 @@ impl Game for World {
             self.rail.held_back = rail::gate(&mut self.player.body, before, &self.map, &fences);
         }
         mower::follow(self, input);
-        cow::step(self);
+        cow::step(self, events);
         planter::step(self, events);
         trailer::step(self);
         jinker::step(self);

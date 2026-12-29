@@ -1619,3 +1619,24 @@ Turned down: all five tabs from the seat, which would let the logger sleep and s
 - **Checked.** `tests/gate.rs`, from the start `gated`: made, set down each way, opened and shut from every place along it, lifted, what holds it, the cow led in and shut in, the jinker's trail, full hands, every vehicle through both gates both ways, straight and slid along the fence, the seats' keys, the drop zone, the cow by a fence, the bar's widths, the animals, the drawing and the save.
 
 Turned down: a gate three cells wide, which nothing needs; one that opens by itself as something comes near, which would let the animals through; an open leaf that is solid, which could trap something; the ground's own kinds under an open gate, which would let a tree be planted in the gateway; and refusing to shut on the cow's old trail, which would stop the very thing it is for.
+
+## D121. A pasture for the cow
+
+**Decided in shape** (2026-12-29) by the designer, from players' feedback read with the engine's `cargo feedback`, at "you can work on any logger changes you think we should make / add"; the agent chose the rest, for the designer to judge in play. The player's words: "Ability to let cow graze in fenced in area". Built on branch `pasture`.
+
+- **What was missing.** The cow let go stands where it is, hitched to its sled, until it is led again (D27). A fence round it changed nothing.
+- **Let go on ground that is closed in, it is unhitched and grazes.** The sled or the planter stays exactly where it stands. The cow moos, then ambles from spot to spot with its head down at the grass, looking up now and then.
+- **Shut in where it stands, it begins by itself.** The natural order is to lead it in, let go, walk out and shut the gate, and the gate is still open at the let-go. So the ground is looked at twice a second, and the moo answers the gate from where the cow is.
+- **What closes ground in** is anything solid: fences, a shut gate (D120), water, trees, buildings, the map's edge. It is a pasture from 9 cells to 800, about a screen, and never with the rail line in it, where the cow could hold a train. *Proposed*, as are its pace, 15 px a second, and its rests, 4 to 15 seconds.
+- **Its lead taken, it is hitched again**, the sled or the planter behind it in one step, with the sound of the yard's swap (D73). It waits for a logger who faces it within reach.
+- **The gate opened, it stands.** It never walks out, and goes on once the gate is shut. It picks no spot in a gateway, and stopped in one it steps out of it, by night, with the ground open and with the logger facing it too, so a gate is never held open by it for good.
+- **What it keeps off:** wood on the ground, the vehicles and what they tow, its sled and the logger. Let go on wood it walks off it. Nothing is planted or set down on it or its sled, as before.
+- **Night and the seasons.** At night it stands. It ambles in winter too, with its head up, since there is no grass to eat.
+- **No new button.** On closed-in ground the bar says `X graze here` in place of `X let go`, and `let go` again where the line would be too long.
+- **The cow let go keeps no old trail**, in the open too. Up to 64 px of the way it had come lay behind an empty sled, unseen, and refused a post or a sapling there.
+- **Winter's bar.** With the planter behind the cow, `ground too hard to plant` pushed the keys off a full line, letting go among them. What is only said now shows where there is room.
+- **In a save.** Where the cow and its sled stand, `Kept::pasture`. A load puts them back once everything stands, unless the ground is not closed in any more or a vehicle now stands there; then the cow is in the yard, where a load has always put it. No version bump.
+- **No `Rng`.** Its spots and rests come from a hash of the day and the step, as its moos do, so no order changes.
+- **Checked.** `tests/pasture.rs`, from the start `pasture`: led in by a real gate, let go and shut in from outside; a gap in the fence; the gate opened; every place in the gateway; two pastures joined by a gate; the lead taken with the sled and the planter; what it keeps off; what counts as closed in; night and winter; the bar's widths; the drawing; the save.
+
+Turned down: the sled staying hitched, which the cow would drag round the pen and walk through at every turn; fetching and hitching the sled by hand, a third state with hints of its own and a sled to forget in a field; sending the sled to the yard; deciding only as the lead is let go, when the gate is usually still open; a fence or a gate being required, when a pond's shore or a barn's wall does as well; making the cow one of the wildlife, which startle and leave; and milk, feeding or mown patches where it grazed, more than was asked, and chores.
