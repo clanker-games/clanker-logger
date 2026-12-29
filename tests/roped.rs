@@ -212,8 +212,8 @@ struct MoneyOnly {
     money: u32,
 }
 
-/// The way the led cow came across a lot is forgotten as a building goes up on
-/// it, and the way she has yet to walk keeps it roped off.
+/// The way the led cow came across a lot does not keep a building off it, and
+/// the way she has yet to walk does.
 #[test]
 fn a_lot_the_led_cow_has_just_crossed_is_built_on() {
     let led = |from: i32, to: i32| {

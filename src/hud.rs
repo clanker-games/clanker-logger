@@ -608,10 +608,8 @@ fn keys(world: &World) -> Vec<Hint> {
     // An open gate farther ahead or not clear (D120), when nothing else wants
     // `a`: a truck parked in the gateway is still boarded, and wood lying in it
     // lifted.
-    let at_open = gate::faced_open(world);
-    if let Some(gate) = at_open
-        && hints.iter().all(|hint| hint.key.is_none())
-    {
+    let at_open = gate::later(world);
+    if let Some(gate) = at_open {
         let hint = gate_hint(world, gate);
         let clear = hint.key.is_some();
         hints.push(hint);
@@ -620,16 +618,19 @@ fn keys(world: &World) -> Vec<Hint> {
         }
     }
     // Water ahead with the rod (D101), when nothing else wants `a`.
-    let casting = at_open.is_none() && hints.iter().all(|hint| hint.key.is_none()) && crate::fishing::spot(world).is_some();
+    let free = at_open.is_none() && !felling::wanted(world);
+    let casting = free && hints.iter().all(|hint| hint.key.is_none()) && crate::fishing::spot(world).is_some();
     if casting {
         hints.push(key(buttons::A, "cast"));
     }
     // A path ahead (D90), lifted only when nothing else wants `a`.
-    if at_open.is_none() && hints.iter().all(|hint| hint.key.is_none()) && crate::decor::faced_flat(world).is_some() {
+    let lifting = free && hints.iter().all(|hint| hint.key.is_none()) && crate::decor::faced_flat(world).is_some();
+    if lifting {
         hints.push(key("hold {a}", "pick up path"));
     }
-    // A cast takes `a` before a sapling does, and water takes none anyway.
-    if !casting && let Some(spot) = planting::spot(world) {
+    // A cast and a path take `a` before a sapling does, and water and a path
+    // take none anyway.
+    if free && !casting && !lifting && let Some(spot) = planting::spot(world) {
         hints.push(match spot.refused {
             None => key(buttons::A, &match spot.plant {
                 planting::Plant::Pine => format!("plant {}", world.saplings),
@@ -704,16 +705,16 @@ fn gate_hint(world: &World, index: usize) -> Hint {
 }
 
 /// Leading the cow where the line would not fit, `graze here` is said shorter
-/// (D121). At a gate (D120) the way to let go of her is always named, which is
-/// what the logger led her into the pen for: lifting the gate goes first, and
-/// then what is only said.
+/// (D121). At a gate (D120) every tap is named, and the way to let go of her,
+/// which is what the logger led her into the pen for: where the line is too long
+/// lifting the gate goes first, and then what is only said.
 fn keep_let_go(world: &World, hints: &mut Vec<Hint>) {
     if line(hints).len() >= COLUMNS
         && let Some(graze) = hints.iter_mut().find(|hint| hint.text == GRAZE)
     {
         *graze = key(buttons::B, "let go");
     }
-    if !truck::leading(world) || gate::at_hand(world).is_none() {
+    if gate::at_hand(world).is_none() {
         return;
     }
     if line(hints).len() >= COLUMNS {

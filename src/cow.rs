@@ -581,8 +581,8 @@ pub enum Holds {
 
 /// What of the cow's truly stands in `cells`, a gateway to be shut: its feet,
 /// and not the wide box it is touched in; its sled or planter; or the trail
-/// from there to the logger, which it is still to walk. Its older trail does
-/// not count: `forget` drops that.
+/// from there to the logger, which it is still to walk. Its older trail, which
+/// nothing walks again, does not count.
 pub fn holds(world: &World, cells: &[Cell]) -> Option<Holds> {
     let cow = world.cow.as_ref()?;
     let tuning = &world.tuning.cow;
@@ -594,18 +594,6 @@ pub fn holds(world: &World, cells: &[Cell]) -> Option<Holds> {
         Some(Holds::Hitch(cow.hitch))
     } else {
         crossed(&cow.trail[cow.sled_place(tuning)..cow.place]).then_some(Holds::Cow)
-    }
-}
-
-/// Forgets the cow's trail behind the sled as far as it ran over `cells`, now
-/// solid (D120): nothing walks it again.
-pub fn forget(world: &mut World, cells: &[Cell]) {
-    let sled = world.cow.as_ref().map_or(0, |cow| cow.sled_place(&world.tuning.cow));
-    let map = &world.map;
-    let Some(cow) = world.cow.as_mut() else { return };
-    let on = |at: &Point| cells.iter().any(|&cell| map.cell_rect(cell).overlaps(body_at(*at)));
-    if let Some(last) = cow.trail[..sled].iter().rposition(on) {
-        cow.drop_behind(last + 1);
     }
 }
 
@@ -880,8 +868,10 @@ pub fn draw_debug(world: &World, d: &mut DrawList) {
 }
 
 /// A cow there is has been bought; its place is on its trail, whose every point
-/// is a place the logger could stand, so the cow and the sled are on no solid
-/// cell; the trail ends at the logger's feet when led and at the cow's when not.
+/// from the sled on is a place the logger could stand, so the cow and the sled
+/// are on no solid cell; the trail ends at the logger's feet when led and at the
+/// cow's when not. Behind the sled only its log is drawn along the trail
+/// (`load_way`), and a gate or a building may stand on it since (D120).
 pub fn check(world: &World) -> Result<(), String> {
     let Some(cow) = &world.cow else { return Ok(()) };
     if !shop::owned(world, Item::Cow) {
@@ -890,7 +880,7 @@ pub fn check(world: &World) -> Result<(), String> {
     if cow.trail.is_empty() || cow.place >= cow.trail.len() {
         return Err(format!("the cow is at {} of a trail of {}", cow.place, cow.trail.len()));
     }
-    if let Some(at) = cow.trail.iter().find(|&&at| !free(&world.map, at)) {
+    if let Some(at) = cow.trail[cow.sled_place(&world.tuning.cow)..].iter().find(|&&at| !free(&world.map, at)) {
         return Err(format!("the cow's trail crosses ({}, {}), where nothing can stand", at.0, at.1));
     }
     if let Some(pair) = (cow.trail.windows(2))

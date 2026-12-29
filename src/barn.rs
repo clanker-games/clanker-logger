@@ -187,14 +187,13 @@ pub fn raise(world: &mut World) {
 }
 
 /// Raises a building's walls on `cells`: they become building, a stump on one
-/// is cleared, the cow's old trail over them is forgotten, and an animal
-/// standing there moves to the nearest room off them, or leaves.
+/// is cleared, and an animal standing there moves to the nearest room off
+/// them, or leaves.
 pub fn raise_on(world: &mut World, cells: &[Cell]) {
     for &cell in cells {
         world.map.set(cell, BUILDING_KIND);
     }
     world.stumps.retain(|stump| !cells.contains(&stump.cell));
-    crate::cow::forget(world, cells);
     move_animals(world);
 }
 

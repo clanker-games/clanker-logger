@@ -193,26 +193,40 @@ pub fn nearest_in(map: &Map, reach: Rect, middle: Vec2, facing: Facing, wanted: 
     best.map(|(_, cell)| cell)
 }
 
+/// Whether something the logger stands at has a fresh `a`, empty hands, before
+/// what lies on the ground ahead and an open gate farther off (D120): a tree, a
+/// piece, a decoration, a vehicle, the cow, a kiln, a sign, the cabin's door or
+/// a menu's zone. One that would only refuse has it too, and says why.
+pub fn wanted(world: &World) -> bool {
+    target(&world.player, &world.map, &world.trees).is_some()
+        || crate::haul::piece_at_hand(world).is_some()
+        || crate::decor::first(world).is_some()
+        || crate::truck::can_board(world)
+        || crate::truck::can_take(world)
+        || crate::tractor::can_board(world)
+        || crate::mower::can_board(world)
+        || crate::mower::can_push(world)
+        || crate::cow::offer(world).is_some()
+        || crate::kiln::offer(world).is_some()
+        || crate::river::offer(world).is_some()
+        || crate::station::offer(world).is_some()
+        || crate::mill::offer(world).is_some()
+        || crate::cabin::at_door(world)
+        || crate::menu::can_open(world)
+}
+
 /// Whether `a` is free for a sapling, a stump or planting (D31, D49): empty
-/// hands, on foot, no menu, cut mode or press under way, and nothing else at
-/// hand that takes `a` first: a tree, a piece, a decoration (D70), the cow,
-/// the truck, the bridge's sign or the warehouse's menu.
+/// hands, on foot, no menu, cut mode or press under way, nothing at hand that
+/// takes `a` first (`wanted`) and no open gate in reach (D120).
 pub fn hands_free(world: &World) -> bool {
     world.menu.is_none()
         && world.carry.is_none()
         && world.cut.is_none()
         && world.press.is_none()
-        && target(&world.player, &world.map, &world.trees).is_none()
-        && crate::haul::piece_at_hand(world).is_none()
         && world.yard.press.is_none()
-        && crate::decor::faced(world).is_none()
-        && crate::gate::faced_open(world).is_none()
         && !crate::truck::riding(world)
-        && !crate::truck::can_board(world)
-        && !crate::tractor::can_board(world)
-        && crate::cow::offer(world).is_none()
-        && crate::river::offer(world).is_none()
-        && !crate::menu::can_open(world)
+        && crate::gate::faced_open(world).is_none()
+        && !wanted(world)
 }
 
 /// The chops that fell `tree`: a giant's own (D87), every other tree's the

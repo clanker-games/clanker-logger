@@ -2,17 +2,20 @@
 //! down, facing the logger; opened and shut with a tap of `a` on foot, wherever
 //! along it they stand, and lifted by holding it; opened with full hands and
 //! from every seat; never shut on what stands in the gateway or has yet to pass
-//! it, and what walked through is forgotten behind it; each vehicle, the cow
-//! and the animals through it; its hints; how it is drawn; and kept in a save.
+//! it; each vehicle, the cow and the animals through it; its hints; how it is
+//! drawn; and kept in a save.
 
 use crate::common;
+
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use common::{A, B, DOWN, LEFT, RIGHT, SHIFT, UP, draw_list, held, no_calls, press, priced, walk_feet, world_at};
 use engine::prelude::*;
 use logger::decor::{self, DECOR_TAG, Decor};
 use logger::gate::{self, Refusal};
 use logger::hud::{COLUMNS, hints, line};
-use logger::scenarios::set_down_facing;
+use logger::scenarios::{in_season, set_down_facing};
+use logger::seasons::Season;
 use logger::{
     Armful, Attachment, Event, Facing, Good, Item, Piece, Player, Species, Tab, Truck, World, animals, cow, jinker, menu, mower,
     planting, save, tractor, trailer, truck, warehouse, workshop,
@@ -294,7 +297,7 @@ fn walking_back_to_an_open_gate_there_is_time_to_shut_it() {
         assert!(!bar(&world).contains("gate"), "{from:?}: {}", bar(&world));
         let mut seen = 0;
         let mut let_go = None;
-        while gate::faced_open(&world).is_some() || seen == 0 {
+        while gate::at_hand(&world).is_some() || seen == 0 {
             held(&mut world, back, 1);
             if bar(&world) == "Z shut gate  hold Z pick up" {
                 seen += 1;
@@ -319,16 +322,202 @@ fn from_farther_off_an_open_gate_waits_for_whatever_else_wants_a() {
     let mut world = field();
     toggle(&mut world, Facing::Down);
     stand(&mut world, (176, 464), Facing::Up);
-    assert!(gate::faced_open(&world).is_some() && gate::ready(&world).is_none());
+    assert!(gate::later(&world).is_some() && gate::faced_open(&world).is_none());
     // A post between, itself too far to lift.
     set_down_facing(&mut world, Good::Posts, Facing::Down, Cell::new(21, 56));
     set_down_facing(&mut world, Good::Posts, Facing::Down, Cell::new(22, 56));
-    assert_eq!((gate::faced_open(&world), decor::faced(&world)), (None, None));
+    assert_eq!((gate::at_hand(&world), decor::faced(&world)), (None, None));
     // Before the end of the fence beside it, the gate is not offered.
     let mut world = field();
     toggle(&mut world, Facing::Down);
     stand(&mut world, (165, 462), Facing::Up);
-    assert_eq!((gate::faced_open(&world), decor::faced(&world)), (None, None));
+    assert_eq!((gate::at_hand(&world), decor::faced(&world)), (None, None));
+}
+
+/// An open gate lying across at `cell`, the logger at `feet` more than a shut
+/// one's reach off it, with nothing between.
+fn gate_before(world: &mut World, cell: Cell, feet: (i32, i32), facing: Facing) {
+    world.rail.until = 1_000_000;
+    world.wildlife.animals.clear();
+    set_down_facing(world, Good::Gate, facing.back(), cell);
+    let index = world.yard.placed.len() - 1;
+    gate::toggle(world, index, &mut Vec::new());
+    stand(world, feet, facing);
+    assert!(world.yard.placed[index].open);
+}
+
+/// Where a sign, a kiln, the cabin's door or the yard's spare refuses `a`, the
+/// bar says so, and names no gate farther ahead that the press does not reach.
+#[test]
+fn a_gate_farther_ahead_is_not_offered_where_a_sign_or_a_zone_has_a() {
+    type Refused = fn(&Event) -> bool;
+    let mut hitched = world_at("planter_yard");
+    hitched.cow = None;
+    hitched.bought.push(Item::Workshop);
+    workshop::raise(&mut hitched);
+    gate_before(&mut hitched, Cell::new(17, 50), (139, 385), Facing::Down);
+    // Led along the yard, a log on her sled.
+    let log = pine(&mut hitched, 12);
+    let (gap, sled) = (hitched.tuning.cow.gap as i32, hitched.tuning.cow.sled_gap as i32);
+    let mut led = logger::Cow::standing_at((139, 385), &hitched.tuning.cow);
+    led.trail = (0..=gap + sled).rev().map(|k| (139 + k, 385)).collect();
+    (led.place, led.led, led.load) = (sled as usize, true, Some(log));
+    hitched.cow = Some(led);
+    hitched.check_invariants().expect("the cow led");
+    let mut kiln = world_at("kiln_big");
+    kiln.stock.clear();
+    gate_before(&mut kiln, Cell::new(20, 56), (160, 436), Facing::Down);
+    let mut bridge = world_at("bridge");
+    bridge.money = 0;
+    gate_before(&mut bridge, Cell::new(181, 121), (1441, 975), Facing::Right);
+    let at: [(World, &str, Refused); 3] = [
+        (hitched, "unload sled to swap  X put down", |event| matches!(event, Event::HitchRefused { .. })),
+        (kiln, "kiln: fuel 4 m+, wood 0/30 m", |event| matches!(event, Event::KilnRefused { .. })),
+        (bridge, "bridge: short $2000", |event| matches!(event, Event::PurchaseRefused { .. })),
+    ];
+    for (world, said, refused) in at {
+        assert_eq!(bar(&world), said);
+        for steps in [1, world.tuning.haul.lift_steps] {
+            let mut tried = world.clone();
+            let mut events = no_calls(held(&mut tried, A, steps));
+            events.extend(no_calls(held(&mut tried, Input::NONE, 1)));
+            assert!(matches!(&events[..], [event] if refused(event)), "{said}: {events:?}");
+            assert_eq!(tried.yard.placed, world.yard.placed, "{said}");
+        }
+    }
+}
+
+/// From every start on foot, an open gate set down up to three cells ahead each
+/// way: named, both its taps are its own, and not named, neither is.
+#[test]
+fn at_every_start_an_open_gate_ahead_is_named_just_when_a_is_its_own() {
+    let seen = [AtomicUsize::new(0), AtomicUsize::new(0)];
+    common::each(&logger::scenarios::STARTS, |start| {
+        let mut clear = world_at(start);
+        if !logger::shop::owned(&clear, Item::Workshop) {
+            clear.bought.push(Item::Workshop);
+            workshop::raise(&mut clear);
+        }
+        let on_foot = !truck::riding(&clear) && !mower::pushing(&clear) && !decor::seated(&clear);
+        if !on_foot || clear.menu.is_some() || clear.cut.is_some() || logger::town::here(&clear) || logger::clock::asleep(&clear) || clear.check_invariants().is_err() {
+            return;
+        }
+        for (facing, off) in Facing::ALL.into_iter().flat_map(|facing| (0..3).map(move |off| (facing, off))) {
+            let mut world = clear.clone();
+            world.player.facing = facing;
+            world.prev_input = Input::NONE;
+            let Some(ahead) = planting::ahead(&world.player, &world.map) else { continue };
+            let (dx, dy) = facing.delta();
+            let (col, row) = (ahead.col as i32 + dx * off, ahead.row as i32 + dy * off);
+            if col < 0 || row < 0 {
+                continue;
+            }
+            let cell = Cell::new(col as u32, row as u32);
+            let size = if facing.is_across() { (1, 2) } else { (2, 1) };
+            if decor::refusal(&world, &decor::cells_from(cell, size)).is_some() {
+                continue;
+            }
+            set_down_facing(&mut world, Good::Gate, facing.back(), cell);
+            let index = world.yard.placed.len() - 1;
+            gate::toggle(&mut world, index, &mut Vec::new());
+            let id = world.yard.placed[index].id;
+            let said = bar(&world);
+            let named = said.contains("Z shut gate");
+            seen[usize::from(named)].fetch_add(1, Ordering::Relaxed);
+            let mut tried = world.clone();
+            let mut events = held(&mut tried, A, 1);
+            events.extend(held(&mut tried, Input::NONE, 1));
+            assert_eq!(events.contains(&Event::GateShut { decor: id }), named, "{start} {facing:?} {off}: {said}: {events:?}");
+            let steps = world.tuning.haul.lift_steps;
+            let events = held(&mut world, A, steps);
+            let lifted = events.contains(&Event::PickedUp { decor: id, good: Good::Gate });
+            assert!(!lifted || named, "{start} {facing:?} {off}: {said}: {events:?}");
+            assert!(lifted || !said.contains("Z shut gate  hold Z pick up"), "{start} {facing:?} {off}: {said}: {events:?}");
+        }
+    });
+    let seen = seen.map(AtomicUsize::into_inner);
+    assert!(seen.iter().all(|&count| count > 60), "{seen:?}");
+}
+
+/// What lies on the ground or in reach before a gate farther ahead has `a`: a
+/// path to lift or to add to an armful, a stump to grind, grass to plant.
+#[test]
+fn a_gate_farther_ahead_waits_for_the_path_the_stump_and_the_grass_before_it() {
+    let mut open = field();
+    toggle(&mut open, Facing::Down);
+    let mut paved = open.clone();
+    for (col, row) in [(21, 56), (22, 56), (21, 57)] {
+        set_down_facing(&mut paved, Good::StonePath, Facing::Down, Cell::new(col, row));
+    }
+    stand(&mut paved, (172, 464), Facing::Up);
+    assert_eq!(bar(&paved), "hold Z pick up path");
+    let mut world = paved.clone();
+    let steps = world.tuning.haul.lift_steps;
+    let events = no_calls(held(&mut world, A, steps));
+    assert!(matches!(events[..], [Event::PickedUp { good: Good::StonePath, .. }]), "{events:?}");
+    let mut world = paved;
+    world.arms = Some(Armful { good: Good::StonePath, count: 1 });
+    assert!(bar(&world).starts_with("Z pick up"), "{}", bar(&world));
+    let events = tap(&mut world);
+    assert!(matches!(events[..], [Event::PickedUp { good: Good::StonePath, .. }]), "{events:?}");
+
+    let mut world = open.clone();
+    world.bought.push(Item::Grinder);
+    let id = world.ids.next_id();
+    let cell = Cell::new(21, 57);
+    world.stumps.push(logger::Stump { id, species: Species::Pine, cell, look: logger::Look::of(cell), ground: 0, giant: false });
+    stand(&mut world, (172, 468), Facing::Up);
+    assert_eq!(bar(&world), "Z grind stump");
+    tap(&mut world);
+    assert!(world.player.chop.is_some());
+
+    // Out of the gate's own cells' reach the grass is planted; with the gate the
+    // very next cell there is nothing before it, and it is shut.
+    let mut offered = [0; 2];
+    for off in 4..=15 {
+        let mut world = open.clone();
+        in_season(&mut world, Season::Spring);
+        world.saplings = 3;
+        stand(&mut world, (172, 452 + off), Facing::Up);
+        let (said, events) = (bar(&world), tap(&mut world));
+        if said.contains("Z plant 3") {
+            assert!(!said.contains("gate"), "{off}: {said}");
+            assert!(world.saplings == 2 && !shut(&events), "{off}: {events:?}");
+            offered[0] += 1;
+        } else {
+            assert_eq!(said, "Z shut gate  hold Z pick up", "{off}");
+            assert!(shut(&events), "{off}: {events:?}");
+            offered[1] += 1;
+        }
+    }
+    assert!(offered[0] >= 6 && offered[1] >= 4, "{offered:?}");
+}
+
+/// Wood at hand has both taps before a gate in reach, shut or open, and the bar
+/// names the wood's alone.
+#[test]
+fn wood_at_hand_beside_a_gate_has_the_only_tap_on_the_bar() {
+    for open in [false, true] {
+        let mut world = world_at("hauling");
+        world.rail.until = 1_000_000;
+        world.wildlife.animals.clear();
+        world.cow = None;
+        set_down_facing(&mut world, Good::Gate, Facing::Left, Cell::new(15, 49));
+        let index = world.yard.placed.len() - 1;
+        if open {
+            gate::toggle(&mut world, index, &mut Vec::new());
+        }
+        let piece = pine(&mut world, 5);
+        world.trunks.push(piece.lying(Cell::new(14, 48), Facing::Down));
+        stand(&mut world, (115, 403), Facing::Right);
+        assert_eq!(bar(&world), "Z cut  hold Z lift 2.5 m", "open: {open}");
+        let mut tried = world.clone();
+        tap(&mut tried);
+        assert!(tried.cut.is_some() && tried.yard.placed == world.yard.placed);
+        let steps = world.tuning.haul.lift_steps;
+        let events = no_calls(held(&mut world, A, steps));
+        assert!(matches!(events[..], [Event::Lifted { .. }]), "{events:?}");
+    }
 }
 
 /// A gate at the edge of the drop zone, from in it: one meaning to a tap.
@@ -352,7 +541,7 @@ fn beside_the_drop_zone_the_tap_that_opens_it_shuts_it() {
     // A pixel or two farther off than that the zone's own menu has it.
     assert!(opened(&tap(&mut world)));
     stand(&mut world, (feet.0 - 6, feet.1), Facing::Right);
-    assert!(warehouse::in_zone(&world) && gate::faced_open(&world).is_some());
+    assert!(warehouse::in_zone(&world) && gate::at_hand(&world).is_none());
     assert!(bar(&world).contains("Z warehouse") && !bar(&world).contains("gate"), "{}", bar(&world));
     tap(&mut world);
     assert!(world.menu.is_some());
@@ -500,7 +689,6 @@ fn the_cow_led_into_a_pen_is_let_go_and_the_gate_shut_behind_her() {
             assert!(opened(&tap(&mut world)));
             walk_feet(&mut world, (176, 404), &mut |_| {});
             held(&mut world, Input::NONE, 1);
-            let trail = world.cow.as_ref().expect("the cow").trail.len();
             if !loaded {
                 assert!(no_calls(press(&mut world, B)).contains(&Event::LeadDropped));
             }
@@ -516,8 +704,6 @@ fn the_cow_led_into_a_pen_is_let_go_and_the_gate_shut_behind_her() {
                 assert!(bar(&world).starts_with("Z shut gate"), "{}", bar(&world));
                 assert!(shut(&tap(&mut world)));
             }
-            let kept = world.cow.as_ref().expect("the cow").trail.len();
-            assert!(hitch == cow::Hitch::Planter || kept < trail, "the trail through the gate is forgotten: {kept} of {trail}");
             // Led on, all is well.
             if !loaded {
                 walk_feet(&mut world, (200, 440), &mut |_| {});
@@ -907,8 +1093,8 @@ fn water_and_a_path_by_an_open_gate_do_not_take_its_tap() {
     assert_eq!(bar(&world), "Z shut gate  hold Z pick up");
     assert!(shut(&tap(&mut world)));
     assert_eq!(world.saplings, 4);
-    // With an animal in the gateway nothing on the bar has a key, and still
-    // neither a cast over the gate nor the path before it is offered.
+    // With an animal in the gateway nothing on the bar has a key, and still no
+    // cast over the gate is offered; farther off, the path before it is lifted.
     let blocked = || {
         let mut world = field();
         toggle(&mut world, Facing::Down);
@@ -929,8 +1115,10 @@ fn water_and_a_path_by_an_open_gate_do_not_take_its_tap() {
     set_down_facing(&mut world, Good::StonePath, Facing::Down, Cell::new(21, 56));
     stand(&mut world, (172, 462), Facing::Up);
     assert!(decor::faced_flat(&world).is_some(), "a path ahead");
-    assert_eq!(bar(&world), "animal in the way");
-    assert!(matches!(tap(&mut world)[..], [Event::GateRefused { why: Refusal::Animal, .. }]));
+    assert_eq!(bar(&world), "hold Z pick up path");
+    let steps = world.tuning.haul.lift_steps;
+    let events = no_calls(held(&mut world, A, steps));
+    assert!(matches!(events[..], [Event::PickedUp { good: Good::StonePath, .. }]), "{events:?}");
 }
 
 #[test]

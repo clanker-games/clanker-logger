@@ -450,18 +450,15 @@ pub(crate) fn at(world: &World, cell: Cell) -> Option<usize> {
 /// The cell in reach in front of the logger that `a` is for, of a standing
 /// decoration or an open gate (D120), the nearest the middle of their feet. One
 /// choice for both, so the tap that opened a gate shuts it, and does not go to
-/// the fence post beside it. With nothing in reach, an open gate is seen from
-/// farther off (`gate::beyond`). Standing in a gateway, a gate is not counted.
+/// the fence post beside it. Standing in a gateway, a gate is not counted.
 pub(crate) fn target(world: &World) -> Option<Cell> {
     if !about(world) {
         return None;
     }
-    let under = world.map.cells_in(world.player.body.rect());
-    let gateway = under.iter().any(|(_, kind)| gate::is_open_kind(kind));
-    let near = felling::nearest_in_reach(&world.player, &world.map, |kind| {
+    let gateway = gate::in_gateway(world);
+    felling::nearest_in_reach(&world.player, &world.map, |kind| {
         SOLID_KINDS.contains(&kind) || !gateway && gate::is_open_kind(kind)
-    });
-    if near.is_some() || gateway { near } else { gate::beyond(world) }
+    })
 }
 
 /// The index of the standing decoration in reach in front of the logger, if
@@ -478,9 +475,9 @@ pub fn faced(world: &World) -> Option<usize> {
 
 /// The index of the decoration that has a fresh `a` before the vehicles, the
 /// cow, the menus and the signs: a standing one faced, or an open gate ready to
-/// be shut (D120).
+/// be shut (D120). None with wood at hand, which has both its taps.
 pub fn first(world: &World) -> Option<usize> {
-    faced(world).or_else(|| gate::ready(world))
+    faced(world).or_else(|| gate::ready(world)).filter(|_| crate::haul::piece_at_hand(world).is_none())
 }
 
 /// The index of the path in the cell ahead of the logger, if one is there
@@ -496,9 +493,11 @@ pub fn faced_flat(world: &World) -> Option<usize> {
     at(world, cell)
 }
 
-/// The decoration faced, standing, or else an open gate (D120), or a path.
+/// The decoration faced, standing, or else an open gate in reach (D120), a path,
+/// or an open gate farther off.
 pub fn faced_any(world: &World) -> Option<usize> {
-    faced(world).or_else(|| gate::faced_open(world)).or_else(|| faced_flat(world))
+    let near = faced(world).or_else(|| gate::faced_open(world));
+    near.or_else(|| faced_flat(world)).or_else(|| gate::beyond(world))
 }
 
 /// Whether a fresh `a` would add the decoration faced to the armful carried:
@@ -610,11 +609,11 @@ fn start_press(world: &mut World, input: &Input, target: bool) -> bool {
     true
 }
 
-/// A fresh `a` at an open gate not `gate::ready` (D120), with empty hands, once
-/// nothing nearer and nothing standing in it has had it: the press that shuts
-/// it with a tap and lifts it held.
+/// A fresh `a` at an open gate not `gate::ready` (D120), with empty hands, when
+/// nothing else wants it (`gate::later`): the press that shuts it with a tap and
+/// lifts it held.
 pub fn press_open(world: &mut World, input: &Input) -> bool {
-    start_press(world, input, gate::faced_open(world).is_some())
+    start_press(world, input, gate::later(world).is_some())
 }
 
 /// A fresh `a` at a path ahead (D90), with empty hands, once nothing else has

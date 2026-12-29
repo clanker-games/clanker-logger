@@ -8,16 +8,16 @@
 //! walkable kinds of their own, each looking like the ground it stands on, so
 //! the logger, the cow, the vehicles and the animals pass, and nothing is
 //! planted, raised or set down there. It is not shut on what stands in the
-//! gateway or has yet to pass it (`refusal`); a trail already walked, which
-//! nothing walks again, is forgotten behind it instead (`cow::forget`,
-//! `jinker::forget`).
+//! gateway or has yet to pass it (`refusal`); a trail already walked does not
+//! hold it, and the jinker's, which its dolly may roll back along, is forgotten
+//! behind it (`jinker::forget`).
 
 use engine::prelude::*;
 use serde::Serialize;
 
 use crate::cow::{self, Hitch, Holds};
 use crate::decor::{self, DECOR_SHADOW_TAG, DECOR_TAG, Decor, Ground};
-use crate::{Event, Facing, Good, World, felling, jinker, mower, tractor, trailer, truck, truck_trailer};
+use crate::{Event, Facing, Good, World, felling, fishing, grinding, haul, jinker, mower, planting, tractor, trailer, truck, truck_trailer};
 
 /// The kinds under an open gate, by the ground they look like.
 pub const OPEN_KINDS: [&str; 3] = ["gate_grass", "gate_dirt", "gate_gravel"];
@@ -84,19 +84,28 @@ pub fn faced_shut(world: &World) -> Option<usize> {
     decor::faced(world).filter(|&index| world.yard.placed[index].good == Good::Gate)
 }
 
-/// The index of the open gate in front of the logger on foot, if it is nearer
-/// than any standing decoration (`decor::target`). None while they stand in a
-/// gateway.
+/// Whether the logger's feet are in a gateway.
+pub fn in_gateway(world: &World) -> bool {
+    world.map.cells_in(world.player.body.rect()).iter().any(|(_, kind)| is_open_kind(kind))
+}
+
+/// The index of the open gate in reach in front of the logger on foot, as near
+/// as a shut one is, if it is nearer than any standing decoration
+/// (`decor::target`). None while they stand in a gateway.
 pub fn faced_open(world: &World) -> Option<usize> {
     let cell = decor::target(world)?;
     world.map.kind(cell).filter(|kind| is_open_kind(kind))?;
     decor::at(world, cell)
 }
 
-/// The cell of the open gate the logger on foot walks up to, no more than
+/// The index of the open gate the logger on foot walks up to, no more than
 /// `FOOT_REACH` off, if it is the first thing in their way: with the end of the
-/// fence as near, the nearer the middle of their feet.
-pub(crate) fn beyond(world: &World) -> Option<Cell> {
+/// fence as near, the nearer the middle of their feet. What has `a` before it is
+/// `farther`'s to say.
+pub(crate) fn beyond(world: &World) -> Option<usize> {
+    if !decor::about(world) || in_gateway(world) {
+        return None;
+    }
     let (map, player) = (&world.map, &world.player);
     let nearest = |depth: i32, wanted: &dyn Fn(&str) -> bool| {
         felling::nearest_in(map, felling::reach_to(player, depth), player.body.center(), player.facing, wanted)
@@ -106,24 +115,50 @@ pub(crate) fn beyond(world: &World) -> Option<Cell> {
         let cells = map.cells_in(felling::reach_to(player, depth));
         cells.iter().any(|&(cell, kind)| map.is_solid(cell) || is_open_kind(kind))
     };
-    let depth = (felling::REACH + 1..=FOOT_REACH).find(met)?;
+    let depth = (1..=FOOT_REACH).find(met)?;
     let cell = nearest(depth, &|kind| decor::SOLID_KINDS.contains(&kind) || is_open_kind(kind))?;
-    map.kind(cell).is_some_and(is_open_kind).then_some(cell)
+    map.kind(cell).filter(|kind| is_open_kind(kind))?;
+    decor::at(world, cell)
 }
 
-/// The index of the open gate a fresh `a` shuts before anything else it does,
-/// as it opened it: right ahead, as near as a shut one is in reach, with its
-/// gateway clear and no cow ahead to lead. Farther off, or with something in
-/// it, whatever else wants `a` goes first (`decor::press_open`).
+/// The index of the open gate in reach that a fresh `a` shuts before anything
+/// else it does, as it opened it: with its gateway clear and no cow ahead to
+/// lead.
 pub fn ready(world: &World) -> Option<usize> {
-    let cell = decor::target(world).filter(|&cell| world.map.cell_rect(cell).overlaps(felling::reach(&world.player)))?;
-    world.map.kind(cell).filter(|kind| is_open_kind(kind))?;
-    decor::at(world, cell).filter(|&index| !cow::ahead(world) && refusal(world, index).is_none())
+    faced_open(world).filter(|&index| !cow::ahead(world) && refusal(world, index).is_none())
+}
+
+/// The index of the open gate a fresh `a` is for only when nothing else wants
+/// it: one in reach but not `ready`, or one `farther` off.
+pub fn later(world: &World) -> Option<usize> {
+    faced_open(world).filter(|_| !felling::wanted(world)).or_else(|| farther(world))
+}
+
+/// The index of the open gate `beyond` reach, if nothing nearer has a fresh `a`:
+/// with full hands a path to add to the armful, and with empty hands whatever is
+/// at hand and, unless the gate is the very next cell, water to cast in, a path
+/// to lift or ground that takes a sapling.
+fn farther(world: &World) -> Option<usize> {
+    let index = beyond(world)?;
+    if haul::hands_full(world) {
+        return (!decor::can_add(world)).then_some(index);
+    }
+    let next = planting::ahead(&world.player, &world.map).and_then(|cell| world.map.kind(cell)).is_some_and(is_open_kind);
+    let lies = || {
+        fishing::spot(world).is_some()
+            || decor::faced_flat(world).is_some()
+            || planting::spot(world).is_some_and(|spot| spot.refused.is_none())
+    };
+    let nearer = felling::wanted(world)
+        || planting::chop_target(world).is_some()
+        || grinding::target(world).is_some()
+        || !next && lies();
+    (!nearer).then_some(index)
 }
 
 /// The index of the gate in front of the logger on foot, shut or open.
 pub fn at_hand(world: &World) -> Option<usize> {
-    faced_shut(world).or_else(|| faced_open(world))
+    faced_shut(world).or_else(|| faced_open(world)).or_else(|| farther(world))
 }
 
 /// The footprint of the vehicle the logger drives at home and the way it
@@ -203,7 +238,7 @@ pub fn refusal(world: &World, index: usize) -> Option<Refusal> {
 }
 
 /// Opens gate `index`, or shuts it, unless something is in the gateway. Shut,
-/// the trails that ran back through it are forgotten behind it.
+/// the jinker's trail back through it is forgotten.
 pub fn toggle(world: &mut World, index: usize, events: &mut Vec<Event>) {
     let id = world.yard.placed[index].id;
     if world.yard.placed[index].open
@@ -224,7 +259,6 @@ pub fn toggle(world: &mut World, index: usize, events: &mut Vec<Event>) {
         events.push(Event::GateOpened { decor: id });
         return;
     }
-    cow::forget(world, &cells);
     jinker::forget(world);
     events.push(Event::GateShut { decor: id });
 }

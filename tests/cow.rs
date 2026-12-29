@@ -11,7 +11,7 @@ use logger::cow::{self, COW_SHADOW_TAG, COW_TAG, LEAD_TAG, Point, SLED_LOAD_TAG,
 use logger::felling::{self, Blocker};
 use logger::hud::{hints, line};
 use logger::scenarios::{stand_by, tree_to_fell};
-use logger::{Event, Facing, Item, PLAYER_TAG, Player, Tuning, World, bucking, shop, warehouse};
+use logger::{Cow, Event, Facing, Good, Item, PLAYER_TAG, Piece, Player, Species, Tuning, World, barn, bucking, gate, shop, warehouse};
 
 /// The tuning at `start` with the numbers these tests count in: the cow 16
 /// pixels of trail behind the logger and the sled 14 behind the cow, pine at
@@ -371,6 +371,62 @@ fn a_log_on_the_sled_trails_toward_where_the_sled_was() {
     let way = cow::load_way(the_cow(&world), &log, &world.tuning.cow);
     assert!(way.x < 0.0 && way.y < 0.0, "{way:?}");
     assert!((way.length() - 1.0).abs() < 0.001);
+}
+
+/// Something solid come to stand on the way a loaded sled has come, a building
+/// or a gate shut, leaves the log lying as it lay: it swings only as the sled
+/// goes.
+#[test]
+fn a_log_on_the_sled_does_not_swing_as_a_barn_or_a_gate_stands_behind_it() {
+    let lies = |world: &World| {
+        let cow = the_cow(world);
+        cow::load_way(cow, cow.load.as_ref().expect("the log"), &world.tuning.cow)
+    };
+    let turn = |a: Vec2, b: Vec2| (a.x * b.x + a.y * b.y).clamp(-1.0, 1.0).acos().to_degrees();
+    // Up the middle of the barn's lot, roped off, and off it to the west.
+    let mut world = world_at("hauling");
+    world.wildlife.animals.clear();
+    let lot = barn::lot(&world);
+    let (x, y) = (lot.center().x as i32, lot.center().y as i32);
+    let trail: Vec<(i32, i32)> = (0..60).map(|k| (x, y - 2 + 60 - k)).chain((0..=30).map(|k| (x - k, y - 2))).collect();
+    let (gap, feet) = (world.tuning.cow.gap as usize, *trail.last().unwrap());
+    world.player = Player::standing_at(feet);
+    world.player.facing = Facing::Left;
+    let place = trail.len() - 1 - gap;
+    let cow = world.cow.as_mut().unwrap();
+    (cow.trail, cow.place, cow.facing, cow.led) = (trail, place, Facing::Left, true);
+    world.roped.push(Item::Barn);
+    world.check_invariants().expect("the cow led over the lot");
+    let (mut before, mut raised) = (lies(&world), false);
+    for step in 0..60 {
+        let events = held(&mut world, LEFT, 1);
+        raised |= events.iter().any(|event| matches!(event, Event::LotCleared { .. }));
+        let now = lies(&world);
+        assert!(turn(before, now) < 12.0, "step {step}, raised {raised}: {before:?} to {now:?}");
+        before = now;
+    }
+    assert!(raised, "the barn never began");
+    // A gate shut across the way it came through.
+    let mut world = world_at("gated");
+    world.rail.until = 1_000_000;
+    world.wildlife.animals.clear();
+    let index = world.yard.placed.iter().position(|decor| decor.good == Good::Gate && decor.facing == Facing::Down).unwrap();
+    gate::toggle(&mut world, index, &mut Vec::new());
+    let trail: Vec<(i32, i32)> = (0..50).map(|k| (176, 460 - k)).chain((0..=20).map(|k| (176 + k, 410))).collect();
+    let feet = *trail.last().unwrap();
+    world.bought.push(Item::Cow);
+    world.player = Player::standing_at(feet);
+    let mut cow = Cow::standing_at(feet, &world.tuning.cow);
+    let log = Piece { id: 9000, species: Species::Pine, tree: 0, half_meters: 22, crown: false };
+    (cow.place, cow.trail, cow.led, cow.load) = (trail.len() - 1 - gap, trail, true, Some(log));
+    world.cow = Some(cow);
+    world.check_invariants().expect("the cow led through the gate");
+    let before = lies(&world);
+    gate::toggle(&mut world, index, &mut Vec::new());
+    assert!(!world.yard.placed[index].open, "{:?}", gate::refusal(&world, index));
+    world.check_invariants().expect("the gate shut behind it");
+    assert_eq!(lies(&world), before);
+    held(&mut world, RIGHT, 40);
 }
 
 /// The check that ends M6 (plan.md): from `cow_owned`, a tree is felled, the

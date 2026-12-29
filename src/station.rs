@@ -396,7 +396,6 @@ pub fn build(world: &mut World) {
         world.map.set(cell, BUILDING_KIND);
     }
     world.stumps.retain(|stump| !cells.contains(&stump.cell));
-    cow::forget(world, &cells);
     crate::barn::move_animals(world);
     if world.station.is_none() {
         // A new station comes with a bag of charcoal in its bin (M20).
@@ -456,11 +455,9 @@ pub fn couple(world: &mut World) {
     }
     let clear = cleared_for(&world.map, cars);
     crate::log_deck::clear(world, &clear);
-    let cells = solid_with(&world.map, cars);
-    for &cell in &cells {
+    for cell in solid_with(&world.map, cars) {
         world.map.set(cell, BUILDING_KIND);
     }
-    cow::forget(world, &cells);
     crate::barn::move_animals(world);
 }
 
