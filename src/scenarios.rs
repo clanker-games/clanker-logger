@@ -12,7 +12,7 @@ use crate::{
 };
 
 /// Every start there is.
-pub const STARTS: [&str; 110] = [
+pub const STARTS: [&str; 111] = [
     "clearing",
     "by_tree",
     "behind_tree",
@@ -70,6 +70,7 @@ pub const STARTS: [&str; 110] = [
     "kiln_big",
     "workshop",
     "decorating",
+    "gated",
     "yard",
     "yard_turned",
     "bench",
@@ -179,6 +180,25 @@ pub const YARD_TURNED: &[(Good, Facing, u32, u32)] = &[
 
 /// The cell the logger stands in in `yard_turned`, between the two benches.
 pub const TURNED_STAND: (u32, u32) = (6, 5);
+
+/// The goods `gated` sets down in the block (D120), as `YARD_TURNED`: a gate
+/// lying across between two fence posts a side, and one running down between
+/// two posts above it and one below.
+pub const GATED: &[(Good, Facing, u32, u32)] = &[
+    (Good::Posts, Facing::Down, 2, 6),
+    (Good::Posts, Facing::Down, 3, 6),
+    (Good::Gate, Facing::Down, 4, 6),
+    (Good::Posts, Facing::Down, 6, 6),
+    (Good::Posts, Facing::Down, 7, 6),
+    (Good::Posts, Facing::Down, 10, 1),
+    (Good::Posts, Facing::Down, 10, 2),
+    (Good::Gate, Facing::Right, 10, 4),
+    (Good::Posts, Facing::Down, 10, 5),
+];
+
+/// The cell the logger stands in, at its top, in `gated`: below the gate lying
+/// across.
+pub const GATED_STAND: (u32, u32) = (4, 7);
 
 /// The cell the logger stands in, at its top, in `decorating` and `yard`,
 /// from the block's top-left: below the bench.
@@ -420,6 +440,20 @@ pub fn build(world: &mut World, name: &str) {
                 let corner = Cell::new(block.col + col, block.row + row);
                 set_down(world, good, corner);
             }
+        }
+        // `decorating`'s block with the fences and shut gates of `GATED` set
+        // down (D120), the arms empty, the logger below the first gate facing
+        // it.
+        "gated" => {
+            build(world, "decorating");
+            world.arms = None;
+            let block = yard_block(world).expect("a block of grass for the yard");
+            for &(good, facing, col, row) in GATED {
+                set_down_facing(world, good, facing, Cell::new(block.col + col, block.row + row));
+            }
+            let cell = world.map.cell_rect(Cell::new(block.col + GATED_STAND.0, block.row + GATED_STAND.1));
+            world.player = Player::standing_at((cell.center().x as i32, cell.y as i32 + BODY_H));
+            world.player.facing = Facing::Up;
         }
         // `decorating`'s block with every good of `YARD_TURNED` set down
         // turned (D105), the arms empty, the logger between the benches facing

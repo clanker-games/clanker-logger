@@ -693,13 +693,33 @@ pub fn in_the_way(world: &World, cells: &[Cell]) -> Option<Cell> {
 /// ahead of the rear bunk: no sapling goes there, which would stand where the
 /// trailer must pass.
 pub fn near_cell(world: &World, cell: Cell) -> bool {
+    passes(world, beside(&world.map, cell))
+}
+
+/// Whether a bunk still has to pass over `cell`, or stands on it (D120).
+pub fn on_trail(world: &World, cell: Cell) -> bool {
+    passes(world, world.map.cell_rect(cell))
+}
+
+/// Whether a bunk on any point of the trail from the rear one on is on `rect`.
+fn passes(world: &World, rect: Rect) -> bool {
     let Some(trailer) = &world.trailer else { return false };
-    let rear = trailer.rear(world.tuning.trailer.span);
-    let (w, h) = world.map.cell_size();
-    let rect = world.map.cell_rect(cell);
-    let grown = Rect::new(rect.x - w as f32, rect.y - h as f32, rect.w + 2.0 * w as f32, rect.h + 2.0 * h as f32);
-    trailer.trail[rear..].iter().any(|&at| {
-        truck::footprint_of(SIZE, at, Facing::Right).overlaps(grown) || truck::footprint_of(SIZE, at, Facing::Down).overlaps(grown)
+    crosses(&trailer.trail[trailer.rear(world.tuning.trailer.span)..], SIZE, rect)
+}
+
+/// `cell`'s box and the cells round it.
+pub fn beside(map: &Map, cell: Cell) -> Rect {
+    let (w, h) = map.cell_size();
+    let (w, h) = (w as f32, h as f32);
+    let rect = map.cell_rect(cell);
+    Rect::new(rect.x - w, rect.y - h, rect.w + 2.0 * w, rect.h + 2.0 * h)
+}
+
+/// Whether a box of `size`, running either way, is on `rect` with its middle
+/// on any point of `trail`.
+pub fn crosses(trail: &[Point], size: Size, rect: Rect) -> bool {
+    trail.iter().any(|&at| {
+        truck::footprint_of(size, at, Facing::Right).overlaps(rect) || truck::footprint_of(size, at, Facing::Down).overlaps(rect)
     })
 }
 

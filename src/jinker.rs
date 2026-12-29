@@ -293,6 +293,20 @@ fn reach_back(path: &mut Trailer, map: &Map, span: u32) {
     path.trail = back;
 }
 
+/// Forgets the trail behind the dolly as far back as something solid now
+/// stands on it, a gate shut or a good set down (D120): the dolly rolls back
+/// along it when a giant is winched on, and must fit there.
+pub fn forget(world: &mut World) {
+    let map = &world.map;
+    let Some(jinker) = world.jinker.as_mut() else { return };
+    let rear = jinker.path.rear(jinker.span());
+    let path = &mut jinker.path;
+    if let Some(last) = path.trail[..rear].iter().rposition(|&at| !trailer::free(map, at)) {
+        path.trail.drain(..=last);
+        path.place -= last + 1;
+    }
+}
+
 /// One step of the jinker, after the tractor's: its bunks follow the trail of
 /// the tractor's middle, the dolly `span` behind the front bunk.
 pub fn step(world: &mut World) {
@@ -416,15 +430,18 @@ pub fn in_the_way(world: &World, cells: &[Cell]) -> Option<Cell> {
 /// Whether `cell` is next to a bunk's box on any point of its trail still
 /// ahead of the dolly: no sapling goes there.
 pub fn near_cell(world: &World, cell: Cell) -> bool {
+    passes(world, trailer::beside(&world.map, cell))
+}
+
+/// Whether a bunk still has to pass over `cell`, or stands on it (D120).
+pub fn on_trail(world: &World, cell: Cell) -> bool {
+    passes(world, world.map.cell_rect(cell))
+}
+
+/// Whether a bunk on any point of the trail from the dolly on is on `rect`.
+fn passes(world: &World, rect: Rect) -> bool {
     let Some(jinker) = &world.jinker else { return false };
-    let rear = jinker.path.rear(jinker.span());
-    let (w, h) = world.map.cell_size();
-    let rect = world.map.cell_rect(cell);
-    let grown = Rect::new(rect.x - w as f32, rect.y - h as f32, rect.w + 2.0 * w as f32, rect.h + 2.0 * h as f32);
-    jinker.path.trail[rear..].iter().any(|&at| {
-        truck::footprint_of(trailer::SIZE, at, Facing::Right).overlaps(grown)
-            || truck::footprint_of(trailer::SIZE, at, Facing::Down).overlaps(grown)
-    })
+    trailer::crosses(&jinker.path.trail[jinker.path.rear(jinker.span())..], trailer::SIZE, rect)
 }
 
 /// The y of the jinker's foot, for the world's sort: the lower bunk's.

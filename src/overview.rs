@@ -207,8 +207,8 @@ fn color_of(kind: &str) -> Option<(u8, Color)> {
         "ford" => (4, 0x5289b0),
         "water" => (5, 0x2f5e86),
         "ballast" => (6, 0x686b7a),
-        "gravel" | "paving" | "fixture" | "decor_gravel" => (7, 0x9a9ba3),
-        "dirt" | "decor_dirt" => (8, 0xa08257),
+        "gravel" | "paving" | "fixture" | "decor_gravel" | "gate_gravel" => (7, 0x9a9ba3),
+        "dirt" | "decor_dirt" | "gate_dirt" => (8, 0xa08257),
         "trunk" | "sapling" => (9, 0x183230),
         _ => return None,
     };

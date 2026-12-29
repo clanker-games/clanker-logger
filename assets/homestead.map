@@ -54,6 +54,11 @@ kind decor_gravel solid
 kind path_stone
 kind path_brick
 kind path_gravel
+# Under an open gate (D120), walked and driven over, each looking like the
+# ground it stands on; shut, its cells are the solid ones above.
+kind gate_grass
+kind gate_dirt
+kind gate_gravel
 
 # Ground from the lowest up. Grass lies under the whole map, the trunks too.
 # Where two kinds meet, every kind ranked between them may show along the edge,
@@ -63,10 +68,12 @@ kind path_gravel
 ground grass bcccccdd noise 8 tones 120 warp 3 20
 ground dirt mnnnnn noise 11 even warp 3 9
 ground decor_dirt mnnnnn noise 11 even warp 3 9
+ground gate_dirt mnnnnn noise 11 even warp 3 9
 ground building mnnnnn noise 11 even warp 3 9
 ground bed lm noise 3
 ground gravel mpmmmmqm noise 2
 ground decor_gravel mpmmmmqm noise 2
+ground gate_gravel mpmmmmqm noise 2
 ground paving opppqp cells 7 edge 0 1
 ground fixture opppqp cells 7 edge 0 1
 ground ballast ppoppppq noise 2
@@ -81,6 +88,7 @@ ground jetty hij streaks 8 1 0 edge 0 1
 tile trunk .
 tile sapling .
 tile prop .
+tile gate_grass .
 tile path_stone path_stone
 tile path_brick path_brick
 tile path_gravel path_gravel
@@ -156,6 +164,10 @@ legend v = decor_gravel
 legend P = path_stone
 legend E = path_brick
 legend G = path_gravel
+# No gate stands open at the start; the game opens them (D120).
+legend j = gate_grass
+legend q = gate_dirt
+legend n = gate_gravel
 # The west road to town (D46): gravel from the yard out the west edge,
 # round two pines, which the game clears at a new game with the five beside
 # them (D103), the file keeping them so every tree's id holds. `west` is its

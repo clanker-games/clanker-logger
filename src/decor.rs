@@ -36,13 +36,16 @@
 //! The garden's goods (D90) are set down and picked up the same way: a path
 //! flat, its cells a walkable kind of its own (`garden`), the rest solid. A
 //! bird visits a bird bath as it does a birdhouse.
+//!
+//! A gate (D120) opens and shuts with a tap of `a`, its cells walkable while
+//! it is open (`gate`).
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::felling::{BLOCKED_COLOR, CLEAR_COLOR};
 use crate::trees::GROUND_KIND;
-use crate::{Armful, Event, Facing, Good, World, barn, clock, cow, felling, planting, rail, town, warehouse};
+use crate::{Armful, Event, Facing, Good, World, barn, clock, cow, felling, gate, planting, rail, town, warehouse};
 
 /// The solid kinds under a decoration, by the ground they look like.
 pub const ON_GRASS: &str = "prop";
@@ -136,15 +139,16 @@ pub fn cell_kind(good: Good, ground: Ground) -> &'static str {
     crate::garden::path_kind(good).unwrap_or(ground.solid())
 }
 
-/// Whether a cell of `kind` is under a decoration: solid, or a path.
+/// Whether a cell of `kind` is under a decoration: solid, a path, or an open
+/// gate's.
 pub fn under_decor(kind: &str) -> bool {
-    SOLID_KINDS.contains(&kind) || crate::garden::is_path(kind)
+    SOLID_KINDS.contains(&kind) || crate::garden::is_path(kind) || gate::is_open_kind(kind)
 }
 
-/// Whether `cell` keeps a building off it: solid, or a path (D90), which a
-/// building is not raised over.
+/// Whether `cell` keeps a building off it: solid, or a path (D90) or an open
+/// gate (D120), which a building is not raised over.
 pub fn standing(map: &Map, cell: Cell) -> bool {
-    map.is_solid(cell) || map.kind(cell).is_some_and(crate::garden::is_path)
+    map.is_solid(cell) || map.kind(cell).is_some_and(under_decor)
 }
 
 /// A good set down on the homestead.
@@ -162,6 +166,9 @@ pub struct Decor {
     /// good faced down.
     #[serde(default = "facing_down")]
     pub facing: Facing,
+    /// Whether a gate stands open (D120); false for everything else.
+    #[serde(default)]
+    pub open: bool,
 }
 
 fn facing_down() -> Facing {
@@ -178,6 +185,20 @@ impl Decor {
     pub fn size(&self) -> (u32, u32) {
         size_facing(self.good, self.facing)
     }
+
+    /// The kind each of its cells is now, in the order of `cells`.
+    pub fn kinds(&self) -> Vec<&'static str> {
+        let kind = |&ground| if self.open { gate::open_kind(ground) } else { cell_kind(self.good, ground) };
+        self.under.iter().map(kind).collect()
+    }
+
+    /// The box round its cells.
+    pub fn rect(&self, map: &Map) -> Rect {
+        let corner = map.cell_rect(self.cell);
+        let (w, h) = self.size();
+        let (w, h) = (w as f32 * corner.w, h as f32 * corner.h);
+        Rect::new(corner.x, corner.bottom() - h, w, h)
+    }
 }
 
 /// Whether `good` is set down facing the logger, with a sprite for each way
@@ -185,7 +206,7 @@ impl Decor {
 pub fn turns(good: Good) -> bool {
     matches!(
         good,
-        Good::Bench | Good::Chair | Good::Table | Good::Planter | Good::Picnic | Good::Signpost | Good::Mailbox
+        Good::Gate | Good::Bench | Good::Chair | Good::Table | Good::Planter | Good::Picnic | Good::Signpost | Good::Mailbox
     )
 }
 
@@ -287,7 +308,7 @@ pub fn corner_from(ahead: Cell, facing: Facing, (w, h): (u32, u32)) -> Option<Ce
 
 /// Whether the logger can do anything with decorations now: at home, on foot,
 /// with no menu and cut mode shut.
-fn about(world: &World) -> bool {
+pub(crate) fn about(world: &World) -> bool {
     !town::here(world)
         && world.menu.is_none()
         && world.cut.is_none()
@@ -408,24 +429,48 @@ pub fn refusal(world: &World, cells: &[Cell]) -> Option<Refusal> {
     }) {
         return Some(Refusal::Truck);
     }
+    animal_on(world, &rects).then_some(Refusal::Animal)
+}
+
+/// Whether an animal stands on any of `rects`.
+pub(crate) fn animal_on(world: &World, rects: &[Rect]) -> bool {
     let on = |animal: &crate::Animal, rect: Rect| {
         crate::animals::body_rect(animal.kind, animal.at).overlaps(rect)
             || crate::animals::feet_rect(animal.at).overlaps(rect)
     };
-    let standing = world.wildlife.animals.iter().filter(|animal| !animal.flying());
-    if standing.into_iter().any(|animal| rects.iter().any(|&rect| on(animal, rect))) {
-        return Some(Refusal::Animal);
-    }
-    None
+    let mut standing = world.wildlife.animals.iter().filter(|animal| !animal.flying());
+    standing.any(|animal| rects.iter().any(|&rect| on(animal, rect)))
 }
 
-/// The index of the decoration in reach in front of the logger, if any.
-pub fn faced(world: &World) -> Option<usize> {
+/// The index of the decoration `cell` is one of the cells of, if any.
+pub(crate) fn at(world: &World, cell: Cell) -> Option<usize> {
+    world.yard.placed.iter().position(|decor| decor.cells().contains(&cell))
+}
+
+/// The cell in reach in front of the logger that `a` is for, of a standing
+/// decoration or an open gate (D120), the nearest the middle of their feet. One
+/// choice for both, so the tap that opened a gate shuts it, and does not go to
+/// the fence post beside it. Standing in a gateway, a gate is not counted.
+pub(crate) fn target(world: &World) -> Option<Cell> {
     if !about(world) {
         return None;
     }
-    let cell = felling::nearest_in_reach(&world.player, &world.map, |kind| SOLID_KINDS.contains(&kind))?;
-    world.yard.placed.iter().position(|decor| decor.cells().contains(&cell))
+    let under = world.map.cells_in(world.player.body.rect());
+    let gateway = under.iter().any(|(_, kind)| gate::is_open_kind(kind));
+    felling::nearest_in_reach(&world.player, &world.map, |kind| {
+        SOLID_KINDS.contains(&kind) || !gateway && gate::is_open_kind(kind)
+    })
+}
+
+/// The index of the standing decoration in reach in front of the logger, if
+/// any. None at an open gate, which is `gate::faced_open`'s, and none with
+/// empty hands at a cow they could lead, which has `a` first (`cow::faced`).
+pub fn faced(world: &World) -> Option<usize> {
+    let cell = target(world)?;
+    if world.map.kind(cell).is_some_and(gate::is_open_kind) || !crate::haul::hands_full(world) && cow::faced(world) {
+        return None;
+    }
+    at(world, cell)
 }
 
 /// The index of the path in the cell ahead of the logger, if one is there
@@ -438,12 +483,12 @@ pub fn faced_flat(world: &World) -> Option<usize> {
     if !world.map.kind(cell).is_some_and(crate::garden::is_path) {
         return None;
     }
-    world.yard.placed.iter().position(|decor| decor.cells().contains(&cell))
+    at(world, cell)
 }
 
-/// The decoration faced, standing or else a path.
+/// The decoration faced, standing, or else an open gate (D120), or a path.
 pub fn faced_any(world: &World) -> Option<usize> {
-    faced(world).or_else(|| faced_flat(world))
+    faced(world).or_else(|| gate::faced_open(world)).or_else(|| faced_flat(world))
 }
 
 /// Whether a fresh `a` would add the decoration faced to the armful carried:
@@ -470,7 +515,10 @@ pub fn place(world: &mut World, spot: &Spot, events: &mut Vec<Event>) {
         cell: spot.corner,
         under,
         facing: spot.facing,
+        open: false,
     });
+    // An empty jinker's trail behind it may run where this now stands (D120).
+    crate::jinker::forget(world);
     crate::haul::drop_from_arms(world, 1);
     events.push(Event::Placed {
         decor: id,
@@ -507,8 +555,8 @@ pub fn pick_up(world: &mut World, index: usize, events: &mut Vec<Event>) {
 
 /// One step with empty hands, after felling and lifting have had the buttons:
 /// a fresh `a` at a decoration starts a press; let go before `lift_steps` it
-/// sits the logger on a seat, and held that long it lifts it. Returns whether
-/// the logger stands still this step.
+/// sits the logger on a seat, or opens or shuts a gate (D120), and held that
+/// long it lifts it. Returns whether the logger stands still this step.
 pub fn press(world: &mut World, input: &Input, events: &mut Vec<Event>) -> bool {
     let lift = world.tuning.haul.lift_steps;
     if let Some(steps) = world.yard.press {
@@ -516,9 +564,12 @@ pub fn press(world: &mut World, input: &Input, events: &mut Vec<Event>) -> bool 
             world.yard.press = None;
             if steps < lift
                 && let Some(index) = faced_any(world)
-                && !seats(&world.map, &world.yard.placed[index]).is_empty()
             {
-                sit(world, index, events);
+                if world.yard.placed[index].good == Good::Gate {
+                    gate::toggle(world, index, events);
+                } else if !seats(&world.map, &world.yard.placed[index]).is_empty() {
+                    sit(world, index, events);
+                }
             }
             return true;
         }
@@ -527,7 +578,7 @@ pub fn press(world: &mut World, input: &Input, events: &mut Vec<Event>) -> bool 
         if steps == lift {
             world.yard.press = None;
             // The press began at a standing decoration or, with none faced,
-            // a path, and the logger has not moved since.
+            // an open gate or a path, and the logger has not moved since.
             if let Some(index) = faced_any(world) {
                 pick_up(world, index, events);
             }
@@ -547,6 +598,13 @@ fn start_press(world: &mut World, input: &Input, target: bool) -> bool {
     world.player.walk = 0;
     world.player.idle = 0;
     true
+}
+
+/// A fresh `a` at an open gate (D120), with empty hands, once a vehicle or the
+/// cow standing at it, or wood lying in it, has not had it: the press that
+/// shuts it with a tap and lifts it held.
+pub fn press_open(world: &mut World, input: &Input) -> bool {
+    start_press(world, input, gate::faced_open(world).is_some())
 }
 
 /// A fresh `a` at a path ahead (D90), with empty hands, once nothing else has
@@ -709,7 +767,7 @@ pub fn lamps(world: &World) -> Vec<(u32, Vec2)> {
 /// Whether `decor` may show in `view`.
 pub fn may_show(map: &Map, decor: &Decor, view: Rect) -> bool {
     let base = base(map, decor);
-    Rect::new(base.x - 8.0, base.y - 32.0, 48.0, 40.0).overlaps(view)
+    Rect::new(base.x - 24.0, base.y - 32.0, 64.0, 40.0).overlaps(view)
 }
 
 /// A sprite of a decoration: its name, where its origin goes from the base,
@@ -722,6 +780,7 @@ pub type Look = (&'static str, Vec2, bool);
 /// to its cells.
 fn turned(good: Good, facing: Facing) -> Option<Look> {
     let names = match good {
+        Good::Gate => ["gate", "gate", "gate_side"],
         Good::Bench => ["bench", "bench_up", "bench_side"],
         Good::Chair => ["chair", "chair_up", "chair_side"],
         Good::Table => ["table", "table", "table_side"],
@@ -731,13 +790,15 @@ fn turned(good: Good, facing: Facing) -> Option<Look> {
         Good::Mailbox => ["mailbox", "mailbox", "mailbox_side"],
         _ => return None,
     };
-    // Each but the mailbox reads the same from either side.
-    let mirrored = matches!(good, Good::Bench | Good::Chair | Good::Mailbox);
+    // Each but the mailbox reads the same from either side. A gate set down
+    // from the other side is hung on its other post (D120), so two in a row
+    // open away from each other.
+    let mirrored = matches!(good, Good::Gate | Good::Bench | Good::Chair | Good::Mailbox);
     let width = 8.0 * size_facing(good, facing).0 as f32;
     let flip = |name| if mirrored { (name, vec2(width, 0.0), true) } else { (name, Vec2::ZERO, false) };
     Some(match facing {
         Facing::Down => (names[0], Vec2::ZERO, false),
-        Facing::Up if good == Good::Mailbox => flip(names[1]),
+        Facing::Up if matches!(good, Good::Mailbox | Good::Gate) => flip(names[1]),
         Facing::Up => (names[1], Vec2::ZERO, false),
         Facing::Right => (names[2], Vec2::ZERO, false),
         Facing::Left => flip(names[2]),
@@ -754,6 +815,7 @@ pub fn sprite(good: Good, facing: Facing) -> Look {
         Good::Birdhouse => ("birdhouse_post", Vec2::ZERO),
         Good::Stool => ("stool", Vec2::ZERO),
         Good::Posts => ("fence_post", Vec2::ZERO),
+        Good::Gate => ("gate", Vec2::ZERO),
         Good::Bench => ("bench", Vec2::ZERO),
         Good::Chair => ("chair", Vec2::ZERO),
         Good::Table => ("table", Vec2::ZERO),
@@ -780,17 +842,19 @@ pub fn sprite(good: Good, facing: Facing) -> Look {
     (name, at, false)
 }
 
-/// The frame a decoration shows now: the fountain's water runs (D90).
-fn frame(world: &World, good: Good) -> u32 {
+/// The frame a decoration shows now: the fountain's water runs (D90), and a
+/// gate is shut or open (D120).
+fn frame(world: &World, decor: &Decor) -> u32 {
     use crate::garden::{FOUNTAIN_FRAMES, FOUNTAIN_STEPS};
-    match good {
+    match decor.good {
+        Good::Gate => u32::from(decor.open),
         Good::Fountain => world.clock.tick / FOUNTAIN_STEPS % FOUNTAIN_FRAMES,
         _ => 0,
     }
 }
 
 /// Whether fence posts stand in `cell`.
-fn posts_in(world: &World, cell: Cell) -> bool {
+pub(crate) fn posts_in(world: &World, cell: Cell) -> bool {
     (world.yard.placed.iter()).any(|decor| decor.good == Good::Posts && decor.cell == cell)
 }
 
@@ -804,13 +868,14 @@ pub fn draw(world: &World, index: usize, d: &mut DrawList) {
     }
     let base = base(&world.map, decor);
     let (name, at, flip) = sprite(decor.good, decor.facing);
-    d.sprite(crate::seasons::sprite_now(world, name), base + at).frame(frame(world, decor.good)).flip_x(flip).tag(DECOR_TAG, decor.id);
+    d.sprite(crate::seasons::sprite_now(world, name), base + at).frame(frame(world, decor)).flip_x(flip).tag(DECOR_TAG, decor.id);
     if decor.good == Good::Posts && posts_in(world, Cell::new(decor.cell.col + 1, decor.cell.row)) {
         d.sprite("fence_rail", base).tag(DECOR_TAG, decor.id);
     }
     if decor.good == Good::Posts && posts_in(world, Cell::new(decor.cell.col, decor.cell.row + 1)) {
         d.sprite("fence_rail_down", base).tag(DECOR_TAG, decor.id);
     }
+    gate::draw_rails(world, index, d);
     if perched(world, decor) {
         d.sprite("bird", perch_at(&world.map, decor)).tag(PERCH_TAG, decor.id);
     }
@@ -833,9 +898,11 @@ pub fn draw_shadows(world: &World, view: Rect, d: &mut DrawList) {
     for decor in shown.filter(|decor| !crate::garden::flat(decor.good)) {
         let (name, at, flip) = sprite(decor.good, decor.facing);
         d.sprite(name, base(&world.map, decor) + at + SHADOW)
+            .frame(u32::from(decor.open))
             .flip_x(flip)
             .blend(Blend::Darker)
             .tag(DECOR_SHADOW_TAG, decor.id);
+        gate::draw_leaf_shadow(world, decor, d);
     }
 }
 
@@ -887,8 +954,10 @@ pub fn check(world: &World) -> Result<(), String> {
         if cells.len() != decor.under.len() {
             return Err(format!("decoration {} has {} cells and {} grounds", decor.id, cells.len(), decor.under.len()));
         }
-        for (cell, &ground) in cells.iter().zip(&decor.under) {
-            let kind = cell_kind(decor.good, ground);
+        if decor.open && decor.good != Good::Gate {
+            return Err(format!("decoration {} is an open {:?}, no gate", decor.id, decor.good));
+        }
+        for (cell, kind) in cells.iter().zip(decor.kinds()) {
             if map.kind(*cell) != Some(kind) {
                 return Err(format!(
                     "decoration {} is on cell {cell}, which is {:?}, not {kind}",
@@ -902,7 +971,7 @@ pub fn check(world: &World) -> Result<(), String> {
             taken.push(*cell);
         }
     }
-    let kinds = SOLID_KINDS.iter().chain(&crate::garden::PATH_KINDS);
+    let kinds = SOLID_KINDS.iter().chain(&crate::garden::PATH_KINDS).chain(&gate::OPEN_KINDS);
     let solid = kinds.map(|kind| crate::trees::count_kind(map, kind)).sum::<usize>();
     if solid != taken.len() {
         return Err(format!("the homestead has {solid} decoration cells and its decorations {}", taken.len()));

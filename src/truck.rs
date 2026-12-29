@@ -20,8 +20,10 @@
 //! only where the turned box is free. Driving on, back or on a diagonal keeps
 //! the box and slides it along what it meets, so it only ever passes over free
 //! ground, and every place it drove through stays open behind it: nothing solid ever
-//! appears where it is or was, but a sapling planted, and planting refuses the
-//! cells round the truck. So it can always go back the way it came.
+//! appears where it is or was, but a sapling planted, a good set down, both
+//! refused on the cells round the truck, and a gate shut (D120), refused under
+//! it, which `a` opens again from the seat. So it can always go back the way it
+//! came.
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -621,7 +623,8 @@ pub fn truck_coal(world: &World) -> u32 {
         .sum()
 }
 
-/// One step in the truck: a fresh `b` gets out; a fresh `a` in the drop zone
+/// One step in the truck: a fresh `b` gets out; a fresh `a` opens a shut gate
+/// right ahead (D120), before anything else it does; in the drop zone it
 /// unloads, or with nothing to unload opens the stock (D119), the truck
 /// standing still that step; and the arrows drive it, turning where it may. It
 /// moves the way pressed, a diagonal on both axes at once whichever way it
@@ -633,11 +636,14 @@ pub fn drive(world: &mut World, input: &Input, events: &mut Vec<Event>) {
         get_out(world, events);
         return;
     }
-    if pressed.a && opens_stock(world) {
+    let shut = crate::gate::shut_ahead(world).filter(|_| pressed.a);
+    if shut.is_none() && pressed.a && opens_stock(world) {
         crate::menu::open_at_wheel(world);
         return;
     }
-    if pressed.a && warehouse::in_zone(world) {
+    if let Some(gate) = shut {
+        crate::gate::toggle(world, gate, events);
+    } else if pressed.a && warehouse::in_zone(world) {
         unload(world, events);
     } else if pressed.a && crate::station::in_zone(world) && (world.truck.as_ref().is_some_and(|truck| !truck.load.is_empty()) || truck_coal(world) > 0) {
         // Its pieces onto the station's flatcar (D66); goods are not shipped,
@@ -671,6 +677,10 @@ pub fn drive(world: &mut World, input: &Input, events: &mut Vec<Event>) {
         if let Some(truck) = world.truck.as_mut() {
             truck.load = load;
         }
+    } else if pressed.a
+        && let Some(gate) = crate::gate::open_ahead(world, input)
+    {
+        crate::gate::toggle(world, gate, events);
     }
     let Some(truck) = world.truck.clone() else { return };
     let mut moved = truck.clone();

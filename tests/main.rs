@@ -25,6 +25,7 @@ mod fishing;
 mod folk;
 mod fx;
 mod garden;
+mod gate;
 mod giants;
 mod glass;
 mod grinding;

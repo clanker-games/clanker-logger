@@ -224,7 +224,7 @@ pub fn day_ambient(world: &World) -> Color {
 }
 
 /// The kinds of ground that are wet in fall and slow the walk.
-pub const WET: [&str; 4] = ["grass", "dirt", "ford", "bed"];
+pub const WET: [&str; 6] = ["grass", "dirt", "ford", "bed", "gate_grass", "gate_dirt"];
 
 /// Whether the logger walks slowed now: in fall, their feet on wet ground.
 pub fn slowed(world: &World, map: &Map) -> bool {

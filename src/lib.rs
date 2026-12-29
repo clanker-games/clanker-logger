@@ -56,6 +56,7 @@ pub mod event;
 pub mod felling;
 pub mod fishing;
 pub mod garden;
+pub mod gate;
 pub mod glass;
 pub mod lawn;
 pub mod mower;
@@ -814,6 +815,7 @@ impl Game for World {
                 || mill::press(self, input, events)
                 || cabin::press(self, input, events)
                 || menu::open(self, input)
+                || decor::press_open(self, input)
                 || fishing::press(self, input, events)
                 || decor::press_flat(self, input)
                 || planting::press(self, input, events)

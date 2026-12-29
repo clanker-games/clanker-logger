@@ -62,6 +62,8 @@ enum Thing {
     Kiln(crate::kiln::Which),
     /// A good set down on the homestead (D70): an index into its decorations.
     Decor(usize),
+    /// The far post and the swung leaf of a gate open to the side (D120).
+    GateLeaf(usize),
     /// A felled tree coming down (D112): an index into `fx.falls`.
     Fall(usize),
     /// The push mower and the riding mower (D91).
@@ -294,6 +296,9 @@ fn things(world: &World, view: Rect) -> Vec<(i32, Thing)> {
         // A path (D90) is its cells' ground, drawn with the map.
         if decor::may_show(&world.map, placed, view) && !crate::garden::flat(placed.good) {
             things.push((decor::base(&world.map, placed).y as i32, Thing::Decor(index)));
+            if let Some(foot) = crate::gate::leaf_foot(&world.map, placed) {
+                things.push((foot, Thing::GateLeaf(index)));
+            }
         }
     }
     if let Some(seat) = decor::sitting(world) {
@@ -367,6 +372,7 @@ fn figures(world: &World, things: &[(i32, Thing)], d: &mut DrawList) {
             Thing::CabinPile => crate::cabin::draw_pile(world, d),
             Thing::Kiln(which) => crate::kiln::draw(world, which, d),
             Thing::Decor(index) => decor::draw(world, index, d),
+            Thing::GateLeaf(index) => crate::gate::draw_leaf(world, index, d),
             Thing::Player if decor::seated(world) => {
                 if let Some(seat) = decor::sitting(world) {
                     decor::draw_sitting(seat.feet, seat.facing, d);

@@ -750,7 +750,7 @@ mmmmmmmmmmmmmmmmmmmmmmmm
 .l....................l.
 
 # The workshop's goods carried (D59): one frame each, in the order of
-# `Good::ALL` (birdhouse, stool, fence posts, bench, chair, table, and the
+# `Good::ALL` (birdhouse, stool, fence posts, gate, D120, bench, chair, table, and the
 # decorations, D70: lamp post, planter, picnic table, signpost, mailbox, a
 # sack of charcoal, D86, and an oak beam's sawn side, D87, `Good::EVERY`),
 # drawn in
@@ -786,6 +786,15 @@ jjjjjjjjjjj.
 iiiiiiiiiih.
 jjjjjjjjjjj.
 iiiiiiiiiih.
+
+............
+nnnnnnnnnnnn
+j.........jj
+j......jj..j
+j....jj....j
+j..jj......j
+nnnnnnnnnnnn
+i..........i
 
 ............
 jjjjjjjjjjjj

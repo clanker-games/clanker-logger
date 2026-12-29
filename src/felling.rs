@@ -201,6 +201,7 @@ pub fn hands_free(world: &World) -> bool {
         && crate::haul::piece_at_hand(world).is_none()
         && world.yard.press.is_none()
         && crate::decor::faced(world).is_none()
+        && crate::gate::faced_open(world).is_none()
         && !crate::truck::riding(world)
         && !crate::truck::can_board(world)
         && !crate::tractor::can_board(world)

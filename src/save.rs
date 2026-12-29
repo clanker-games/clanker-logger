@@ -378,8 +378,8 @@ pub fn load(seed: u64, tuning: Tuning, save: &Save) -> Result<World, String> {
     world.trunks = kept.trunks;
     // The goods set down, on their cells again (D70).
     for decor in &kept.decor {
-        for (cell, &ground) in decor.cells().into_iter().zip(&decor.under) {
-            world.map.set(cell, crate::decor::cell_kind(decor.good, ground));
+        for (cell, kind) in decor.cells().into_iter().zip(decor.kinds()) {
+            world.map.set(cell, kind);
         }
     }
     world.yard.placed = kept.decor;

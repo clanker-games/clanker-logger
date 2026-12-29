@@ -635,10 +635,11 @@ pub fn grind_target(world: &World) -> Option<u32> {
 }
 
 /// One step in the tractor: a fresh `b` gets out; near the barn's apron a
-/// fresh `a` or Shift swaps its end; each end's attachment has its key (the
-/// head's grip, the trailer's winch, the grapple's jaws, the processor opening
-/// on a log, the grinder's work); and otherwise the arrows drive it as the
-/// truck is driven, at the tractor's speed.
+/// fresh `a` or Shift swaps its end; a fresh `a` opens a shut gate right ahead
+/// (D120); each end's attachment has its key (the head's grip, the trailer's
+/// winch, the grapple's jaws, the processor opening on a log, the grinder's
+/// work); an `a` none of them took shuts an open gate ahead; and otherwise the
+/// arrows drive it as the truck is driven, at the tractor's speed.
 pub fn drive(world: &mut World, input: &Input, events: &mut Vec<Event>) {
     let pressed = input.newly_pressed(&world.prev_input);
     if pressed.b {
@@ -655,6 +656,13 @@ pub fn drive(world: &mut World, input: &Input, events: &mut Vec<Event>) {
             }
         }
     }
+    if !still
+        && pressed.a
+        && let Some(gate) = crate::gate::shut_ahead(world)
+    {
+        crate::gate::toggle(world, gate, events);
+        still = true;
+    }
     if !still {
         for end in End::BOTH {
             if world.cut.is_some() {
@@ -666,6 +674,14 @@ pub fn drive(world: &mut World, input: &Input, events: &mut Vec<Event>) {
             }
             still |= worked;
         }
+    }
+    if !still
+        && pressed.a
+        && !front_busy(world)
+        && let Some(gate) = crate::gate::open_ahead(world, input)
+    {
+        crate::gate::toggle(world, gate, events);
+        still = true;
     }
     if still {
         world.rail.held_back = false;
@@ -693,6 +709,17 @@ pub fn drive(world: &mut World, input: &Input, events: &mut Vec<Event>) {
         ..tractor
     });
     truck::seat_at(&mut world.player, at, facing);
+}
+
+/// Whether the front's key is spoken for though it does nothing now, so it
+/// shuts no gate (D120): the grapple holding a log or a beam, or the processor
+/// at a giant it does not cut.
+fn front_busy(world: &World) -> bool {
+    match world.tractor.as_ref().and_then(|tractor| tractor.on(End::Front)) {
+        Some(Attachment::Grapple) => crate::grapple::held(world).is_some(),
+        Some(Attachment::Processor) => crate::processor::giant_at_hand(world).is_some(),
+        _ => false,
+    }
 }
 
 /// The part of a step of the attachment on `end`, with that end's key.

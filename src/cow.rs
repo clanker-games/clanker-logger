@@ -197,6 +197,15 @@ impl Cow {
         self.trail.len() - 1 - self.place
     }
 
+    /// Forgets the first `count` points of the trail, behind the sled.
+    fn drop_behind(&mut self, count: usize) {
+        self.trail.drain(..count);
+        self.place -= count;
+        if let Some(row) = self.row.as_mut() {
+            row.from = row.from.saturating_sub(count);
+        }
+    }
+
     /// The frame of its sprite, eight a facing (D112): walking, a stride of its
     /// near legs, its legs together, a stride of its far ones, and together;
     /// standing on step `time`, now and then a flick of an ear, a swish of its
@@ -329,7 +338,8 @@ pub fn faced(world: &World) -> bool {
 
 /// What a fresh press of `a` would do with the cow, if anything: with empty
 /// hands, no tree in reach and no piece at hand, which have the press first,
-/// but for a cow faced (`faced`).
+/// but for a cow faced (`faced`); a decoration faced has it before a cow only
+/// touched.
 pub fn offer(world: &World) -> Option<Offer> {
     let cow = world.cow.as_ref()?;
     let idle = world.menu.is_none()
@@ -358,7 +368,8 @@ pub fn offer(world: &World) -> Option<Offer> {
     }
     let touch = cow.touch();
     let at_hand = touch.overlaps(world.player.body.rect()) || touch.overlaps(felling::reach(&world.player));
-    (at_hand && way(&world.map, cow.at(), feet(world)).is_some()).then_some(Offer::Take)
+    (at_hand && crate::decor::faced(world).is_none() && way(&world.map, cow.at(), feet(world)).is_some())
+        .then_some(Offer::Take)
 }
 
 /// The cow's part of a step with empty hands, after felling and lifting have
@@ -477,12 +488,46 @@ pub fn step(world: &mut World) {
     // plants (D73); the sled keeps enough for its longest log.
     let keep = tuning.sled_gap as usize + if cow.hitch == Hitch::Planter { 0 } else { KEEP };
     if cow.place > keep {
-        let drained = cow.place - keep;
-        cow.trail.drain(..drained);
-        cow.place = keep;
-        if let Some(row) = cow.row.as_mut() {
-            row.from = row.from.saturating_sub(drained);
-        }
+        cow.drop_behind(cow.place - keep);
+    }
+}
+
+/// What of the cow's holds a gate open (D120).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Holds {
+    /// The cow, or the way it has yet to walk.
+    Cow,
+    /// What it pulls alone.
+    Hitch(Hitch),
+}
+
+/// What of the cow's truly stands in `cells`, a gateway to be shut: its feet,
+/// and not the wide box it is touched in; its sled or planter; or the trail
+/// from there to the logger, which it is still to walk. Its older trail does
+/// not count: `forget` drops that.
+pub fn holds(world: &World, cells: &[Cell]) -> Option<Holds> {
+    let cow = world.cow.as_ref()?;
+    let tuning = &world.tuning.cow;
+    let on = |rect: Rect| cells.iter().any(|&cell| world.map.cell_rect(cell).overlaps(rect));
+    let crossed = |trail: &[Point]| trail.iter().any(|&at| on(body_at(at)));
+    if crossed(&cow.trail[cow.place..]) {
+        Some(Holds::Cow)
+    } else if on(cow.sled_rect(tuning)) {
+        Some(Holds::Hitch(cow.hitch))
+    } else {
+        crossed(&cow.trail[cow.sled_place(tuning)..cow.place]).then_some(Holds::Cow)
+    }
+}
+
+/// Forgets the cow's trail behind the sled as far as it ran over `cells`, now
+/// solid (D120): nothing walks it again.
+pub fn forget(world: &mut World, cells: &[Cell]) {
+    let sled = world.cow.as_ref().map_or(0, |cow| cow.sled_place(&world.tuning.cow));
+    let map = &world.map;
+    let Some(cow) = world.cow.as_mut() else { return };
+    let on = |at: &Point| cells.iter().any(|&cell| map.cell_rect(cell).overlaps(body_at(*at)));
+    if let Some(last) = cow.trail[..sled].iter().rposition(on) {
+        cow.drop_behind(last + 1);
     }
 }
 

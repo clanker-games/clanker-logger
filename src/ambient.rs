@@ -68,7 +68,7 @@ impl Ground {
     /// The ground of a map's kind, in `season`.
     pub fn of(kind: &str, season: seasons::Season) -> Ground {
         match kind {
-            "gravel" | "ballast" | "path_gravel" | "decor_gravel" => Ground::Gravel,
+            "gravel" | "ballast" | "path_gravel" | "decor_gravel" | "gate_gravel" => Ground::Gravel,
             "paving" | "path_stone" | "path_brick" | "fixture" => Ground::Stone,
             "bridge" | "jetty" | "rail" | "trestle" => Ground::Wood,
             "ford" | "water" => Ground::Water,

@@ -218,6 +218,11 @@ pub enum Event {
     /// The logger sat on decoration `decor`, and got up from it.
     Sat { decor: u32 },
     StoodUp { decor: u32 },
+    /// Gate `decor` opened, or shut (D120).
+    GateOpened { decor: u32 },
+    GateShut { decor: u32 },
+    /// Gate `decor` stays open: something is in the gateway.
+    GateRefused { decor: u32, why: crate::gate::Refusal },
     /// The truck parked at a stop in town (D59).
     Parked { stop: errand::Stop },
     /// The truck's bed is full, and piece `piece` stays carried.

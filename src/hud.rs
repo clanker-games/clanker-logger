@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::menu::{self, Offer};
 use crate::planting::{self, Refusal};
-use crate::{Piece, Tab, World, bucking, cabin, cow, felling, haul, kiln, mill, river, station, town, truck, warehouse};
+use crate::{Piece, Tab, World, bucking, cabin, cow, felling, gate, haul, kiln, mill, river, station, town, truck, warehouse};
 
 /// The tag of everything the bar draws.
 pub const HUD_TAG: &str = "hud";
@@ -278,7 +278,10 @@ fn keys(world: &World) -> Vec<Hint> {
         let mut hints = Vec::new();
         // An oak beam stays on the bed, for the general store (D87).
         let light = truck.goods.iter().filter(|load| !load.good.heavy()).count();
-        if truck::opens_stock(world) {
+        if let Some(gate) = gate::shut_ahead(world) {
+            // Before all else `a` does from the seat (D120).
+            hints.push(gate_hint(world, gate));
+        } else if truck::opens_stock(world) {
             // From the seat (D119).
             hints.push(key(buttons::A, "load truck"));
         } else if warehouse::in_zone(world) {
@@ -295,6 +298,8 @@ fn keys(world: &World) -> Vec<Hint> {
             && !truck.load.is_empty()
         {
             hints.push(kiln_with(world, which, &truck.load, buttons::A));
+        } else if let Some(gate) = gate::open_ahead(world, &world.prev_input) {
+            hints.push(gate_hint(world, gate));
         }
         if truck::exit_spot(world).is_some() {
             hints.push(key(buttons::B, "get out"));
@@ -332,7 +337,16 @@ fn keys(world: &World) -> Vec<Hint> {
     // and the way off or the way to let go.
     if crate::mower::riding(world) || crate::mower::pushing(world) {
         let mut hints = Vec::new();
-        if crate::mower::blades_up(&world.prev_input) {
+        // A gate ahead (D120): shut from the seat, never from behind the push
+        // mower, which is held out into the gateway.
+        let gate = if crate::mower::pushing(world) {
+            gate::faced_shut(world)
+        } else {
+            gate::shut_ahead(world).or_else(|| gate::open_ahead(world, &world.prev_input))
+        };
+        if let Some(gate) = gate {
+            hints.push(gate_hint(world, gate));
+        } else if crate::mower::blades_up(&world.prev_input) {
             hints.push(note("blades up"));
         } else {
             hints.push(note("mowing"));
@@ -367,12 +381,16 @@ fn keys(world: &World) -> Vec<Hint> {
             hints.push(coal_bin(world, buttons::A));
         } else if truck::can_load(world) {
             hints.push(load_truck(world));
+        } else if let Some(gate) = gate::at_hand(world) {
+            hints.push(gate_hint(world, gate));
         } else if crate::decor::can_add(world) {
             hints.push(key(buttons::A, "pick up"));
         }
+        // At a gate, why nothing is set down on it goes without saying.
         if let Some(spot) = crate::decor::spot(world)
             && !warehouse::in_zone(world)
             && !crate::decor::can_add(world)
+            && (spot.refused.is_none() || gate::at_hand(world).is_none())
         {
             hints.push(match spot.refused {
                 None => key(buttons::B, "set down"),
@@ -404,6 +422,8 @@ fn keys(world: &World) -> Vec<Hint> {
             } else {
                 key(buttons::A, &format!("load truck {load}/{capacity}"))
             });
+        } else if let Some(gate) = gate::at_hand(world) {
+            hints.push(gate_hint(world, gate));
         }
         let put = haul::put_spot(world).filter(|spot| haul::put_blocker(world, spot).is_none());
         if put.is_some() {
@@ -465,18 +485,24 @@ fn keys(world: &World) -> Vec<Hint> {
         if !crate::decor::seats(&world.map, &world.yard.placed[index]).is_empty() {
             hints.push(key(buttons::A, "sit"));
         }
-        hints.push(key("hold {a}", "pick up"));
+        if gate::faced_shut(world).is_some() {
+            hints.push(gate_hint(world, index));
+        }
+        hints.push(key("hold {a}", LIFT));
     }
-    if truck::can_board(world) || crate::tractor::can_board(world) || crate::mower::can_board(world) {
-        hints.push(key(buttons::A, "drive"));
-    } else if crate::mower::can_push(world) {
-        hints.push(key(buttons::A, "push mower"));
-    } else if truck::held_by_lead(world) || crate::tractor::held_by_lead(world) {
-        hints.push(note("let go of cow to drive"));
-    }
-    // A held `a` takes the truck's last load off (D105).
-    if truck::can_take(world) {
-        hints.push(key("hold {a}", "take off"));
+    // A vehicle parked at a shut gate waits: `a` is the gate's (D120).
+    if gate::faced_shut(world).is_none() {
+        if truck::can_board(world) || crate::tractor::can_board(world) || crate::mower::can_board(world) {
+            hints.push(key(buttons::A, "drive"));
+        } else if crate::mower::can_push(world) {
+            hints.push(key(buttons::A, "push mower"));
+        } else if truck::held_by_lead(world) || crate::tractor::held_by_lead(world) {
+            hints.push(note("let go of cow to drive"));
+        }
+        // A held `a` takes the truck's last load off (D105).
+        if truck::can_take(world) {
+            hints.push(key("hold {a}", "take off"));
+        }
     }
     match cow::offer(world) {
         Some(cow::Offer::Take) => hints.push(key(buttons::A, "lead cow")),
@@ -573,13 +599,26 @@ fn keys(world: &World) -> Vec<Hint> {
     if crate::grinding::target(world).is_some() {
         hints.push(key(buttons::A, "grind stump"));
     }
+    // An open gate ahead (D120), when nothing else wants `a`: a truck parked in
+    // the gateway is still boarded, and wood lying in it lifted.
+    let at_open = gate::faced_open(world);
+    if let Some(gate) = at_open
+        && hints.iter().all(|hint| hint.key.is_none())
+    {
+        let hint = gate_hint(world, gate);
+        let clear = hint.key.is_some();
+        hints.push(hint);
+        if clear {
+            hints.push(key("hold {a}", LIFT));
+        }
+    }
     // Water ahead with the rod (D101), when nothing else wants `a`.
-    let casting = hints.iter().all(|hint| hint.key.is_none()) && crate::fishing::spot(world).is_some();
+    let casting = at_open.is_none() && hints.iter().all(|hint| hint.key.is_none()) && crate::fishing::spot(world).is_some();
     if casting {
         hints.push(key(buttons::A, "cast"));
     }
     // A path ahead (D90), lifted only when nothing else wants `a`.
-    if hints.iter().all(|hint| hint.key.is_none()) && crate::decor::faced_flat(world).is_some() {
+    if at_open.is_none() && hints.iter().all(|hint| hint.key.is_none()) && crate::decor::faced_flat(world).is_some() {
         hints.push(key("hold {a}", "pick up path"));
     }
     // A cast takes `a` before a sapling does, and water takes none anyway.
@@ -634,7 +673,39 @@ fn keys(world: &World) -> Vec<Hint> {
     }
     planter_hints(world, &mut hints);
     road(world, &mut hints);
+    keep_let_go(world, &mut hints);
     hints
+}
+
+/// The words for holding `a` at a good set down.
+const LIFT: &str = "pick up";
+
+/// What `a` does at gate `index` (D120): opens it, or shuts it, or why not.
+fn gate_hint(world: &World, index: usize) -> Hint {
+    if !world.yard.placed[index].open {
+        return key(buttons::A, "open gate");
+    }
+    match gate::refusal(world, index) {
+        Some(why) => note(why.hint()),
+        None => key(buttons::A, "shut gate"),
+    }
+}
+
+/// Leading the cow at a gate (D120), the way to let go of her is always named,
+/// which is what the logger led her into the pen for: where the line would not
+/// fit, lifting the gate goes first, and then what is only said.
+fn keep_let_go(world: &World, hints: &mut Vec<Hint>) {
+    if !truck::leading(world) || gate::at_hand(world).is_none() {
+        return;
+    }
+    if line(hints).len() >= COLUMNS {
+        hints.retain(|hint| hint.text != LIFT);
+    }
+    while line(hints).len() >= COLUMNS
+        && let Some(said) = hints.iter().rposition(|hint| hint.key.is_none())
+    {
+        hints.remove(said);
+    }
 }
 
 /// Leading the cow with the seed planter (D73): Shift's row first, with how
@@ -654,6 +725,7 @@ fn planter_hints(world: &World, hints: &mut Vec<Hint>) {
         hints.push(note("ground too hard to plant"));
     } else if crate::planter::can_row(world) {
         hints.insert(0, key(buttons::SHIFT, &format!("row {}", world.saplings)));
+        keep_let_go(world, hints);
         // The row first; what follows it goes while the bar would overflow.
         while hints.len() > 1 && line(hints).len() >= COLUMNS {
             hints.pop();
@@ -700,6 +772,15 @@ fn attachment_hints(world: &World, hints: &mut Vec<Hint>) {
             });
             continue;
         }
+        // A shut gate ahead comes before what the front carries, and an open
+        // one after it (D120).
+        if end == End::Front
+            && let Some(gate) = gate::shut_ahead(world)
+        {
+            hints.push(gate_hint(world, gate));
+            continue;
+        }
+        let before = hints.len();
         match on {
             Some(Attachment::Head) => {
                 if tractor::target(world).is_some_and(|index| world.trees[index].giant) {
@@ -719,6 +800,12 @@ fn attachment_hints(world: &World, hints: &mut Vec<Hint>) {
             }
             Some(Attachment::Grinder) if tractor::grind_target(world).is_some() => hints.push(key(end.hold(), "grind")),
             _ => {}
+        }
+        if end == End::Front
+            && hints.len() == before
+            && let Some(gate) = gate::open_ahead(world, &world.prev_input)
+        {
+            hints.push(gate_hint(world, gate));
         }
     }
 }

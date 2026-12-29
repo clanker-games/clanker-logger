@@ -133,6 +133,7 @@ sell_a_week = 5         # goods of each kind the general store buys a week, char
 birdhouse = { pay = 30, strokes = 5 }   # pine 0.5 m
 stool = { pay = 55, strokes = 6 }       # pine 1 m and 0.5 m
 posts = { pay = 90, strokes = 5 }       # 2 pine 1.5 m
+gate = { pay = 120, strokes = 8 }       # 2 pine 2 m (D120)
 bench = { pay = 120, strokes = 8 }      # 2 pine 2 m
 chair = { pay = 240, strokes = 8 }      # 2 maple 1 m
 table = { pay = 600, strokes = 12 }     # 2 maple 2 m and 1 maple 1 m

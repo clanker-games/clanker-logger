@@ -189,14 +189,18 @@ pub fn in_the_way(world: &World, cells: &[Cell]) -> Option<Cell> {
 /// Whether `cell` is next to its box on any point of its trail still ahead of
 /// it: no sapling goes there, which would stand where the trailer must pass.
 pub fn near_cell(world: &World, cell: Cell) -> bool {
+    passes(world, crate::trailer::beside(&world.map, cell))
+}
+
+/// Whether it still has to pass over `cell`, or stands on it (D120).
+pub fn on_trail(world: &World, cell: Cell) -> bool {
+    passes(world, world.map.cell_rect(cell))
+}
+
+/// Whether its box on any point of its trail still ahead of it is on `rect`.
+fn passes(world: &World, rect: Rect) -> bool {
     let Some(trailer) = &world.truck_trailer else { return false };
-    let (w, h) = world.map.cell_size();
-    let rect = world.map.cell_rect(cell);
-    let grown = Rect::new(rect.x - w as f32, rect.y - h as f32, rect.w + 2.0 * w as f32, rect.h + 2.0 * h as f32);
-    trailer.trail[trailer.place.min(trailer.trail.len() - 1)..].iter().any(|&at| {
-        truck::footprint_of(SIZE, at, Facing::Right).overlaps(grown)
-            || truck::footprint_of(SIZE, at, Facing::Down).overlaps(grown)
-    })
+    crate::trailer::crosses(&trailer.trail[trailer.place.min(trailer.trail.len() - 1)..], SIZE, rect)
 }
 
 /// The sprite it shows facing `facing`: from the side, flipped to face left,

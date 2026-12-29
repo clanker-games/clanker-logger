@@ -661,6 +661,22 @@ hz = 520
 modes = [[1.0, 0.4, 0.05], [2.31, 0.25, 0.03], [3.7, 0.1, 0.02]]
 level = 0.12
 
+# A gate opened or shut (D120): a wooden knock with the clink of its latch.
+[gate]
+energy = -27
+
+[[gate.layer]]
+kind = "thump"
+hz = [170, 90]
+decay = 0.04
+level = 0.5
+
+[[gate.layer]]
+kind = "modes"
+hz = 900
+modes = [[1.0, 0.3, 0.05], [2.6, 0.15, 0.03]]
+level = 0.12
+
 # A piece goes onto the truck's bed: wood dropped on boards over steel.
 [bed]
 energy = -27

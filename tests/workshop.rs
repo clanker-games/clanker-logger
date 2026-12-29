@@ -150,6 +150,7 @@ fn the_make_tab_lists_each_good_its_pay_and_whether_the_stock_has_it() {
             Good::Birdhouse,
             Good::Stool,
             Good::Posts,
+            Good::Gate,
             Good::Bench,
             Good::Lamp,
             Good::Planter,
@@ -165,9 +166,9 @@ fn the_make_tab_lists_each_good_its_pay_and_whether_the_stock_has_it() {
             row(">", "Birdhouse", "$15", "ready"),
             row("", "Stool", "$30", "ready"),
             row("", "Fence posts", "$40", "ready"),
+            row("", "Gate", "$60", "ready"),
             row("", "Bench", "$60", "ready"),
-            row("", "Lamp post", "$45", "ready"),
-            format!("{:<33}v", row("", "Planter", "$35", "need 1")),
+            format!("{:<33}v", row("", "Lamp post", "$45", "ready")),
             "Takes 1 pine 0.5 m.".to_string(),
             "Shelf 0/12, sold in town.".to_string(),
         ]
@@ -239,16 +240,19 @@ fn let_go_the_work_waits_and_another_row_or_tab_loses_it() {
 #[test]
 fn every_pine_good_is_made_from_the_offcuts_and_each_takes_its_pieces() {
     let mut world = at_make("bench");
-    // The offcuts make each of the four goods for town once; the decorations
-    // are made in tests/decor.rs.
-    for (row, good) in workshop::on_offer(&world).into_iter().take(4).enumerate() {
+    // The offcuts make each of the four goods for town once; the gate, which
+    // wants the bench's two pieces (D120), and the decorations are made in
+    // tests/gate.rs and tests/decor.rs.
+    let offered = workshop::on_offer(&world);
+    for (shelf, good) in [Good::Birdhouse, Good::Stool, Good::Posts, Good::Bench].into_iter().enumerate() {
+        let row = offered.iter().position(|&other| other == good).expect("a row");
         while world.menu.is_some_and(|menu| menu.row < row as u32) {
             press(&mut world, common::DOWN);
         }
         let before = world.stock.clone();
         let steps = workshop::work_steps(&world, good);
         let events = worked(held(&mut world, A, steps));
-        assert!(events.contains(&Event::Made { good, shelf: row as u32 + 1 }), "{good:?}: {events:?}");
+        assert!(events.contains(&Event::Made { good, shelf: shelf as u32 + 1 }), "{good:?}: {events:?}");
         held(&mut world, Input::NONE, 1);
         let taken: Vec<u32> = (before.iter())
             .filter(|piece| !world.stock.contains(piece))
@@ -310,14 +314,14 @@ fn a_better_saw_makes_a_good_faster_and_is_heard() {
 #[test]
 fn the_maple_goods_are_listed_once_maple_has_reached_stock() {
     let mut world = at_make("bench");
-    assert_eq!(menu::row_count(&world, Tab::Make), 9);
+    assert_eq!(menu::row_count(&world, Tab::Make), 10);
     world.known.push(Species::Maple);
-    assert_eq!(menu::row_count(&world, Tab::Make), 11);
-    assert_eq!(workshop::on_offer(&world)[4..6], [Good::Chair, Good::Table]);
+    assert_eq!(menu::row_count(&world, Tab::Make), 12);
+    assert_eq!(workshop::on_offer(&world)[5..7], [Good::Chair, Good::Table]);
     // The table takes two maple of 2 m and one of 1 m.
     let stock = [4, 4, 2].map(|half| piece(&mut world, Species::Maple, half));
     world.stock = stock.to_vec();
-    for _ in 0..5 {
+    for _ in 0..6 {
         press(&mut world, common::DOWN);
     }
     assert_eq!(menu::about(&world)[0], "Takes 2 maple 2 m, 1 maple 1 m.");

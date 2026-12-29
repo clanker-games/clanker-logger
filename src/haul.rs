@@ -206,7 +206,8 @@ pub fn lift(world: &mut World, index: usize, events: &mut Vec<Event>) {
 
 /// One step with full hands: a fresh `a` in the drop zone delivers the piece
 /// or puts the goods back on the shelf, `a` at the truck loads them onto its
-/// bed, `a` at a decoration of the good carried adds it to the armful, and a
+/// bed, `a` at a gate opens or shuts it (D120), `a` at a decoration of the good
+/// carried adds it to the armful, and a
 /// fresh `b` puts the piece down, or sets a good down (D70). The logger walks
 /// on either way.
 pub fn step_loaded(world: &mut World, input: &Input, events: &mut Vec<Event>) {
@@ -225,6 +226,11 @@ pub fn step_loaded(world: &mut World, input: &Input, events: &mut Vec<Event>) {
         crate::kiln::load_piece(world, events);
     } else if pressed.a && truck::can_load(world) {
         truck::load(world, events);
+    } else if pressed.a
+        && let Some(gate) = crate::gate::at_hand(world)
+    {
+        // Its hands full, the logger still opens and shuts a gate (D120).
+        crate::gate::toggle(world, gate, events);
     } else if pressed.a && crate::decor::can_add(world) {
         if let Some(index) = crate::decor::faced_any(world) {
             crate::decor::pick_up(world, index, events);

@@ -107,6 +107,8 @@ pub fn of(event: &Event) -> Option<&'static str> {
         Event::BeamCut { .. } | Event::BeamRacked { .. } => "thud",
         Event::BeamGrappled { .. } => "head",
         Event::GotOut => "door",
+        Event::GateOpened { .. } | Event::GateShut { .. } => "gate",
+        Event::GateRefused { .. } => "refused",
         Event::TruckLoaded { .. } | Event::GoodsLoaded { .. } | Event::CarLoaded { .. } => "bed",
         Event::Shipped { .. } => "thud",
         Event::CoalTipped { .. } => "thud",

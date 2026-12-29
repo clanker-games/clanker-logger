@@ -394,7 +394,7 @@ fn a_good_without_a_front_faces_down_whichever_way_it_is_set_down() {
             assert_eq!(decor::size_facing(good, decor::facing_for(good, facing)), good.size());
         }
     }
-    for good in [Good::Bench, Good::Chair, Good::Table, Good::Planter, Good::Picnic, Good::Signpost, Good::Mailbox] {
+    for good in [Good::Gate, Good::Bench, Good::Chair, Good::Table, Good::Planter, Good::Picnic, Good::Signpost, Good::Mailbox] {
         assert!(decor::turns(good), "{good:?}");
         let (w, h) = good.size();
         assert_eq!(decor::size_facing(good, Facing::Left), (h, w));

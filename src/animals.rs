@@ -46,12 +46,15 @@ pub const GRASS: &str = "grass";
 
 /// The ground the animals walk on: grass, and the roads' and the yard's dirt
 /// and gravel, and the garden's paths (D90), which they cross to the next
-/// grass.
-pub const GROUND: [&str; 6] = [GRASS, "dirt", "gravel", "path_stone", "path_brick", "path_gravel"];
+/// grass, and an open gate (D120), which they go through.
+pub const GROUND: [&str; 9] =
+    [GRASS, "dirt", "gravel", "path_stone", "path_brick", "path_gravel", "gate_grass", "gate_dirt", "gate_gravel"];
 
 /// What an animal may stand on for a moment, such as a sapling planted at its
 /// feet, before it steps off: never the rail line, the pond or a building.
-const PASSING: [&str; 8] = [GRASS, "dirt", "gravel", "path_stone", "path_brick", "path_gravel", "trunk", "sapling"];
+const PASSING: [&str; 11] = [
+    GRASS, "dirt", "gravel", "path_stone", "path_brick", "path_gravel", "gate_grass", "gate_dirt", "gate_gravel", "trunk", "sapling",
+];
 
 /// The water a duck swims: open water, never the ford or under a bridge.
 pub const WATER: [&str; 1] = [crate::water::WATER_KIND];

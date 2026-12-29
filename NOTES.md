@@ -12,6 +12,7 @@ v0.3, dated today, and commits nothing. -->
 ## Gameplay
 
 - In the truck at the warehouse door with nothing on it, press the action button to see what is in stock and load it without getting out. Close it and it opens again until you drive off; after that the button unloads the truck as before.
+- The workshop makes a gate for your fences, from two pine logs of 2 m. Tap the action button at it to open it and again to shut it, on foot, with your arms full or from the seat of the truck, the tractor or the riding mower, and hold the button to pick it up. The cow, every vehicle and the animals go through an open one.
 
 ## Controls
 
@@ -21,6 +22,8 @@ v0.3, dated today, and commits nothing. -->
 - The map says which day of the season it is, "Winter 2 of 7", in place of the days left.
 
 ## Fixes
+
+- Beside a fence and the cow at once, the button now does what the bar at the bottom says: face the cow to take her lead, or the fence to pick it up.
 
 # v0.24 · 2026-12-25
 

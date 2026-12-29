@@ -81,6 +81,8 @@ pub struct WorkshopTuning {
     pub birdhouse: Recipe,
     pub stool: Recipe,
     pub posts: Recipe,
+    /// A gate for a fence (D120).
+    pub gate: Recipe,
     pub bench: Recipe,
     pub chair: Recipe,
     pub table: Recipe,
@@ -138,14 +140,17 @@ pub enum Good {
     BirdFeeder,
     SaltLick,
     CornTrough,
+    /// A gate for a fence of posts (D120), made at the bench.
+    Gate,
 }
 
 impl Good {
     /// Every good, in the order the Make tab lists them.
-    pub const ALL: [Good; 11] = [
+    pub const ALL: [Good; 12] = [
         Good::Birdhouse,
         Good::Stool,
         Good::Posts,
+        Good::Gate,
         Good::Bench,
         Good::Chair,
         Good::Table,
@@ -158,10 +163,11 @@ impl Good {
 
     /// Every good there is, in the order the stock and the store list them:
     /// the Make tab's, then charcoal and the oak beam.
-    pub const EVERY: [Good; 13] = [
+    pub const EVERY: [Good; 14] = [
         Good::Birdhouse,
         Good::Stool,
         Good::Posts,
+        Good::Gate,
         Good::Bench,
         Good::Chair,
         Good::Table,
@@ -180,6 +186,7 @@ impl Good {
             Good::Birdhouse => "Birdhouse",
             Good::Stool => "Stool",
             Good::Posts => "Fence posts",
+            Good::Gate => "Gate",
             Good::Bench => "Bench",
             Good::Chair => "Chair",
             Good::Table => "Table",
@@ -222,7 +229,7 @@ impl Good {
             Good::Birdhouse => &[(1, 1)],
             Good::Stool => &[(2, 1), (1, 1)],
             Good::Posts => &[(3, 2)],
-            Good::Bench => &[(4, 2)],
+            Good::Bench | Good::Gate => &[(4, 2)],
             Good::Chair => &[(2, 2)],
             Good::Table => &[(4, 2), (2, 1)],
             Good::Lamp => &[(4, 1), (1, 1)],
@@ -240,7 +247,7 @@ impl Good {
         match self {
             Good::Birdhouse | Good::Posts => 3,
             Good::Stool | Good::Signpost | Good::Mailbox | Good::Charcoal => 2,
-            Good::Bench | Good::Chair | Good::Table | Good::Lamp | Good::Planter | Good::Picnic | Good::Beam => 1,
+            Good::Gate | Good::Bench | Good::Chair | Good::Table | Good::Lamp | Good::Planter | Good::Picnic | Good::Beam => 1,
             garden => crate::garden::armful(garden),
         }
     }
@@ -260,7 +267,7 @@ impl Good {
     /// The cells it takes set down on the homestead (D70), across and down.
     pub fn size(self) -> (u32, u32) {
         match self {
-            Good::Bench | Good::Table | Good::Planter | Good::CornTrough => (2, 1),
+            Good::Bench | Good::Table | Good::Planter | Good::CornTrough | Good::Gate => (2, 1),
             Good::Picnic => (3, 2),
             Good::Fountain => (2, 2),
             Good::Tulips | Good::Daisies | Good::Bluebells => (2, 1),
@@ -321,6 +328,7 @@ impl Good {
             Good::Birdhouse => tuning.birdhouse,
             Good::Stool => tuning.stool,
             Good::Posts => tuning.posts,
+            Good::Gate => tuning.gate,
             Good::Bench => tuning.bench,
             Good::Chair => tuning.chair,
             Good::Table => tuning.table,

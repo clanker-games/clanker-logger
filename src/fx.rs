@@ -276,8 +276,8 @@ fn kind_at(world: &World, at: Vec2) -> Option<&str> {
 /// grass; none on what is hard.
 fn mark_life(world: &World, at: Vec2) -> Option<u32> {
     match (kind_at(world, at)?, seasons::now(world)) {
-        ("grass" | "dirt", Season::Winter) => Some(SNOW_MARK_STEPS),
-        ("dirt", _) | ("grass", Season::Fall) => Some(MARK_STEPS),
+        ("grass" | "dirt" | "gate_grass" | "gate_dirt", Season::Winter) => Some(SNOW_MARK_STEPS),
+        ("dirt" | "gate_dirt", _) | ("grass" | "gate_grass", Season::Fall) => Some(MARK_STEPS),
         _ => None,
     }
 }

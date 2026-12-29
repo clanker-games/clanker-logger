@@ -208,9 +208,18 @@ fn ahead(world: &World, facing: Facing) -> (i32, i32) {
 }
 
 /// The part of a step pushing the mower, before the walk: a fresh `b` lets go
-/// and it stays where it is. Returns whether the logger stands still.
+/// and it stays where it is, and a fresh `a` at a shut gate opens it (D120); an
+/// open one is not shut, the mower held out into the gateway. Returns whether
+/// the logger stands still.
 pub fn step_push(world: &mut World, input: &Input, events: &mut Vec<Event>) -> bool {
-    if input.newly_pressed(&world.prev_input).b
+    let pressed = input.newly_pressed(&world.prev_input);
+    if pressed.a
+        && let Some(gate) = crate::gate::faced_shut(world)
+    {
+        crate::gate::toggle(world, gate, events);
+        return true;
+    }
+    if pressed.b
         && let Some(push) = world.mowers.push.as_mut()
     {
         push.held = false;
@@ -261,12 +270,18 @@ fn others(world: &World) -> Vec<Rect> {
     others
 }
 
-/// The part of a step on the riding mower: `b` gets off, the arrows drive it,
-/// and its deck mows the grass under it, unless Shift holds the blades up.
+/// The part of a step on the riding mower: `b` gets off, `a` opens a gate ahead
+/// or shuts it (D120), the arrows drive it, and its deck mows the grass under it, unless Shift holds the blades up.
 pub fn drive(world: &mut World, input: &Input, events: &mut Vec<Event>) {
-    if input.newly_pressed(&world.prev_input).b {
+    let pressed = input.newly_pressed(&world.prev_input);
+    if pressed.b {
         get_off(world, events);
         return;
+    }
+    if pressed.a
+        && let Some(gate) = crate::gate::shut_ahead(world).or_else(|| crate::gate::open_ahead(world, input))
+    {
+        crate::gate::toggle(world, gate, events);
     }
     world.player.idle = world.player.idle.saturating_add(1);
     let Some(riding) = world.mowers.riding else { return };
