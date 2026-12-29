@@ -3,7 +3,7 @@
 //! the cow led, or else set out on the ground south of the drop zone, a row
 //! clear of it, the menu staying open; refused once there is no room outside.
 
-mod common;
+use crate::common;
 
 use common::{A, B, held, no_calls, press, priced, world_at};
 use engine::prelude::*;

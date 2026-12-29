@@ -3,7 +3,7 @@
 //! stock, the board, what was bought, the saplings, the woods as they were left,
 //! and the log on the sled.
 
-mod common;
+use crate::common;
 
 use common::{held, priced, tuning_at, world_at};
 use engine::prelude::*;

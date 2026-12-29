@@ -2,7 +2,7 @@
 //! played once and followed by quiet, fading where the logger or the hour moves
 //! on, and the list of them that the player's menu turns down apart.
 
-mod common;
+use crate::common;
 
 use common::{hold, world_at};
 use engine::assets::Assets;

@@ -13,7 +13,8 @@
 //! list an entry at a time, and its heading marks which way there is more.
 //!
 //! Left and right turn to the book's two pages (D101, `book`), the animals
-//! watched and the fish caught, where up and down pick an entry.
+//! watched and the fish caught, where up and down pick an entry, and to the
+//! town's, what it gets back with the logger's timber (D118, `town_page`).
 //!
 //! It is opened only on foot or at the wheel, with no menu open, and not while
 //! asleep or on the trip to town. A screen to read, it makes no sound.
@@ -42,7 +43,9 @@ const ROAD_GAP: f32 = 34.0;
 /// Steps of each half of the logger's blink.
 const BLINK: u32 = 20;
 
-/// A page of the map screen: the map, and the book's two (D101).
+/// A page of the map screen: the map, the book's two (D101), and the town's
+/// (D118), last so that the others stay where they were and one press left of
+/// the map.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Page {
@@ -50,10 +53,11 @@ pub enum Page {
     Map,
     Animals,
     Fish,
+    Town,
 }
 
 impl Page {
-    pub const ALL: [Page; 3] = [Page::Map, Page::Animals, Page::Fish];
+    pub const ALL: [Page; 4] = [Page::Map, Page::Animals, Page::Fish, Page::Town];
 
     /// Its name in the row of pages along the top.
     pub fn name(self) -> &'static str {
@@ -61,13 +65,14 @@ impl Page {
             Page::Map => "Map",
             Page::Animals => "Animals",
             Page::Fish => "Fish",
+            Page::Town => "Town",
         }
     }
 
-    /// The book's entries it lists; none for the map.
+    /// The book's entries it lists; none for the map and the town.
     pub fn entries(self) -> Vec<crate::book::Entry> {
         match self {
-            Page::Map => Vec::new(),
+            Page::Map | Page::Town => Vec::new(),
             Page::Animals => crate::book::ANIMALS.to_vec(),
             Page::Fish => crate::book::fishes(),
         }
@@ -258,7 +263,7 @@ fn block(map: &Map, x: u32, y: u32) -> Option<Color> {
 }
 
 /// The map's grass in the season (D112).
-fn grass(season: Season) -> Color {
+pub fn grass(season: Season) -> Color {
     match season {
         Season::Winter => Color::hex(0xc4cfdc),
         Season::Spring => Color::hex(0x6f9a4e),
@@ -480,8 +485,15 @@ pub fn draw(world: &World, d: &mut DrawList) {
         crate::book::draw_page(world, &entries, open.row as usize, d);
         return;
     }
-    // The season and the days left in it (D96).
-    let day = crate::seasons::left_label(world);
+    if open.page == Page::Town {
+        let asks = crate::town_page::asks(world);
+        let right = PANEL.right() - 8.0 - 8.0 * asks.len() as f32;
+        d.text(vec2(right, 8.0), &asks, DIM_COLOR).tag(HUD_TAG, OVERVIEW_ID);
+        crate::town_page::draw(world, d);
+        return;
+    }
+    // The season and the day of it (D96).
+    let day = crate::seasons::of_label(world);
     let right = PANEL.right() - 8.0 - 8.0 * day.len() as f32;
     d.text(vec2(right, 8.0), &day, DIM_COLOR).tag(HUD_TAG, OVERVIEW_ID);
 

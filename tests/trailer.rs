@@ -6,7 +6,7 @@
 //! stock in the drop zone with Shift, or a log rolled off by hand with `b`;
 //! what it blocks; drawn with its logs; and kept in a save.
 
-mod common;
+use crate::common;
 
 use common::{A, B, DOWN, LEFT, RIGHT, SHIFT, UP, draw_list, held, index_of, press};
 use engine::prelude::*;

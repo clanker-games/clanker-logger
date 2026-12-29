@@ -193,7 +193,7 @@ pub fn stand(world: &mut World, kept: Option<&[Option<u32>]>) {
         };
         let Some(id) = id else { continue };
         let tree = giant(site, id);
-        let trunk: Vec<Cell> = tree.trunk_cells();
+        let trunk: Vec<Cell> = tree.trunk_cells().collect();
         let lying = (world.trunks.iter()).any(|log| log.cells(&world.map).iter().any(|cell| trunk.contains(cell)));
         if lying {
             continue;

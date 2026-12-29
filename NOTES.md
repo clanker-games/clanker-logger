@@ -15,6 +15,9 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
+- The map screen has a fourth page, `Town`: everything your timber can bring back to town, in the dark until it stands and then with the day it did, and how many asks you have done. It is one press left of the map.
+- The map says which day of the season it is, "Winter 2 of 7", in place of the days left.
+
 ## Fixes
 
 # v0.24 · 2026-12-25

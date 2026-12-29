@@ -3,7 +3,7 @@
 //! and maple: its trees, its weight and pay, and the board that asks for it once
 //! a piece of it has reached stock.
 
-mod common;
+use crate::common;
 
 use common::{A, DOWN, RIGHT, held, press, walk_to, world_at};
 use engine::prelude::*;

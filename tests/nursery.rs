@@ -6,7 +6,7 @@
 //! bed of seedlings fuller as the shelf's morning nears; Otto's and Hank's
 //! own seed asks gone from the board.
 
-mod common;
+use crate::common;
 
 use common::{A, at_door, draw_list, no_calls, press, priced, world_at};
 use engine::prelude::*;

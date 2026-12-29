@@ -3,7 +3,7 @@
 //! the stock's capacity, and a second and a third after it (D68), the pile
 //! drawn on both sides of the warehouse.
 
-mod common;
+use crate::common;
 
 use common::{A, press, priced};
 use engine::prelude::*;

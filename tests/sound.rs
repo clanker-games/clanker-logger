@@ -2,7 +2,7 @@
 //! is played by some event, the crossing's bell rings as its lamps change while
 //! it warns, and the sounds of one action are heard in a run.
 
-mod common;
+use crate::common;
 
 use common::{held, world_at};
 use engine::assets::Assets;

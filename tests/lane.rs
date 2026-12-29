@@ -5,7 +5,7 @@
 //! neighbours move in, Nell west and Teo east, out about the town by day,
 //! their asks on the board, and home at dusk with their windows lit.
 
-mod common;
+use crate::common;
 
 use common::{A, draw_list, held, no_calls, press, priced, world_at};
 use engine::prelude::*;

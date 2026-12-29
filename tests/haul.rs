@@ -2,7 +2,7 @@
 //! one too heavy, a tap still opens cut mode, a heavy load halves the walk, and
 //! `b` puts the piece down where its ghost shows, or refuses where it is blocked.
 
-mod common;
+use crate::common;
 
 use common::{DOWN, LEFT, RIGHT, UP, body_at, draw_list, world_at};
 use engine::prelude::*;

@@ -2,7 +2,7 @@
 //! from stock, pays, and is replaced at once by a new one of another length; a
 //! short one is refused; any piece in stock sells as scrap at a low rate.
 
-mod common;
+use crate::common;
 
 use common::{priced, world_at};
 use engine::prelude::*;

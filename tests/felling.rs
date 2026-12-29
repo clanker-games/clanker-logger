@@ -3,7 +3,7 @@
 //! stump and the trunk lying down never block the logger, and a standing tree
 //! does.
 
-mod common;
+use crate::common;
 
 use common::{UP, body_at, draw_list, world_at};
 use engine::prelude::*;

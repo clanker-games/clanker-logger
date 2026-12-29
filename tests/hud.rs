@@ -1,7 +1,7 @@
 //! The hint bar (D25): what the keys do right now, named along the bottom of the
 //! screen, and nothing when there is nothing to do.
 
-mod common;
+use crate::common;
 
 use common::{UP, draw_list, hold, world_at};
 use engine::prelude::*;
@@ -119,7 +119,7 @@ fn hints_off_hide_the_bar() {
 #[test]
 fn every_line_fits_the_screen() {
     // From each start, every line the bar shows over a mashed run fits.
-    for start in logger::scenarios::STARTS {
+    common::each(&logger::scenarios::STARTS, |start| {
         let mut world = world_at(start);
         let mut rng = Rng::new(7);
         for _ in 0..200 {
@@ -136,7 +136,7 @@ fn every_line_fits_the_screen() {
             let text = bar(&world);
             assert!(text.len() < COLUMNS, "{start}: `{text}` is {} glyphs", text.len());
         }
-    }
+    });
 }
 
 #[test]

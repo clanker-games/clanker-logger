@@ -2,7 +2,7 @@
 //! reach away in its bites, a fresh press to start and a hold to keep on,
 //! leaving grass; refused nothing, offered only where nothing else takes `a`.
 
-mod common;
+use crate::common;
 
 use common::{A, at_door, draw_list, held, press, priced, world_at};
 use engine::prelude::*;

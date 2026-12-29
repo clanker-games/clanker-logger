@@ -9,7 +9,7 @@
 //! townsfolk, the truck waiting for them, its bed kept in a save, and the map
 //! marking it in town.
 
-mod common;
+use crate::common;
 
 use common::{A, B, DOWN, LEFT, RIGHT, draw_list, drive_in_town, held, no_calls, press, priced, world_at};
 use engine::prelude::*;

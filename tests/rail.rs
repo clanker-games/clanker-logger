@@ -3,7 +3,7 @@
 //! passed; it stops short of the logger, the cow or the sled on the track and
 //! waits until they are clear; and its smoke shows from the warehouse door.
 
-mod common;
+use crate::common;
 
 use common::{LEFT, RIGHT, UP, draw_list, held};
 use engine::prelude::*;

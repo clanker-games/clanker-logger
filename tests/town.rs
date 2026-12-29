@@ -4,7 +4,7 @@
 //! bought there waiting at the road's end, and the cow led home from it; the
 //! town drawn, lit at night, and out of reach of the homestead's animals.
 
-mod common;
+use crate::common;
 
 use common::{A, B, LEFT, RIGHT, at_door, draw_list, held, index_of, press, priced, walk_to, world_at};
 use engine::prelude::*;

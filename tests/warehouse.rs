@@ -2,7 +2,7 @@
 //! into stock, up to the capacity; a full warehouse refuses it. The zone's
 //! outline and the woodpile are drawn.
 
-mod common;
+use crate::common;
 
 use common::{UP, draw_list, world_at};
 use engine::prelude::*;

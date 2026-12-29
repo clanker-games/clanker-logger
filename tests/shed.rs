@@ -9,7 +9,7 @@
 //! plan's check: a giant laid in the cradle, quarters cut until the stock is
 //! full and refused, an oak order filled, and a save keeping what is left.
 
-mod common;
+use crate::common;
 
 use common::{A, SHIFT, held, no_calls, press};
 use engine::prelude::*;

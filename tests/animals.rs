@@ -4,7 +4,7 @@
 //! down further on, never stop the logger, lie down or leave for the night and
 //! come back by day, and draw from no `Rng` but their own.
 
-mod common;
+use crate::common;
 
 use common::{A, RIGHT, draw_list, held, index_of, tuning_at, world_at};
 use engine::prelude::*;

@@ -10,7 +10,7 @@
 //! morning, one planted on a giant's stump, a save made halfway loading with
 //! it still growing, and the grown giant felled.
 
-mod common;
+use crate::common;
 
 use common::{A, held, no_calls, press, world_at};
 use engine::prelude::*;

@@ -5,7 +5,7 @@
 //! near misses: the jinker near a giant's log but not at its butt, and near
 //! the shed's bay but not lined up in it.
 
-mod common;
+use crate::common;
 
 use common::{draw_list, hold, world_at};
 use engine::prelude::*;

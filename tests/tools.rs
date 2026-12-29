@@ -4,7 +4,7 @@
 //! fells as the axe does, the chainsaw fells and cuts in half again; each is
 //! drawn in the logger's hands and heard, and kept in a save.
 
-mod common;
+use crate::common;
 
 use common::{A, DOWN, at_door, held, press, priced};
 use engine::prelude::*;

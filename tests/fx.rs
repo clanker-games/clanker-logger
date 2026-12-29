@@ -3,7 +3,7 @@
 //! the cut, marks are left in snow and dirt, and none of it changes the world or
 //! grows without end.
 
-mod common;
+use crate::common;
 
 use common::{LEFT, RIGHT, UP, after, draw_list, held, hold, press, world_at};
 use engine::prelude::*;

@@ -4,7 +4,7 @@
 //! whole height over a trestle, and a save made on the homestead's map loading
 //! on it.
 
-mod common;
+use crate::common;
 
 use common::{held, tuning_at, walk_feet};
 use engine::prelude::*;

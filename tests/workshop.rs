@@ -5,7 +5,7 @@
 //! maple is known, an armful taken to town and sold at the general store, kept
 //! in a save, and the lean-to drawn. The offcut rack (D69) is in `rack.rs`.
 
-mod common;
+use crate::common;
 
 use common::{A, B, LEFT, RIGHT, UP, at_door, draw_list, held, index_of, no_calls, press, priced};
 use engine::prelude::*;

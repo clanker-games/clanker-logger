@@ -5,7 +5,7 @@
 //! and a save keeps it lying with its stump, a save made before them standing
 //! them with fresh ids.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 

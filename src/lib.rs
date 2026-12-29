@@ -90,6 +90,7 @@ pub mod smoke;
 pub mod sound;
 pub mod tools;
 pub mod town;
+pub mod town_page;
 pub mod folk;
 pub mod fx;
 pub mod giants;

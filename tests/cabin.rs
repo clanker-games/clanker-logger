@@ -5,7 +5,7 @@
 //! by day; a save waking the logger at its door, and home again once they
 //! sleep at the warehouse; and older saves a ruin with a home bed.
 
-mod common;
+use crate::common;
 
 use common::{A, B, RIGHT, SHIFT, held, press, world_at};
 use engine::prelude::*;

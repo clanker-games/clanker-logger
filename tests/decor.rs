@@ -6,7 +6,7 @@
 //! a lamp post lit at night; the new goods made in the workshop; and every
 //! decoration kept in a save.
 
-mod common;
+use crate::common;
 
 use common::{A, B, DOWN, UP, draw_list, held, index_of, no_calls, press, world_at};
 use engine::prelude::*;

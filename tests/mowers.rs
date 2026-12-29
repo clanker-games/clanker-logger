@@ -8,7 +8,7 @@
 //! refused with either; the grass growing back a week on; nothing felled,
 //! put down or planted on them; their drawing; and a save.
 
-mod common;
+use crate::common;
 
 use common::{A, B, DOWN, LEFT, RIGHT, SHIFT, UP, draw_list, held, index_of, no_calls, press, world_at};
 use engine::prelude::*;

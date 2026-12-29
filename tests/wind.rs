@@ -4,7 +4,7 @@
 //! and streaks of air, a step lighter than what is under them with a cream
 //! core when long, running west over every figure. A calm day has none of it.
 
-mod common;
+use crate::common;
 
 use std::collections::{BTreeMap, BTreeSet};
 

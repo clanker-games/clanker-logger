@@ -3,7 +3,7 @@
 //! smoke from the hearths, butterflies by day and fireflies by night. All of it
 //! is the same every time it is drawn, and none of it is the world's.
 
-mod common;
+use crate::common;
 
 use common::{draw_list, hold, index_of, world_at};
 use engine::prelude::*;

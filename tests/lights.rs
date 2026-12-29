@@ -3,7 +3,7 @@
 //! fall on a pixel, it gets no more than `light_max` over the ambient, and a
 //! light that crosses another's pool keeps its whole reach.
 
-mod common;
+use crate::common;
 
 use common::{B, draw_list, press, walk_to};
 use engine::assets::Assets;

@@ -2,7 +2,7 @@
 //! its sentence says and not before, all of them in one game, those that go by
 //! a whole set missing while one is, and what a save made before still shows.
 
-mod common;
+use crate::common;
 
 use common::{A, held, hold, press, world_at};
 use engine::prelude::*;

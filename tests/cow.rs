@@ -3,7 +3,7 @@
 //! the sled takes a log too heavy to lift, and the logger walks slower with it;
 //! `b` puts the log down and `a` in the drop zone delivers it.
 
-mod common;
+use crate::common;
 
 use common::{A, B, DOWN, LEFT, RIGHT, draw_list, held, index_of, press, walk_feet, walk_to};
 use engine::prelude::*;
