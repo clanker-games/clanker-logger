@@ -176,11 +176,11 @@ pub fn in_zone(world: &World) -> bool {
     drop_zone(&world.map, world.warehouse).contains(world.player.body.rect().center())
 }
 
-/// Whether the truck stands at the door: its footprint over the drop zone, at
-/// home.
+/// Whether the truck stands at the door, the logger in it or not: its
+/// footprint over the drop zone, at home.
 pub fn truck_at_door(world: &World) -> bool {
     let zone = drop_zone(&world.map, world.warehouse);
-    (world.truck.as_ref()).is_some_and(|truck| truck.errand.is_none() && !truck.driven && truck.rect().overlaps(zone))
+    (world.truck.as_ref()).is_some_and(|truck| truck.errand.is_none() && truck.rect().overlaps(zone))
 }
 
 /// What the Stock tab takes out: a piece of a kind, or goods; or the
@@ -201,7 +201,8 @@ pub enum Stored {
 
 /// The Stock tab's rows: the wood by kind, then the goods by kind, then the
 /// garden's goods (D90), then the saplings kept and in hand, each with how
-/// many.
+/// many. From the truck's seat (D119) only the wood and the goods: the rest
+/// never goes on it.
 pub fn stored(world: &World) -> Vec<(Stored, u32)> {
     let wood = (crate::orders::kinds(&world.stock).into_iter())
         .map(|(species, half_meters, count)| (Stored::Wood(species, half_meters), count));
@@ -213,7 +214,8 @@ pub fn stored(world: &World) -> Vec<(Stored, u32)> {
     ]
     .into_iter()
     .filter(|&(_, count)| count > 0);
-    wood.chain(goods).chain(garden).chain(saplings).collect()
+    let on_foot = !crate::menu::at_wheel(world);
+    wood.chain(goods).chain(garden.chain(saplings).filter(|_| on_foot)).collect()
 }
 
 /// Puts the saplings in hand back into the warehouse, or takes those kept out

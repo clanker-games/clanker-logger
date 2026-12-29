@@ -515,6 +515,8 @@ fn driven_into_the_drop_zone_a_unloads_the_bed_into_stock() {
     let events = common::no_calls(press(&mut world, A));
     assert_eq!(events, [Event::Unloaded { pieces: 2, stock: 10 }]);
     assert!(the_truck(&world).load.is_empty());
+    // With nothing left on it, `a` loads it from the seat (D119).
+    assert_eq!(bar(&world), "Z load truck  X get out");
 }
 
 #[test]

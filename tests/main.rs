@@ -71,6 +71,7 @@ mod tractor;
 mod trailer;
 mod trees;
 mod truck;
+mod truck_seat;
 mod truck_trailer;
 mod turns;
 mod warehouse;

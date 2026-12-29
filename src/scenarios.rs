@@ -12,7 +12,7 @@ use crate::{
 };
 
 /// Every start there is.
-pub const STARTS: [&str; 109] = [
+pub const STARTS: [&str; 110] = [
     "clearing",
     "by_tree",
     "behind_tree",
@@ -99,6 +99,7 @@ pub const STARTS: [&str; 109] = [
     "processor",
     "tractor_grinder",
     "truck_door",
+    "truck_at_wheel",
     "truck_west",
     "town_truck",
     "truck_parked",
@@ -974,6 +975,12 @@ pub fn build(world: &mut World, name: &str) {
             world.truck = Some(crate::Truck::standing_at(middle));
             world.player = Player::standing_at((zone.right() as i32 - 4, zone.bottom() as i32 - 1));
             world.player.facing = Facing::Up;
+        }
+        // That, the logger in the truck with nothing on it: a press of `a`
+        // opens the stock from the seat (D119).
+        "truck_at_wheel" => {
+            build(world, "truck_door");
+            truck::board(world, &mut Vec::new());
         }
         // `square` with the workshop owned and the stage taken (D88), the
         // logger in its lot carrying a 3 m pine: a press of `a` brings it.

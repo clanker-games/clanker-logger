@@ -12,6 +12,11 @@
 //! logger's arms and shuts the menu; with the truck at the door it puts it on
 //! the bed instead, and the menu stays open for more.
 //!
+//! At the wheel of the truck in the drop zone with nothing on it to unload,
+//! `a` opens the same menu from the seat (D119, `open_at_wheel`): the Stock tab
+//! alone, of the wood and the shelf's goods, `a` putting one on the truck and
+//! the tabs' line counting its loads.
+//!
 //! A shopfront in town (D46) opens the same menu at its door, `town::press`,
 //! with one tab, its shop, of what it sells, and its name for a title. The
 //! general store's one tab (D53) is what it buys: the goods in the arms, and
@@ -131,8 +136,12 @@ impl Tab {
     }
 }
 
-/// The tabs of the menu open, or of the warehouse's with none: its store's.
+/// The tabs of the menu open, or of the warehouse's with none: its store's,
+/// and the stock alone from the truck's seat (D119).
 pub fn open_tabs(world: &World) -> Vec<Tab> {
+    if at_wheel(world) {
+        return vec![Tab::Stock];
+    }
     store(world).tabs().to_vec()
 }
 
@@ -160,6 +169,12 @@ pub fn picked_item(world: &World) -> Option<Item> {
 /// Whose menu is open, the warehouse's when none is.
 pub fn store(world: &World) -> Store {
     world.menu.map_or(Store::Warehouse, |menu| menu.store)
+}
+
+/// Whether the menu open is the warehouse's worked from the truck's seat
+/// (D119): its stock alone, to load the truck.
+pub fn at_wheel(world: &World) -> bool {
+    world.menu.is_some_and(|menu| menu.store == Store::Warehouse) && crate::truck::driving(world)
 }
 
 /// What `a` would do on the row picked.
@@ -398,6 +413,23 @@ pub fn open(world: &mut World, input: &Input) -> bool {
     world.player.walk = 0;
     world.player.idle = 0;
     true
+}
+
+/// Opens the warehouse's menu at its stock from the truck's seat (D119);
+/// `truck::drive` calls it on a fresh `a` where `truck::opens_stock`. Until
+/// the truck next moves, `a` opens it again.
+pub fn open_at_wheel(world: &mut World) {
+    let Some(truck) = world.truck.as_mut() else { return };
+    truck.loading = true;
+    world.menu = Some(Menu {
+        tab: Tab::Stock,
+        row: 0,
+        store: Store::Warehouse,
+        work: 0,
+    });
+    world.player.walk = 0;
+    world.player.idle = 0;
+    world.rail.held_back = false;
 }
 
 /// One step with the menu open: `b` closes it, left and right turn the tabs of
@@ -730,6 +762,7 @@ pub fn rows(world: &World, tab: Tab) -> Vec<Vec<Part>> {
     }
     let empty = match tab {
         Tab::Orders => "No orders.",
+        Tab::Stock if at_wheel(world) => "Nothing to load.",
         Tab::Stock => "Nothing in stock.",
         Tab::Scrap => "No wood in stock.",
         Tab::Shop => "Nothing for sale.",
@@ -827,8 +860,12 @@ pub fn title(world: &World) -> Vec<Part> {
 }
 
 /// The tabs' runs, the open one in the keys' yellow. A shopfront's one tab is what it has for sale, and the general store's what
-/// it buys.
+/// it buys. From the truck's seat (D119) it is the loads on the truck.
 pub fn tabs(world: &World, open: Tab) -> Vec<Part> {
+    let loads = || format!("{}/{}", world.truck.as_ref().map_or(0, crate::truck::loads), crate::truck::capacity(world));
+    if at_wheel(world) {
+        return vec![part(0, format!("Load truck {}", loads()), KEY_COLOR)];
+    }
     match store(world) {
         Store::Warehouse => {}
         Store::Goods => return vec![part(0, "We buy", KEY_COLOR)],
@@ -841,11 +878,7 @@ pub fn tabs(world: &World, open: Tab) -> Vec<Part> {
             return vec![part(0, "Make", color(Tab::Make)), part(6, "Shop", color(Tab::Shop))];
         }
         Store::Shed => return vec![part(0, "Saw", KEY_COLOR)],
-        Store::Truck => {
-            let loads = world.truck.as_ref().map_or(0, crate::truck::loads);
-            let bed = format!("Bed {loads}/{}", crate::truck::capacity(world));
-            return vec![part(0, bed, KEY_COLOR)];
-        }
+        Store::Truck => return vec![part(0, format!("Bed {}", loads()), KEY_COLOR)],
         _ => return vec![part(0, "For sale", KEY_COLOR)],
     }
     let color = |tab: Tab| if tab == open { KEY_COLOR } else { DIM_COLOR };

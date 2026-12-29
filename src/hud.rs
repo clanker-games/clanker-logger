@@ -173,6 +173,7 @@ fn keys(world: &World) -> Vec<Hint> {
             Offer::BedFull => note("truck full"),
             Offer::Deliver => key(buttons::A, "unload here"),
             Offer::UnloadAt(stop) => note(&format!("unload at {}", stop.name())),
+            Offer::Nothing if menu::at_wheel(world) => note("nothing to load"),
             Offer::Nothing if open.tab == Tab::Stock => note("nothing in stock"),
             Offer::Nothing if open.tab == Tab::Scrap => note("no wood in stock"),
             Offer::Nothing if open.tab == Tab::Bed => note("bed empty"),
@@ -277,7 +278,10 @@ fn keys(world: &World) -> Vec<Hint> {
         let mut hints = Vec::new();
         // An oak beam stays on the bed, for the general store (D87).
         let light = truck.goods.iter().filter(|load| !load.good.heavy()).count();
-        if warehouse::in_zone(world) && (!truck.load.is_empty() || light > 0) {
+        if truck::opens_stock(world) {
+            // From the seat (D119).
+            hints.push(key(buttons::A, "load truck"));
+        } else if warehouse::in_zone(world) {
             hints.push(unload(world, &truck.load, light));
         } else if station::in_zone(world) && !truck.load.is_empty() {
             hints.push(unload_car(world, truck.load.len()));

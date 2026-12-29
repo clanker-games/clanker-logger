@@ -1583,3 +1583,19 @@ Turned down: "Into stock", which comes a minute after Timber!; and one for money
 - **Checked.** `tests/town_page.rs`: all dark on the first day, each lit with its day as it stands, the market from its first day, the days kept in a save, everything inside the panel and off its neighbours up to day 9999, and the season beside the names.
 
 Turned down: a list with a picture of the one picked, as the book has, which shows one building at a time and not the town filling up; and saying what each building needs, which the board and the lots' signs do.
+
+## D119. Loading the truck from the driver's seat
+
+**Decided in shape** (2026-12-29) by the designer, from players' feedback read with the engine's `cargo feedback`, at "you can work on any logger changes you think we should make / add"; the agent chose the rest, for the designer to judge in play. The player's words: "can we make the loading at the barn more obivous in a vehicle? maybe let you hit z while driving still to see the contents for loading". Built on branch `pasture`.
+
+- **What was missing.** At the wheel of an empty truck in the drop zone `a` did nothing and the hint bar said only "X get out". The stock could be loaded onto the truck since D59, but only by getting out, going to the door and turning to the Stock tab, and nothing said so.
+- **`a` opens the stock from the seat** (`truck::opens_stock`, `menu::open_at_wheel`) in the drop zone with nothing on the truck to unload, and the hint bar says "Z load truck". An oak beam, which never unloads (D87), does not count.
+- **One tab, the stock**, of the wood and the shelf's goods. `a` puts a piece, or an armful, on the truck and the menu stays open; the line under the title counts, "Load truck 3/6", since the panel covers the truck. Any length goes on, as at the door (D75). `b` shuts it, the logger still at the wheel, and a second `b` gets out. The truck stands still while it is open.
+- **The garden's goods and the saplings are not listed** from the seat: they never go on the truck (D90).
+- **With nothing to load it opens all the same** and says so. A press that does nothing is what the player met.
+- **A part load is not dumped by surprise.** Once the stock has been opened from the seat, `a` opens it again until the truck next moves or turns, or the logger gets out (`Truck::loading`), so it can be shut to look at the map and gone on with. After that `a` unloads as ever, which is also how a wrong pick is undone.
+- **Nothing for the tractor.** Its trailer takes only logs, and on foot a log too heavy to lift already goes onto a trailer at the door (D75).
+- **In a save.** Nothing new: the truck wakes in the yard.
+- **Checked.** `tests/truck_seat.rs`, from the start `truck_at_wheel`: opening, the held press, the bed filled in one go with no piece lost, goods, the beam, the empty stock, `b`, the truck standing still, opened again and then unloading, the small trailer's twelve, and every row's picture and width.
+
+Turned down: all five tabs from the seat, which would let the logger sleep and shop at the wheel; the menu opening by itself in the zone, which would stop a player only driving through; a second button to open the stock with a load on; listing what cannot go on the truck with a refusal; and the zone counting the whole of the truck and not its middle, which would change unloading too.

@@ -2,8 +2,9 @@
 //! hands, `a` at it gets in; driving, the arrows drive it at `speed` on any
 //! ground, a diagonal on both axes at once, and `b` gets out beside it. It carries bucked pieces only, put on its bed by hand:
 //! carrying a piece, `a` at the truck loads it, up to `capacity`. Driven into
-//! the drop zone, `a` unloads the bed into stock, as much as the stock holds.
-//! Whole logs stay the cow's.
+//! the drop zone, `a` unloads the bed into stock, as much as the stock holds,
+//! and with nothing on it to unload `a` opens the stock from the seat, to load
+//! it without getting out (D119). Whole logs stay the cow's.
 //!
 //! At home a held `a` at it, or at its small trailer, takes its last load off
 //! into the arms (D105): the last armful of goods, else the last piece light
@@ -97,6 +98,10 @@ pub struct Truck {
     /// a step up while an arrow drives it, a step down while none does.
     #[serde(default)]
     pub rev: u32,
+    /// Whether the stock was opened from the seat (D119) and the truck has
+    /// stood still since: `a` opens it again rather than unload.
+    #[serde(default)]
+    pub loading: bool,
 }
 
 impl Truck {
@@ -112,6 +117,7 @@ impl Truck {
             press: None,
             beat: BEAT_START,
             rev: 0,
+            loading: false,
         }
     }
 
@@ -230,6 +236,19 @@ pub fn at_hand(world: &World) -> bool {
 /// The loads on a truck's bed: each piece, and each armful of goods.
 pub fn loads(truck: &Truck) -> u32 {
     (truck.load.len() + truck.goods.len()) as u32
+}
+
+/// Whether the warehouse could take anything off the truck: a piece, or goods
+/// but an oak beam, which stays on (D87).
+pub fn unloads(truck: &Truck) -> bool {
+    !truck.load.is_empty() || truck.goods.iter().any(|load| !load.good.heavy())
+}
+
+/// Whether a fresh `a` at the wheel opens the stock, to load from the seat
+/// (D119): in the drop zone with nothing to unload, or since the stock was
+/// last open with the truck not moved.
+pub fn opens_stock(world: &World) -> bool {
+    warehouse::in_zone(world) && driven(world).is_some_and(|truck| truck.loading || !unloads(truck))
 }
 
 /// Whether the logger stands still with nothing else to do with `a`: hands
@@ -503,6 +522,7 @@ pub fn get_out(world: &mut World, events: &mut Vec<Event>) {
     };
     let Some(truck) = world.truck.as_mut() else { return };
     truck.driven = false;
+    truck.loading = false;
     truck.beat = BEAT_START;
     world.player = crate::Player::standing_at(feet);
     world.player.facing = facing;
@@ -515,6 +535,7 @@ pub fn get_out(world: &mut World, events: &mut Vec<Event>) {
 pub fn unload(world: &mut World, events: &mut Vec<Event>) {
     let mut shelf = world.tuning.workshop.shelf.saturating_sub(world.goods.len() as u32);
     let Some(truck) = world.truck.as_mut() else { return };
+    truck.loading = false;
     let mut moved = false;
     if let Some(first) = truck.load.first().map(|piece| piece.id) {
         let load = std::mem::take(&mut truck.load);
@@ -592,11 +613,6 @@ pub fn turn(world: &World, size: Size, fences: &[Rect], at: (i32, i32), facing: 
     }
 }
 
-/// One step in the truck: a fresh `b` gets out, a fresh `a` in the drop zone
-/// unloads, and the arrows drive it, turning where it may. It moves the way
-/// pressed, a diagonal on both axes at once whichever way it faces (D43), so it
-/// follows a road that runs aslant; a press across it alone that it cannot
-/// turn for moves it nowhere, since it does not crab.
 /// The bags of charcoal on the truck's bed (M20).
 pub fn truck_coal(world: &World) -> u32 {
     (world.truck.iter().flat_map(|truck| &truck.goods))
@@ -605,10 +621,20 @@ pub fn truck_coal(world: &World) -> u32 {
         .sum()
 }
 
+/// One step in the truck: a fresh `b` gets out; a fresh `a` in the drop zone
+/// unloads, or with nothing to unload opens the stock (D119), the truck
+/// standing still that step; and the arrows drive it, turning where it may. It
+/// moves the way pressed, a diagonal on both axes at once whichever way it
+/// faces (D43), so it follows a road that runs aslant; a press across it alone
+/// that it cannot turn for moves it nowhere, since it does not crab.
 pub fn drive(world: &mut World, input: &Input, events: &mut Vec<Event>) {
     let pressed = input.newly_pressed(&world.prev_input);
     if pressed.b {
         get_out(world, events);
+        return;
+    }
+    if pressed.a && opens_stock(world) {
+        crate::menu::open_at_wheel(world);
         return;
     }
     if pressed.a && warehouse::in_zone(world) {
@@ -654,6 +680,7 @@ pub fn drive(world: &mut World, input: &Input, events: &mut Vec<Event>) {
     let (at, facing, beat, held_back) =
         travel(world, SIZE, &others, (truck.at, truck.facing, truck.beat), world.tuning.truck.speed, input);
     (moved.at, moved.facing, moved.beat) = (at, facing, beat);
+    moved.loading &= (at, facing) == (truck.at, truck.facing);
     world.rail.held_back = held_back;
     world.truck = Some(moved);
     seat(world);
@@ -947,7 +974,8 @@ pub fn draw_debug(world: &World, d: &mut DrawList) {
 
 /// A truck there is has been bought; its footprint fits; its bed holds no more
 /// than its capacity, of pieces the logger could lift; and driving, the logger
-/// sits at its middle with nothing else under way.
+/// sits at its middle with nothing else under way but, in the drop zone, the
+/// stock open to load it (D119).
 pub fn check(world: &World) -> Result<(), String> {
     let Some(truck) = &world.truck else { return Ok(()) };
     if !shop::owned(world, Item::Truck) {
@@ -967,13 +995,20 @@ pub fn check(world: &World) -> Result<(), String> {
     if let Some(load) = truck.goods.iter().find(|load| load.count == 0 || load.count > load.good.armful()) {
         return Err(format!("a load of {} {:?} on the truck, an armful being {}", load.count, load.good, load.good.armful()));
     }
+    if truck.loading && !(truck.driven && warehouse::in_zone(world)) {
+        return Err("the truck loading from the seat with nobody in it, or out of the drop zone".to_string());
+    }
     if truck.driven && !crate::town::traveling(world) {
         let seat = world.player.body.rect().center();
         let middle = crate::errand::middle(world).unwrap_or(truck.middle());
         if seat != middle {
             return Err(format!("driving with the logger at {seat:?}, not the truck's middle {middle:?}"));
         }
-        let menu = world.menu.is_some_and(|menu| menu.store != crate::Store::Truck);
+        let menu = world.menu.is_some_and(|menu| match menu.store {
+            crate::Store::Truck => false,
+            crate::Store::Warehouse => !warehouse::in_zone(world),
+            _ => true,
+        });
         if haul::hands_full(world) || world.cut.is_some() || menu || world.player.chop.is_some() {
             return Err("driving while carrying, cutting, in the menu or swinging".to_string());
         }

@@ -11,6 +11,8 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- In the truck at the warehouse door with nothing on it, press the action button to see what is in stock and load it without getting out. Close it and it opens again until you drive off; after that the button unloads the truck as before.
+
 ## Controls
 
 ## Interface
