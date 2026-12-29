@@ -219,13 +219,31 @@ fn the_gate_opened_stops_it_and_shut_it_goes_on() {
     let mut world = grazing();
     held(&mut world, Input::NONE, 400);
     toggle(&mut world);
-    // To the end of the way it is on, if it is on one, and there it stands.
-    held(&mut world, Input::NONE, 400);
     let (points, events) = wait(&mut world, 60 * 60);
     assert_eq!((points.len(), events), (1, vec![]));
     assert!(inside(&world) && the_cow(&world).graze.is_some());
     assert!(matches!(toggle(&mut world), Event::GateShut { .. }));
     assert!(spots(&mut world, 60 * 60).len() >= 3);
+    // On its way when the gate is opened, it stops there and then.
+    let ambling = |world: &mut World| {
+        while the_cow(world).walk < 8 {
+            held(world, Input::NONE, 1);
+        }
+        assert!(the_cow(world).graze.as_ref().unwrap().to.is_some());
+    };
+    ambling(&mut world);
+    toggle(&mut world);
+    assert_eq!((wait(&mut world, 400).0.len(), the_cow(&world).walk), (1, 0));
+    // A post of the fence lifted, in half a second.
+    toggle(&mut world);
+    ambling(&mut world);
+    // Not a corner one, past which there is no way.
+    let post = world.yard.placed.iter().rposition(|decor| decor.good == Good::Posts).expect("a post") - 2;
+    let mut open = world.clone();
+    logger::decor::pick_up(&mut open, post, &mut Vec::new());
+    let steps = open.tuning.cow.look_steps;
+    wait(&mut open, steps);
+    assert_eq!(wait(&mut open, 400).0.len(), 1);
 }
 
 /// With the gate open and its feet in the gateway, by night too and with the
@@ -492,14 +510,13 @@ fn at_night_it_stands_and_in_winter_it_ambles_with_its_head_up() {
     let at = spot(&world, 5, 3);
     put_cow(&mut world, at, 0);
     let head = |world: &World| frame_of(world) % 8 == 7;
-    let mut down = 0;
-    for _ in 0..300 {
+    // Longer than the cow standing in its traces takes to put its head down.
+    for _ in 0..900 {
         held(&mut world, Input::NONE, 1);
         assert_eq!(the_cow(&world).at(), at);
         assert_eq!(pasture::frame(&world, 100), None);
-        down += u32::from(head(&world));
+        assert!(!head(&world));
     }
-    assert!(down < 300);
     let mut world = grazing();
     in_season(&mut world, Season::Winter);
     let mut rests = 0;
@@ -507,6 +524,7 @@ fn at_night_it_stands_and_in_winter_it_ambles_with_its_head_up() {
         held(&mut world, Input::NONE, 1);
         assert_eq!(pasture::frame(&world, 100), None);
         rests += u32::from(the_cow(&world).walk == 0);
+        assert!(!head(&world), "head down in the snow");
     }
     assert!(rests < 30 * 60, "it walked");
 }

@@ -123,7 +123,7 @@ pub struct Cow {
     #[serde(default)]
     pub row: Option<planter::Row>,
     /// Whether the ground it is on was closed in when last looked at
-    /// (`pasture::look`), which it is not while it grazes.
+    /// (`pasture::look`).
     #[serde(default)]
     pub shut_in: bool,
     /// Unhitched and grazing on closed-in ground (D121).
@@ -245,7 +245,8 @@ impl Cow {
             + match time % 900 {
                 90..96 | 104..110 | 610..616 => 5,
                 180..192 | 204..216 | 700..712 => 6,
-                300..540 if !chews || (time / 14).is_multiple_of(2) => 7,
+                // Loose, it is this only where it does not graze (D121).
+                300..540 if self.graze.is_none() && (!chews || (time / 14).is_multiple_of(2)) => 7,
                 _ => 0,
             }
     }
@@ -383,10 +384,28 @@ pub fn faced(world: &World) -> bool {
     })
 }
 
+/// Whether the cow they face (`faced`) is ahead of the logger and not beside
+/// them: only then does she have `a` before a fence or a gate in reach (D120).
+/// The box she is touched in is wide, and beside them at a gate it is in reach
+/// though they look past her.
+pub fn ahead(world: &World) -> bool {
+    faced(world)
+        && world.cow.as_ref().is_some_and(|cow| {
+            let ((x, y), (to_x, to_y)) = (feet(world), cow.at());
+            let (along, across) = match world.player.facing {
+                Facing::Up => (y - to_y, to_x - x),
+                Facing::Down => (to_y - y, to_x - x),
+                Facing::Left => (x - to_x, to_y - y),
+                Facing::Right => (to_x - x, to_y - y),
+            };
+            along > 0 && along >= across.abs()
+        })
+}
+
 /// What a fresh press of `a` would do with the cow, if anything: with empty
 /// hands, no tree in reach and no piece at hand, which have the press first,
-/// but for a cow faced (`faced`); a decoration faced has it before a cow only
-/// touched.
+/// but for a cow faced (`faced`), and no decoration that has it before her
+/// (`decor::first`).
 pub fn offer(world: &World) -> Option<Offer> {
     let cow = world.cow.as_ref()?;
     let idle = world.menu.is_none()
@@ -396,6 +415,7 @@ pub fn offer(world: &World) -> Option<Offer> {
         && world.player.chop.is_none()
         && felling::target(&world.player, &world.map, &world.trees).is_none()
         && haul::piece_at_hand(world).is_none()
+        && crate::decor::first(world).is_none()
         && !crate::truck::riding(world)
         && !crate::truck::can_board(world)
         && !crate::tractor::can_board(world);
@@ -415,8 +435,7 @@ pub fn offer(world: &World) -> Option<Offer> {
     }
     let touch = cow.touch();
     let at_hand = touch.overlaps(world.player.body.rect()) || touch.overlaps(felling::reach(&world.player));
-    (at_hand && crate::decor::faced(world).is_none() && way(&world.map, cow.at(), feet(world)).is_some())
-        .then_some(Offer::Take)
+    (at_hand && way(&world.map, cow.at(), feet(world)).is_some()).then_some(Offer::Take)
 }
 
 /// The cow's part of a step with empty hands, after felling and lifting have

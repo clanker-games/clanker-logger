@@ -315,9 +315,7 @@ pub fn blocker(world: &World) -> Option<Blocker> {
     if on(world.player.body.rect()) {
         return Some(Blocker::Logger);
     }
-    if let Some(cow) = &world.cow
-        && (on(crate::cow::body_at(cow.at())) || on(cow.sled_rect(&world.tuning.cow)))
-    {
+    if crate::cow::holds(world, &cells).is_some() {
         return Some(Blocker::Cow);
     }
     let truck = world.truck.as_ref().map(|truck| truck.rect());

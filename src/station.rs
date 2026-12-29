@@ -371,9 +371,7 @@ pub fn blocker_on(world: &World, cells: &[Cell]) -> Option<Blocker> {
     if on(world.player.body.rect()) {
         return Some(Blocker::Logger);
     }
-    if let Some(cow) = &world.cow
-        && (on(cow::body_at(cow.at())) || on(cow.sled_rect(&world.tuning.cow)))
-    {
+    if cow::holds(world, cells).is_some() {
         return Some(Blocker::Cow);
     }
     let truck = world.truck.as_ref().map(|truck| truck.rect());
@@ -398,6 +396,7 @@ pub fn build(world: &mut World) {
         world.map.set(cell, BUILDING_KIND);
     }
     world.stumps.retain(|stump| !cells.contains(&stump.cell));
+    cow::forget(world, &cells);
     crate::barn::move_animals(world);
     if world.station.is_none() {
         // A new station comes with a bag of charcoal in its bin (M20).
@@ -457,9 +456,11 @@ pub fn couple(world: &mut World) {
     }
     let clear = cleared_for(&world.map, cars);
     crate::log_deck::clear(world, &clear);
-    for cell in solid_with(&world.map, cars) {
+    let cells = solid_with(&world.map, cars);
+    for &cell in &cells {
         world.map.set(cell, BUILDING_KIND);
     }
+    cow::forget(world, &cells);
     crate::barn::move_animals(world);
 }
 

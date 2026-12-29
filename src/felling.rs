@@ -141,9 +141,14 @@ pub fn blocker(
 
 /// The box in front of the logger's feet the way they face, `REACH` deep.
 pub fn reach(player: &Player) -> Rect {
+    reach_to(player, REACH)
+}
+
+/// The box in front of the logger's feet the way they face, `depth` deep.
+pub fn reach_to(player: &Player, depth: i32) -> Rect {
     let body = player.body;
     let (x, y) = (body.x as f32, body.y as f32);
-    let (w, h, r) = (BODY_W as f32, BODY_H as f32, REACH as f32);
+    let (w, h, r) = (BODY_W as f32, BODY_H as f32, depth as f32);
     match player.facing {
         Facing::Up => Rect::new(x, y - r, w, r),
         Facing::Down => Rect::new(x, y + h, w, r),

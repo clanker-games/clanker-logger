@@ -90,12 +90,21 @@ pub fn enclosure(map: &Map, at: Point, tuning: &CowTuning) -> Option<Vec<Cell>> 
     (!cells.iter().any(|&cell| map.cell_rect(cell).overlaps(track))).then_some(cells)
 }
 
-/// Looks whether the cow stands on closed-in ground, for `Cow::shut_in`.
+/// Looks whether the cow stands on closed-in ground, for `Cow::shut_in`. One
+/// ambling stops where it is once it does not, but in a gateway, which it is
+/// not to hold open.
 pub fn look(world: &mut World) {
     let Some(at) = world.cow.as_ref().map(|cow| cow.at()) else { return };
     let shut_in = enclosure(&world.map, at, &world.tuning.cow).is_some();
-    if let Some(cow) = world.cow.as_mut() {
-        cow.shut_in = shut_in;
+    let stops = !shut_in && !in_gateway(&world.map, at);
+    let rested = rest(&world.tuning.cow, hash(world.clock.day, world.clock.tick));
+    let Some(cow) = world.cow.as_mut() else { return };
+    cow.shut_in = shut_in;
+    if stops
+        && let Some(graze) = cow.graze.as_mut().filter(|graze| graze.to.is_some())
+    {
+        (graze.to, graze.rest) = (None, rested);
+        cow.walk = 0;
     }
 }
 
@@ -203,6 +212,10 @@ fn amble(world: &mut World) {
     let waits = !gateway && !town::here(world) && cow::faced(world);
     if !waits && gateway && looks(world) {
         step_off(world, at);
+    }
+    let walks = world.cow.as_ref().and_then(|cow| cow.graze.as_ref()).is_some_and(|graze| graze.to.is_some());
+    if walks && looks(world) {
+        look(world);
     }
     let key = hash(world.clock.day, world.clock.tick);
     let every = world.tuning.cow.graze_walk_steps.max(1);

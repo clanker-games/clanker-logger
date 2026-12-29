@@ -17,13 +17,18 @@ use serde::Serialize;
 
 use crate::cow::{self, Hitch, Holds};
 use crate::decor::{self, DECOR_SHADOW_TAG, DECOR_TAG, Decor, Ground};
-use crate::{Event, Facing, Good, World, jinker, mower, tractor, trailer, truck, truck_trailer};
+use crate::{Event, Facing, Good, World, felling, jinker, mower, tractor, trailer, truck, truck_trailer};
 
 /// The kinds under an open gate, by the ground they look like.
 pub const OPEN_KINDS: [&str; 3] = ["gate_grass", "gate_dirt", "gate_gravel"];
 
 /// How far ahead of a vehicle's footprint a gate is in reach, in pixels.
 pub const SEAT_REACH: f32 = 8.0;
+
+/// How far off an open gate is in reach on foot, in pixels. Nothing stops the
+/// logger at one as a solid thing does, so `felling::REACH` is walked through in
+/// a twentieth of a second.
+pub const FOOT_REACH: i32 = 16;
 
 /// How far north of its base the far post of a gate set down to the side
 /// stands, which its leaf hangs on.
@@ -86,6 +91,34 @@ pub fn faced_open(world: &World) -> Option<usize> {
     let cell = decor::target(world)?;
     world.map.kind(cell).filter(|kind| is_open_kind(kind))?;
     decor::at(world, cell)
+}
+
+/// The cell of the open gate the logger on foot walks up to, no more than
+/// `FOOT_REACH` off, if it is the first thing in their way: with the end of the
+/// fence as near, the nearer the middle of their feet.
+pub(crate) fn beyond(world: &World) -> Option<Cell> {
+    let (map, player) = (&world.map, &world.player);
+    let nearest = |depth: i32, wanted: &dyn Fn(&str) -> bool| {
+        felling::nearest_in(map, felling::reach_to(player, depth), player.body.center(), player.facing, wanted)
+    };
+    nearest(FOOT_REACH, &is_open_kind)?;
+    let met = |&depth: &i32| {
+        let cells = map.cells_in(felling::reach_to(player, depth));
+        cells.iter().any(|&(cell, kind)| map.is_solid(cell) || is_open_kind(kind))
+    };
+    let depth = (felling::REACH + 1..=FOOT_REACH).find(met)?;
+    let cell = nearest(depth, &|kind| decor::SOLID_KINDS.contains(&kind) || is_open_kind(kind))?;
+    map.kind(cell).is_some_and(is_open_kind).then_some(cell)
+}
+
+/// The index of the open gate a fresh `a` shuts before anything else it does,
+/// as it opened it: right ahead, as near as a shut one is in reach, with its
+/// gateway clear and no cow ahead to lead. Farther off, or with something in
+/// it, whatever else wants `a` goes first (`decor::press_open`).
+pub fn ready(world: &World) -> Option<usize> {
+    let cell = decor::target(world).filter(|&cell| world.map.cell_rect(cell).overlaps(felling::reach(&world.player)))?;
+    world.map.kind(cell).filter(|kind| is_open_kind(kind))?;
+    decor::at(world, cell).filter(|&index| !cow::ahead(world) && refusal(world, index).is_none())
 }
 
 /// The index of the gate in front of the logger on foot, shut or open.

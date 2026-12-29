@@ -391,6 +391,7 @@ pub fn can_open(world: &World) -> bool {
         && (warehouse::in_zone(world) || workshop::in_zone(world) || shed::in_zone(world))
         && felling::target(&world.player, &world.map, &world.trees).is_none()
         && crate::haul::piece_at_hand(world).is_none()
+        && crate::decor::first(world).is_none()
         && !crate::truck::riding(world)
         && !crate::truck::can_board(world)
         && !crate::tractor::can_board(world)

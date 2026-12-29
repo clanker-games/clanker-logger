@@ -450,27 +450,37 @@ pub(crate) fn at(world: &World, cell: Cell) -> Option<usize> {
 /// The cell in reach in front of the logger that `a` is for, of a standing
 /// decoration or an open gate (D120), the nearest the middle of their feet. One
 /// choice for both, so the tap that opened a gate shuts it, and does not go to
-/// the fence post beside it. Standing in a gateway, a gate is not counted.
+/// the fence post beside it. With nothing in reach, an open gate is seen from
+/// farther off (`gate::beyond`). Standing in a gateway, a gate is not counted.
 pub(crate) fn target(world: &World) -> Option<Cell> {
     if !about(world) {
         return None;
     }
     let under = world.map.cells_in(world.player.body.rect());
     let gateway = under.iter().any(|(_, kind)| gate::is_open_kind(kind));
-    felling::nearest_in_reach(&world.player, &world.map, |kind| {
+    let near = felling::nearest_in_reach(&world.player, &world.map, |kind| {
         SOLID_KINDS.contains(&kind) || !gateway && gate::is_open_kind(kind)
-    })
+    });
+    if near.is_some() || gateway { near } else { gate::beyond(world) }
 }
 
 /// The index of the standing decoration in reach in front of the logger, if
 /// any. None at an open gate, which is `gate::faced_open`'s, and none with
-/// empty hands at a cow they could lead, which has `a` first (`cow::faced`).
+/// empty hands with a cow they could lead ahead of them, which has `a` first
+/// (`cow::ahead`); one only beside them does not.
 pub fn faced(world: &World) -> Option<usize> {
     let cell = target(world)?;
-    if world.map.kind(cell).is_some_and(gate::is_open_kind) || !crate::haul::hands_full(world) && cow::faced(world) {
+    if world.map.kind(cell).is_some_and(gate::is_open_kind) || !crate::haul::hands_full(world) && cow::ahead(world) {
         return None;
     }
     at(world, cell)
+}
+
+/// The index of the decoration that has a fresh `a` before the vehicles, the
+/// cow, the menus and the signs: a standing one faced, or an open gate ready to
+/// be shut (D120).
+pub fn first(world: &World) -> Option<usize> {
+    faced(world).or_else(|| gate::ready(world))
 }
 
 /// The index of the path in the cell ahead of the logger, if one is there
@@ -554,7 +564,7 @@ pub fn pick_up(world: &mut World, index: usize, events: &mut Vec<Event>) {
 }
 
 /// One step with empty hands, after felling and lifting have had the buttons:
-/// a fresh `a` at a decoration starts a press; let go before `lift_steps` it
+/// a fresh `a` at a decoration (`first`) starts a press; let go before `lift_steps` it
 /// sits the logger on a seat, or opens or shuts a gate (D120), and held that
 /// long it lifts it. Returns whether the logger stands still this step.
 pub fn press(world: &mut World, input: &Input, events: &mut Vec<Event>) -> bool {
@@ -585,7 +595,7 @@ pub fn press(world: &mut World, input: &Input, events: &mut Vec<Event>) -> bool 
         }
         return true;
     }
-    start_press(world, input, faced(world).is_some())
+    start_press(world, input, first(world).is_some())
 }
 
 /// Starts a press with a fresh `a` at `target`, if it is one. Returns whether
@@ -600,9 +610,9 @@ fn start_press(world: &mut World, input: &Input, target: bool) -> bool {
     true
 }
 
-/// A fresh `a` at an open gate (D120), with empty hands, once a vehicle or the
-/// cow standing at it, or wood lying in it, has not had it: the press that
-/// shuts it with a tap and lifts it held.
+/// A fresh `a` at an open gate not `gate::ready` (D120), with empty hands, once
+/// nothing nearer and nothing standing in it has had it: the press that shuts
+/// it with a tap and lifts it held.
 pub fn press_open(world: &mut World, input: &Input) -> bool {
     start_press(world, input, gate::faced_open(world).is_some())
 }

@@ -276,6 +276,88 @@ fn wherever_a_tap_opens_it_a_second_tap_shuts_it() {
     assert!(found.iter().all(|&count| count >= 3 * 15), "{found:?}");
 }
 
+/// Walked through and turned back to, an open gate is offered for long enough to
+/// let go of the arrow: nothing stops the logger at it as at a shut one.
+#[test]
+fn walking_back_to_an_open_gate_there_is_time_to_shut_it() {
+    let ways = [
+        (Facing::Down, (176, 418), DOWN),
+        (Facing::Down, (176, 474), UP),
+        (Facing::Right, (194, 426), RIGHT),
+        (Facing::Right, (246, 426), LEFT),
+    ];
+    for (gate, from, back) in ways {
+        let mut world = field();
+        toggle(&mut world, gate);
+        stand(&mut world, from, if back.up { Facing::Up } else { Facing::Down });
+        held(&mut world, back, 1);
+        assert!(!bar(&world).contains("gate"), "{from:?}: {}", bar(&world));
+        let mut seen = 0;
+        let mut let_go = None;
+        while gate::faced_open(&world).is_some() || seen == 0 {
+            held(&mut world, back, 1);
+            if bar(&world) == "Z shut gate  hold Z pick up" {
+                seen += 1;
+            }
+            // A fifth of a second after the bar named it.
+            if seen == 12 && let_go.is_none() {
+                let_go = Some(world.clone());
+            }
+            assert!(seen < 60);
+        }
+        assert!(seen >= 15, "{from:?}: {seen} steps");
+        let mut world = let_go.expect("still before it");
+        held(&mut world, Input::NONE, 1);
+        assert!(shut(&tap(&mut world)), "{from:?}");
+    }
+}
+
+/// Farther off than a shut gate is in reach, an open one is offered only with
+/// nothing between, and lets a menu's zone have `a` first.
+#[test]
+fn from_farther_off_an_open_gate_waits_for_whatever_else_wants_a() {
+    let mut world = field();
+    toggle(&mut world, Facing::Down);
+    stand(&mut world, (176, 464), Facing::Up);
+    assert!(gate::faced_open(&world).is_some() && gate::ready(&world).is_none());
+    // A post between, itself too far to lift.
+    set_down_facing(&mut world, Good::Posts, Facing::Down, Cell::new(21, 56));
+    set_down_facing(&mut world, Good::Posts, Facing::Down, Cell::new(22, 56));
+    assert_eq!((gate::faced_open(&world), decor::faced(&world)), (None, None));
+    // Before the end of the fence beside it, the gate is not offered.
+    let mut world = field();
+    toggle(&mut world, Facing::Down);
+    stand(&mut world, (165, 462), Facing::Up);
+    assert_eq!((gate::faced_open(&world), decor::faced(&world)), (None, None));
+}
+
+/// A gate at the edge of the drop zone, from in it: one meaning to a tap.
+#[test]
+fn beside_the_drop_zone_the_tap_that_opens_it_shuts_it() {
+    let mut world = field();
+    let zone = warehouse::drop_zone(&world.map, world.warehouse);
+    let (x, y) = (zone.right() as i32, zone.center().y as i32);
+    let cell = world.map.cell_at(vec2(x as f32 + 1.0, y as f32)).expect("on the map");
+    assert_eq!(decor::refusal(&world, &decor::cells_from(cell, (1, 2))), None);
+    set_down_facing(&mut world, Good::Gate, Facing::Left, cell);
+    let feet = (x - 3, y + 2);
+    stand(&mut world, feet, Facing::Right);
+    assert!(warehouse::in_zone(&world));
+    assert_eq!(bar(&world), "Z open gate  hold Z pick up");
+    assert!(!menu::can_open(&world));
+    assert!(opened(&tap(&mut world)));
+    assert_eq!(bar(&world), "Z shut gate  hold Z pick up");
+    assert!(shut(&tap(&mut world)));
+    assert!(world.menu.is_none());
+    // A pixel or two farther off than that the zone's own menu has it.
+    assert!(opened(&tap(&mut world)));
+    stand(&mut world, (feet.0 - 6, feet.1), Facing::Right);
+    assert!(warehouse::in_zone(&world) && gate::faced_open(&world).is_some());
+    assert!(bar(&world).contains("Z warehouse") && !bar(&world).contains("gate"), "{}", bar(&world));
+    tap(&mut world);
+    assert!(world.menu.is_some());
+}
+
 #[test]
 fn a_held_lifts_it_open_or_shut_and_it_is_set_down_shut() {
     for open in [false, true] {
@@ -452,8 +534,8 @@ fn the_cow_led_into_a_pen_is_let_go_and_the_gate_shut_behind_her() {
 }
 
 #[test]
-fn an_empty_jinkers_old_trail_is_forgotten_behind_a_gate_shut_or_a_post_set_down() {
-    for good in [Good::Gate, Good::Posts] {
+fn an_empty_jinkers_old_trail_is_forgotten_behind_a_gate_shut_a_post_set_down_or_a_sapling() {
+    for good in [Some(Good::Gate), Some(Good::Posts), None] {
         let mut world = world_at("jinker");
         world.rail.until = 1_000_000;
         world.wildlife.animals.clear();
@@ -468,9 +550,9 @@ fn an_empty_jinkers_old_trail_is_forgotten_behind_a_gate_shut_or_a_post_set_down
             .expect("open ground beside the jinker");
         let (x, y) = back(way, 50);
         let cell = world.map.cell_at(vec2(x as f32, y as f32)).expect("on the map");
-        if good == Good::Gate {
+        if good == Some(Good::Gate) {
             // Open as it drove through, along its way.
-            set_down_facing(&mut world, good, if way.0 == 0 { Facing::Down } else { Facing::Right }, cell);
+            set_down_facing(&mut world, Good::Gate, if way.0 == 0 { Facing::Down } else { Facing::Right }, cell);
             let index = world.yard.placed.len() - 1;
             gate::toggle(&mut world, index, &mut Vec::new());
             assert!(world.yard.placed[index].open);
@@ -480,20 +562,26 @@ fn an_empty_jinkers_old_trail_is_forgotten_behind_a_gate_shut_or_a_post_set_down
         let path = &mut world.jinker.as_mut().expect("the jinker").path;
         (path.trail, path.place) = (trail, 80);
         world.check_invariants().expect("the jinker drove in from the side");
-        if good == Good::Gate {
+        if good == Some(Good::Gate) {
             let index = world.yard.placed.len() - 1;
             let mut events = Vec::new();
             gate::toggle(&mut world, index, &mut events);
             assert!(shut(&events), "{events:?}");
-        } else {
+        } else if let Some(good) = good {
             set_down_facing(&mut world, good, Facing::Down, cell);
+        } else {
+            world.saplings = 1;
+            assert_eq!(planting::refusal(&world, cell), None);
+            planting::plant(&mut world, cell, &mut Vec::new());
         }
-        assert!(world.jinker.as_ref().expect("the jinker").path.place < 60, "{good:?}");
+        let place = |world: &World| world.jinker.as_ref().expect("the jinker").path.place;
+        assert!(good.is_none() || place(&world) < 60, "{good:?}");
         // The dolly rolls back only as far as there is room.
         let steps = world.tuning.jinker.winch_steps;
         let events = held(&mut world, SHIFT, steps);
         assert!(events.iter().any(|event| matches!(event, Event::Winched { .. })), "{good:?}");
         world.check_invariants().expect("the giant on");
+        assert!(place(&world) < 60, "{good:?}");
     }
 }
 
@@ -760,6 +848,25 @@ fn a_cow_beside_a_fence_or_a_gate_never_shares_a_tap_with_it() {
     }
 }
 
+/// The cow stands in the logger's own row at a gate, as she does grazing just
+/// inside it, or behind them: facing the gate, both taps are the gate's.
+#[test]
+fn a_cow_beside_the_logger_at_a_gate_leaves_it_both_taps() {
+    for (cow_at, y, facing) in [((172, 440), 440, Facing::Down), ((177, 462), 452, Facing::Up)] {
+        for x in 169..=183 {
+            let mut world = field();
+            world.bought.push(Item::Cow);
+            stand(&mut world, (x, y), facing);
+            world.cow = Some(logger::Cow::standing_at(cow_at, &world.tuning.cow));
+            world.check_invariants().unwrap();
+            assert_eq!(bar(&world), "Z open gate  hold Z pick up", "{x} {facing:?}");
+            assert!(opened(&tap(&mut world)), "{x} {facing:?}");
+            assert_eq!(bar(&world), "Z shut gate  hold Z pick up", "{x} {facing:?}");
+            assert!(shut(&tap(&mut world)), "{x} {facing:?}");
+        }
+    }
+}
+
 #[test]
 fn at_a_gate_the_way_to_let_go_of_the_cow_is_always_named() {
     let mut lines = Vec::new();
@@ -800,6 +907,30 @@ fn water_and_a_path_by_an_open_gate_do_not_take_its_tap() {
     assert_eq!(bar(&world), "Z shut gate  hold Z pick up");
     assert!(shut(&tap(&mut world)));
     assert_eq!(world.saplings, 4);
+    // With an animal in the gateway nothing on the bar has a key, and still
+    // neither a cast over the gate nor the path before it is offered.
+    let blocked = || {
+        let mut world = field();
+        toggle(&mut world, Facing::Down);
+        world.saplings = 4;
+        world.bought.push(Item::Rod);
+        animals::add(&mut world, animals::Kind::Rabbit, vec2(176.0, 443.0));
+        world
+    };
+    let mut world = blocked();
+    for col in 21..=22 {
+        world.map.set(Cell::new(col, 54), "water");
+    }
+    assert!(logger::fishing::spot(&world).is_some(), "water within a cast");
+    assert_eq!(bar(&world), "animal in the way");
+    assert!(matches!(tap(&mut world)[..], [Event::GateRefused { why: Refusal::Animal, .. }]));
+    assert!(world.fishing.is_none());
+    let mut world = blocked();
+    set_down_facing(&mut world, Good::StonePath, Facing::Down, Cell::new(21, 56));
+    stand(&mut world, (172, 462), Facing::Up);
+    assert!(decor::faced_flat(&world).is_some(), "a path ahead");
+    assert_eq!(bar(&world), "animal in the way");
+    assert!(matches!(tap(&mut world)[..], [Event::GateRefused { why: Refusal::Animal, .. }]));
 }
 
 #[test]

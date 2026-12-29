@@ -481,17 +481,19 @@ fn keys(world: &World) -> Vec<Hint> {
             }
         }
     }
-    if let Some(index) = crate::decor::faced(world) {
+    let first = crate::decor::first(world);
+    if let Some(index) = first {
         if !crate::decor::seats(&world.map, &world.yard.placed[index]).is_empty() {
             hints.push(key(buttons::A, "sit"));
         }
-        if gate::faced_shut(world).is_some() {
+        if world.yard.placed[index].good == crate::Good::Gate {
             hints.push(gate_hint(world, index));
         }
         hints.push(key("hold {a}", LIFT));
     }
-    // A vehicle parked at a shut gate waits: `a` is the gate's (D120).
-    if gate::faced_shut(world).is_none() {
+    let its = hints.len();
+    // A vehicle parked at a gate waits: `a` is the gate's (D120).
+    if first.is_none() {
         if truck::can_board(world) || crate::tractor::can_board(world) || crate::mower::can_board(world) {
             hints.push(key(buttons::A, "drive"));
         } else if crate::mower::can_push(world) {
@@ -599,8 +601,13 @@ fn keys(world: &World) -> Vec<Hint> {
     if crate::grinding::target(world).is_some() {
         hints.push(key(buttons::A, "grind stump"));
     }
-    // An open gate ahead (D120), when nothing else wants `a`: a truck parked in
-    // the gateway is still boarded, and wood lying in it lifted.
+    // What stands behind a decoration that has `a` first is not named (D120).
+    if first.is_some() {
+        hints.truncate(its);
+    }
+    // An open gate farther ahead or not clear (D120), when nothing else wants
+    // `a`: a truck parked in the gateway is still boarded, and wood lying in it
+    // lifted.
     let at_open = gate::faced_open(world);
     if let Some(gate) = at_open
         && hints.iter().all(|hint| hint.key.is_none())

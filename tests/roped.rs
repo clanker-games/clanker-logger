@@ -12,7 +12,7 @@ use logger::hud::{hints, line};
 use logger::menu::{self, Offer, Tab};
 use logger::planting::{self, Refusal};
 use logger::tools::Tool;
-use logger::{Barn, Event, Item, Store, Truck, World, roped, save, shop};
+use logger::{Barn, Event, Facing, Item, Store, Truck, World, roped, save, shop};
 
 fn bar(world: &World) -> String {
     line(&hints(world))
@@ -210,4 +210,36 @@ fn a_save_keeps_the_lot_roped_off_and_the_barn_begins_after_the_load() {
 #[derive(serde::Serialize)]
 struct MoneyOnly {
     money: u32,
+}
+
+/// The way the led cow came across a lot is forgotten as a building goes up on
+/// it, and the way she has yet to walk keeps it roped off.
+#[test]
+fn a_lot_the_led_cow_has_just_crossed_is_built_on() {
+    let led = |from: i32, to: i32| {
+        let mut world = world_at("barn_ready");
+        world.bought.push(Item::Cow);
+        let lot = barn::lot(&world);
+        let y = lot.center().y as i32 + 2;
+        let (from, to) = (lot.x as i32 + from, lot.x as i32 + to);
+        let step = (to - from).signum();
+        let trail: Vec<(i32, i32)> = (0..=(to - from).abs()).map(|k| (from + k * step, y)).collect();
+        world.player = logger::Player::standing_at((to, y));
+        world.player.facing = if step < 0 { Facing::Left } else { Facing::Right };
+        let mut cow = logger::Cow::standing_at((to, y), &world.tuning.cow);
+        cow.place = trail.len() - 1 - world.tuning.cow.gap as usize;
+        (cow.trail, cow.led, cow.facing) = (trail, true, world.player.facing);
+        world.cow = Some(cow);
+        world.check_invariants().expect("the cow led over the lot");
+        world
+    };
+    let mut world = led(40, -34);
+    assert!(world.cow.as_ref().unwrap().trail.iter().any(|&at| logger::cow::body_at(at).overlaps(barn::lot(&world))));
+    assert_eq!(barn::blocker(&world), None);
+    assert!(shop::buy(&mut world, Item::Barn, &mut Vec::new()));
+    assert!(world.barn.is_some());
+    world.check_invariants().expect("the barn begun behind her");
+    // Her sled still on it, she keeps it off.
+    let world = led(40, -20);
+    assert_eq!(barn::blocker(&world), Some(Blocker::Cow));
 }

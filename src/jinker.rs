@@ -258,6 +258,9 @@ fn winch(world: &mut World, index: usize, fresh: bool, events: &mut Vec<Event>) 
         jinker.winch = Some(Winch { piece: id, step });
         return;
     }
+    // Whatever came to stand on the old trail, a sapling or a building too.
+    forget(world);
+    let Some(jinker) = world.jinker.as_mut() else { return };
     jinker.winch = None;
     let log = world.trunks.remove(index);
     // The dolly rolls back under the far end: along the trail the tractor
@@ -294,8 +297,9 @@ fn reach_back(path: &mut Trailer, map: &Map, span: u32) {
 }
 
 /// Forgets the trail behind the dolly as far back as something solid now
-/// stands on it, a gate shut or a good set down (D120): the dolly rolls back
-/// along it when a giant is winched on, and must fit there.
+/// stands on it (D120): the dolly rolls back along it when a giant is winched
+/// on, and must fit there. Done as a gate is shut or a good set down, and again
+/// as the giant comes on, for all else that is planted or raised there.
 pub fn forget(world: &mut World) {
     let map = &world.map;
     let Some(jinker) = world.jinker.as_mut() else { return };

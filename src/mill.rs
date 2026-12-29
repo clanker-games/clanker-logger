@@ -219,6 +219,7 @@ pub fn build(world: &mut World) {
     for &cell in &house {
         world.map.set(cell, BUILDING_KIND);
     }
+    crate::cow::forget(world, &house);
     crate::barn::move_animals(world);
     if world.mill.is_none() {
         world.mill = Some(Mill::default());
