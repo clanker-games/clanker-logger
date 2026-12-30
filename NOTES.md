@@ -11,11 +11,19 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+## Controls
+
+## Interface
+
+## Fixes
+
+# v0.25 · 2026-12-30
+
+## Gameplay
+
 - In the truck at the warehouse door with nothing on it, press the action button to see what is in stock and load it without getting out. Close it and it opens again until you drive off; after that the button unloads the truck as before.
 - The workshop makes a gate for your fences, from two pine logs of 2 m. Tap the action button at it to open it and again to shut it, on foot, with your arms full or from the seat of the truck, the tractor or the riding mower, and hold the button to pick it up. The cow, every vehicle and the animals go through an open one.
 - Fence in some ground and let the cow go there, or shut the gate behind her: she is unhitched and grazes, wandering about, until you take her lead again. Her sled or planter waits where you left it and is hitched up as you take the lead.
-
-## Controls
 
 ## Interface
 
