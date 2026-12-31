@@ -32,6 +32,20 @@ pub fn follow_past(feet: Vec2, map: &Map, past: Vec2) -> Vec2 {
     )
 }
 
+/// The top-left of the view that has `feet` at `spot` of the screen, as near
+/// it as leaves nothing past the map's edges in `hole`, a rect of the screen.
+pub fn through(feet: Vec2, spot: Vec2, map: &Map, hole: Rect) -> Vec2 {
+    let area = map_rect(map);
+    let axis = |want: f32, lo: f32, size: f32, at: f32, hole: f32| {
+        let (lo, most) = (lo - at, lo + size - hole - at);
+        want.clamp(lo, most.max(lo)).round()
+    };
+    vec2(
+        axis(feet.x - spot.x, area.x, area.w, hole.x, hole.w),
+        axis(feet.y - spot.y, area.y, area.h, hole.y, hole.h),
+    )
+}
+
 /// The part of the world the view shows.
 pub fn view(camera: Vec2) -> Rect {
     Rect::new(camera.x, camera.y, VIEW_W, VIEW_H)

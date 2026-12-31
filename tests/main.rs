@@ -19,6 +19,7 @@ mod decor;
 mod dependencies;
 mod ending;
 mod errand;
+mod esc_menu;
 mod feeders;
 mod felling;
 mod fishing;

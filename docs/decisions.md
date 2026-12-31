@@ -1651,3 +1651,12 @@ Turned down: the sled staying hitched, which the cow would drag round the pen an
 - **All else is play**: the warehouse's menu, the map screen, the book, a talk, and the night's fade.
 
 Turned down: leaving out the logger's own menus. Orders, the shop and the map are how the game is played.
+
+## D123. The menu is the cabin's wall
+
+**Decided** (2026-12-31) by the designer, who picked it from two pictures of the menu Esc opens (the other had the rows as logs on a pile), and asked for the picks to be built: "Build all your picks".
+
+- **The calendar has the rows**, ruled like its days, the one chosen marked in red, with the day over them, a tree of the season and the season's name. The rows and what they do stay the engine's (its A201).
+- **The window shows the woods**, or the town, as they are, not dimmed: `draw::outside` from a camera of the window's own, the logger in its lower left pane, clear of the bars, and nothing past the map's edges.
+- **Under the window** are the money and the asks done, the map screen's `Asks` line (D118). What the menu says, such as that unsaved play is lost, is on a slip pinned over the asks.
+- **The title screen and the controls** take the calendar's paper, red and ink.

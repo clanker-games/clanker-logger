@@ -52,6 +52,7 @@ pub mod decor;
 pub mod draw;
 pub mod ending;
 pub mod errand;
+pub mod esc_menu;
 pub mod event;
 pub mod felling;
 pub mod fishing;
@@ -426,6 +427,7 @@ pub fn map_rect(map: &Map) -> Rect {
 impl Game for World {
     const NAME: &'static str = "logger";
     const TITLE: &'static str = "Logger";
+    const MENU: MenuLook = esc_menu::LOOK;
     const ICON: Option<&'static [u8]> = Some(include_bytes!("../icon.png"));
 
     /// Every file in `assets/`, by its path from that folder, embedded with
@@ -876,6 +878,10 @@ impl Game for World {
 
     fn draw(&self, d: &mut DrawList) {
         draw::world(self, d);
+    }
+
+    fn draw_menu(&self, _seat: u32, menu: &MenuView, d: &mut DrawList) {
+        esc_menu::draw(self, menu, d);
     }
 
     fn set_tuning(&mut self, tuning: Tuning) {

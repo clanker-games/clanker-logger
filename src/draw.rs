@@ -71,8 +71,10 @@ enum Thing {
     RidingMower,
 }
 
-/// The whole frame.
-pub fn world(world: &World, d: &mut DrawList) {
+/// The world where the logger is, at home or in town, seen from its camera with
+/// its light on it and nothing in screen space: the frame's, and what the
+/// window of the menu Esc opens shows (`esc_menu`).
+pub fn outside(world: &World, d: &mut DrawList) {
     d.clear(world.tuning.bg_color);
     d.camera(world.camera);
     if town::here(world) {
@@ -85,19 +87,6 @@ pub fn world(world: &World, d: &mut DrawList) {
         crate::seasons::draw_turn(world, d);
         clock::draw_lights(world, d);
         crate::nature::draw_glows(world, town::map(world), d);
-        player::draw_debug(&world.player, d);
-        d.camera(vec2(0.0, 0.0));
-        clock::draw_sky(world, d);
-        crate::fishing::draw_card(world, d);
-        crate::fx::draw_pay(world, d);
-        menu::draw(world, d);
-        crate::fx::draw_coins(world, d);
-        crate::ending::draw_foot(world, d);
-        folk::draw_talk(world, d);
-        crate::book::draw_find(world, d);
-        overview::draw(world, d);
-        crate::ending::draw(world, d);
-        hud::draw(world, d);
         return;
     }
     let view = camera::view(world.camera);
@@ -126,8 +115,29 @@ pub fn world(world: &World, d: &mut DrawList) {
     crate::seasons::draw_turn(world, d);
     clock::draw_lights(world, d);
     crate::nature::draw_glows(world, &world.map, d);
+}
+
+/// The whole frame.
+pub fn world(world: &World, d: &mut DrawList) {
+    outside(world, d);
+    if town::here(world) {
+        player::draw_debug(&world.player, d);
+        d.camera(vec2(0.0, 0.0));
+        clock::draw_sky(world, d);
+        crate::fishing::draw_card(world, d);
+        crate::fx::draw_pay(world, d);
+        menu::draw(world, d);
+        crate::fx::draw_coins(world, d);
+        crate::ending::draw_foot(world, d);
+        folk::draw_talk(world, d);
+        crate::book::draw_find(world, d);
+        overview::draw(world, d);
+        crate::ending::draw(world, d);
+        hud::draw(world, d);
+        return;
+    }
     crate::lessons::draw_marker(world, d);
-    debug(world, view, d);
+    debug(world, camera::view(world.camera), d);
     d.camera(vec2(0.0, 0.0));
     clock::draw_sky(world, d);
     crate::glass::draw(world, d);

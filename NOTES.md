@@ -15,6 +15,8 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
+- The menu is a calendar on the cabin wall, with the day and the season on it, beside a window that looks out on you in the woods. Under the window are your money and the town's asks done.
+
 ## Fixes
 
 # v0.26 · 2026-12-31
