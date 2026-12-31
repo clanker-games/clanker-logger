@@ -1015,6 +1015,12 @@ impl Game for World {
         achievements::say(self, earned);
     }
 
+    /// The launcher's time played leaves out the ending's pages, which wait
+    /// for a press with nothing played (D122).
+    fn in_play(&self, _seat: u32) -> bool {
+        !ending::page_waits(self)
+    }
+
     /// A slot's line on the title screen (D92): the day the save wakes to and
     /// the money.
     fn summary(&self) -> Option<String> {

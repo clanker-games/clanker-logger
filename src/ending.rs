@@ -125,6 +125,11 @@ pub fn begin(world: &mut World) {
     world.ending = Some(Ending { beat: Beat::In, steps: 0, played: 0 });
 }
 
+/// Whether one of its two pages waits for a press.
+pub fn page_waits(world: &World) -> bool {
+    world.ending.is_some_and(|ending| matches!(ending.beat, Beat::Built | Beat::Credits))
+}
+
 /// The steps it has played, for what moves by the clock, which stands still.
 pub fn played(world: &World) -> u64 {
     world.ending.map_or(0, |ending| u64::from(ending.played))

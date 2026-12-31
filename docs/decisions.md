@@ -1641,3 +1641,13 @@ Turned down: a gate three cells wide, which nothing needs; one that opens by its
 - **Checked.** `tests/pasture.rs`, from the start `pasture`: led in by a real gate, let go and shut in from outside; a gap in the fence; the gate opened; every place in the gateway; two pastures joined by a gate; the lead taken with the sled and the planter; what it keeps off; what counts as closed in; night and winter; the bar's widths; the drawing; the save.
 
 Turned down: the sled staying hitched, which the cow would drag round the pen and walk through at every turn; fetching and hitching the sled by hand, a third state with hints of its own and a sled to forget in a field; sending the sled to the yard; deciding only as the lead is let go, when the gate is usually still open; a fence or a gate being required, when a pond's shore or a barn's wall does as well; making the cow one of the wildlife, which startle and leave; and milk, feeding or mown patches where it grazed, more than was asked, and chores.
+
+## D122. The time played
+
+**Decided** (2026-12-30) by the designer, of every game in the launcher, the engine's A226: "can we show time played for each game? i don't want just how long it was opened, because if i pause a game or i am in the menu, it should not count that as play time", and "Start with Logger".
+
+- **The engine counts it** and leaves out what it draws or knows: the menu, the title screen, and the window behind another.
+- **The game leaves out the ending's two pages**, what was built and the credits, which wait for a press: `Game::in_play`, by `ending::page_waits`. The words before them are play.
+- **All else is play**: the warehouse's menu, the map screen, the book, a talk, and the night's fade.
+
+Turned down: leaving out the logger's own menus. Orders, the shop and the map are how the game is played.

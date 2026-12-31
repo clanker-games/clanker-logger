@@ -74,14 +74,19 @@ fn the_plan_s_check_it_plays_from_the_logger_s_place_to_walking_free_with_the_cl
         press(&mut world, A);
     }
     assert_eq!(beat(&world), Some(Beat::Out));
+    assert!(world.in_play(0), "the words are play");
     assert_eq!(world.town.talk, None);
     let events = until(&mut world, Beat::Built);
     assert!(events.contains(&Event::EndingPage { page: 0 }));
+    // The pages wait for a press, and that is no time played (D122).
+    assert!(!world.in_play(0));
     press(&mut world, A);
     assert_eq!(beat(&world), Some(Beat::Credits));
+    assert!(!world.in_play(0));
     assert!(projects::vows_wait(&world), "not kept until it is over");
     press(&mut world, A);
     assert_eq!(beat(&world), Some(Beat::Back));
+    assert!(world.in_play(0));
     // A press is two steps, the second of them of the fade already.
     held(&mut world, Input::NONE, FADE - 1);
     assert_eq!(world.ending, None);
